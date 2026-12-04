@@ -16,7 +16,7 @@ MEEPQSDPSVEPPLSQETFSDLWKLLPENNVLSPLPSQAMDDLMLSPDDIEQWFTEDPGP
 DEAPRMPEAAPPVAPAPAAPTPAAPAPAPSWPLSSSVPSQKTYQGSYGFRLGFLHSGTAK
 ```
 
-No photographs, no conclusions — just a string of letters. What you see above is the first 120 amino acids; the full sequence is 393 long, and one command below will fetch it. The first time you see one, it is easy to think you have walked into the wrong classroom. In fact this is the most common scene in bioinformatics: one sequence, a line of context, and every answer has to be asked of those letters.
+No photographs, no conclusions — just a string of letters. What you see above is the first 120 amino acids; the full sequence is 393 long, and you can count it in the database page in your browser. The first time you see one, it is easy to think you have walked into the wrong classroom. In fact this is the most common scene in bioinformatics: one sequence, a line of context, and every answer has to be asked of those letters.
 
 The good news: you do not need to install any software today. The bad news: guessing will not get you there either. A detective solves a case by asking the right questions. With an unfamiliar sequence, we ask three, and the order matters.
 
@@ -24,14 +24,9 @@ The good news: you do not need to install any software today. The bad news: gues
 
 Give the sequence an address. The line `sp|P04637|P53_HUMAN` already says a great deal: this is a UniProt entry, accession P04637, gene TP53, human (*Homo sapiens*), and manually reviewed (`PE=1` and the version `SV=4` at the end).
 
-The accession matters. Saying "that p53 gene" may get a nod, but for anyone to reproduce your result you must name the database, the accession and the version. This command retrieves the original record; copy and paste it, no login required:
+The accession matters. Saying "that p53 gene" may get a nod, but for anyone to reproduce your result you must name the database, the accession and the version. Open the [UniProt entry page](https://www.uniprot.org/uniprotkb/P04637/entry) in your browser and look for Length: 393 aa in the Sequence section. To see the full sequence, follow the [FASTA link](https://rest.uniprot.org/uniprotkb/P04637.fasta) on the same page; the browser displays the raw file directly, with no download and no login.
 
-```bash
-curl -s "https://rest.uniprot.org/uniprotkb/P04637.fasta" -o tp53.fasta
-head -2 tp53.fasta
-```
-
-The sequence returned is 393 amino acids long. Notice that number: it is not an adjective copied from a paper; it is a fact anyone can count in front of a class. The first rule of bioinformatics is to settle the countable things first.
+Notice that number: it is not an adjective copied from a paper; it is a fact anyone can count in front of a class. The first rule of bioinformatics is to settle the countable things first.
 
 ## Question two: what is it like?
 
@@ -49,17 +44,12 @@ If you would rather see the picture first and ask how it was computed later, the
 
 ## Try it yourself: one chain in three minutes
 
-```bash
-# 1. Fetch the sequence (a real accession — reproducible)
-curl -s "https://rest.uniprot.org/uniprotkb/P04637.fasta" -o tp53.fasta
-head -2 tp53.fasta
-
-# 2. Count its length (393 amino acids, excluding the header)
-grep -v '^>' tp53.fasta | tr -d '\n' | wc -c
-
-# 3. Paste the FASTA into the NCBI BLAST web page and read three columns: pident / length / evalue
-```
+1. Open the [UniProt entry page](https://www.uniprot.org/uniprotkb/P04637/entry) and read three things: accession P04637, gene TP53, and Length 393 aa.
+2. Follow the [FASTA link](https://rest.uniprot.org/uniprotkb/P04637.fasta) and copy everything below the `>` header line to your clipboard — that is the full 393 amino acids.
+3. Open [NCBI BLAST](https://blast.ncbi.nlm.nih.gov/Blast.cgi) in the browser, paste the sequence, and read three columns: `pident` / `length` / `evalue`.
 
 Those three steps are the core loop of bioinformatics: get the data, establish what it is, then decide how far your conclusion may go. The remaining fourteen modules simply ask the same three questions in more detail and with tighter standards.
+
+Each of these actions can be written as a one-line command later — that is Chapter 2. A stock Windows cmd does not include `head`, `grep`, `tr` or `wc`, so there is no need to wrestle with them here.
 
 > Remember three lines: find the accession first, then the homologs, then the boundary. Reverse the order and your conclusions will run faster than your evidence.

@@ -16,7 +16,7 @@ MEEPQSDPSVEPPLSQETFSDLWKLLPENNVLSPLPSQAMDDLMLSPDDIEQWFTEDPGP
 DEAPRMPEAAPPVAPAPAAPTPAAPAPAPSWPLSSSVPSQKTYQGSYGFRLGFLHSGTAK
 ```
 
-没有实验照片，没有结论，只有一串字母。这是整条序列的开头 120 个氨基酸；完整版本有 393 个，稍后一条命令就能取回来。第一次见到它的人常以为自己走错了教室——这其实是生物信息学里最常见的现场：一份序列，几句背景，然后所有问题都得从这串字母里问出来。
+没有实验照片，没有结论，只有一串字母。这是整条序列的开头 120 个氨基酸；完整版本有 393 个，在浏览器里点开数据库页面就能数出来。第一次见到它的人常以为自己走错了教室——这其实是生物信息学里最常见的现场：一份序列，几句背景，然后所有问题都得从这串字母里问出来。
 
 好消息是，你今天不需要装任何软件。坏消息是，也不能靠猜。侦探破案靠问对问题，生信也一样。面对一段陌生序列，我们只需要问三个问题，顺序还不能乱。
 
@@ -24,14 +24,9 @@ DEAPRMPEAAPPVAPAPAAPTPAAPAPAPSWPLSSSVPSQKTYQGSYGFRLGFLHSGTAK
 
 先给序列上户口。`sp|P04637|P53_HUMAN` 这一行已经写了很多信息：它是 UniProt 数据库的条目，编号 P04637，基因名 TP53，物种是人（*Homo sapiens*），而且是经过人工审校的（那行末尾的 `PE=1` 和 `SV=4` 是它的审校状态和版本号）。
 
-编号很重要。说“那个 p53 基因”别人可能点头，但要让别人复现你的结果，就得说清楚是哪个库、哪个编号、哪个版本。下面这条命令把户口原件取回来，复制粘贴即可，不用登录：
+编号很重要。说“那个 p53 基因”别人可能点头，但要让别人复现你的结果，就得说清楚是哪个库、哪个编号、哪个版本。现在打开浏览器，访问 [UniProt 条目页](https://www.uniprot.org/uniprotkb/P04637/entry)，在 Sequence 一栏找到 Length：393 aa。想看完整序列，点同一页的 [FASTA 格式](https://rest.uniprot.org/uniprotkb/P04637.fasta)；浏览器会直接显示原文件，不用下载，也不用登录。
 
-```bash
-curl -s "https://rest.uniprot.org/uniprotkb/P04637.fasta" -o tp53.fasta
-head -2 tp53.fasta
-```
-
-返回的序列一共 393 个氨基酸。注意“393”这个数字：它不是我们从论文里抄来的形容词，而是可以当着全班人数出来的事实。生信的第一条规矩，就是先把这种能数清楚的东西数清楚。
+注意“393”这个数字：它不是我们从论文里抄来的形容词，而是数据库里可以当着全班人数出来的事实。生信的第一条规矩，就是先把这种能数清楚的东西数清楚。
 
 ## 第二个问题：它像谁？
 
@@ -49,17 +44,12 @@ head -2 tp53.fasta
 
 ## 自己动手：三分钟走完一条链
 
-```bash
-# 1. 取序列（真实编号，可复现）
-curl -s "https://rest.uniprot.org/uniprotkb/P04637.fasta" -o tp53.fasta
-head -2 tp53.fasta
-
-# 2. 数一数它有多长（393 个氨基酸，不含标题行）
-grep -v '^>' tp53.fasta | tr -d '\n' | wc -c
-
-# 3. 到 NCBI BLAST 网页粘贴 FASTA，看命中列表的三列：pident / length / evalue
-```
+1. 打开 [UniProt 条目页](https://www.uniprot.org/uniprotkb/P04637/entry)，读出三样东西：编号 P04637、基因名 TP53、Length 393 aa。
+2. 点开 [FASTA 文件](https://rest.uniprot.org/uniprotkb/P04637.fasta)，把 `>` 标题行以下的所有字母复制到剪贴板——这就是完整的 393 个氨基酸。
+3. 打开 [NCBI BLAST](https://blast.ncbi.nlm.nih.gov/Blast.cgi) 网页，粘贴进去，读命中列表的三列：`pident` / `length` / `evalue`。
 
 走完这三步，你已经做完了生信最核心的一次循环：拿到数据、问清楚它是什么、再判断能说到哪一步。后面的十四个模块，不过是把这三个问题问得更细、更严谨而已。
+
+这些动作以后都能写成一行命令，那是第二章的事。原装 Windows 的 cmd 里并没有 `head`、`grep`、`tr`、`wc`，现在不必和它们较劲。
 
 > 记住三句话：先找编号，再找同源，最后划边界。顺序反了，结论就会比你跑得更快。
