@@ -1,0 +1,91 @@
+{{ $posts := sort (where .Site.RegularPages "Section" "posts") "Weight" }}
+{{ $labs := sort (where .Site.RegularPages "Section" "labs") "Weight" }}
+{{ $current := .File.TranslationBaseName }}
+{{ $tree := slice }}
+{{ range $p := $posts }}
+  {{ $pmodule := $p.File.TranslationBaseName }}
+  {{ $titles := slice $p.Title }}
+  {{ range $p.Translations }}{{ $titles = $titles | append .Title }}{{ end }}
+  {{ $kids := slice }}
+  {{ range $l := $labs }}
+    {{ if eq (index $l.Params "module") $pmodule }}
+      {{ $ltitles := slice $l.Title }}
+      {{ range $l.Translations }}{{ $ltitles = $ltitles | append .Title }}{{ end }}
+      {{ $kids = $kids | append (dict "slug" ($l.File.TranslationBaseName) "title" $l.Title "titles" (delimit $ltitles " ") "url" $l.RelPermalink) }}
+    {{ end }}
+  {{ end }}
+  {{ $tree = $tree | append (dict "slug" $pmodule "title" $p.Title "titles" (delimit $titles " ") "url" $p.RelPermalink "labs" $kids) }}
+{{ end }}
+{{ $aboutURL := cond (eq .Lang "zh") "about.html" "en/about.html" }}
+{{ $refsURL := cond (eq .Lang "zh") "references.html" "en/references.html" }}
+{{ $labels := dict
+  "nav" (cond (eq .Lang "zh") "课程导航" "Course outline")
+  "filter" (cond (eq .Lang "zh") "筛选：BLAST / 多序列 / Lab 7" "Filter: BLAST / alignment / Lab 7")
+  "path" (cond (eq .Lang "zh") "学习路径" "Learning path")
+  "modules" (cond (eq .Lang "zh") "模块" "modules")
+  "labs" (cond (eq .Lang "zh") "实验" "labs")
+  "expand" (cond (eq .Lang "zh") "展开全部" "Expand all")
+  "collapse" (cond (eq .Lang "zh") "折叠全部" "Collapse all")
+  "light" (cond (eq .Lang "zh") "浅色侧栏" "Light sidebar")
+  "dark" (cond (eq .Lang "zh") "深色侧栏" "Dark sidebar")
+  "siteName" (cond (eq .Lang "zh") "生信自学精简指南" "Concise Bioinfo Guide")
+  "siteSub" (cond (eq .Lang "zh") "中英双语 · 自学教程" "Bilingual · self-study")
+  "fold" (cond (eq .Lang "zh") "折叠或展开侧栏" "Collapse or expand sidebar")
+  "tools" (cond (eq .Lang "zh") "侧栏工具" "Sidebar tools")
+  "home" (cond (eq .Lang "zh") "首页" "Home")
+  "labList" (cond (eq .Lang "zh") "实验指导" "Labs")
+  "about" (cond (eq .Lang "zh") "关于" "About")
+  "refs" (cond (eq .Lang "zh") "参考资料" "References")
+  "theme" (cond (eq .Lang "zh") "切换主题" "Toggle theme")
+  "openMenu" (cond (eq .Lang "zh") "打开课程目录" "Open course outline")
+}}
+<script>
+window.SIDEBAR_CFG = {
+  lang: {{ .Lang }},
+  current: {{ $current }},
+  currentIsLab: {{ eq .Section "labs" }},
+  data: {{ $tree | jsonify | safeJS }},
+  labels: {{ $labels | jsonify | safeJS }},
+  counts: { modules: {{ len $posts }}, labs: {{ len $labs }} },
+  urls: {
+    home: {{ .Site.Home.RelPermalink }},
+    about: {{ $aboutURL | relURL }},
+    refs: {{ $refsURL | relURL }}
+  },
+  translations: [{{ range $i, $t := .Translations }}{{ if $i }},{{ end }}{ "url": {{ $t.RelPermalink }}, "label": {{ cond (eq $.Lang "zh") "EN" "中文" }} }{{ end }}]
+};
+</script>
+<aside class="sidebar" id="sidebar" aria-label="{{ $labels.nav }}">
+  <div class="side-inner">
+    <div class="side-head">
+      <span class="side-title">{{ $labels.nav }}</span>
+      <button class="collapse-btn" id="collapse-btn" type="button" aria-label="{{ $labels.fold }}" title="{{ $labels.fold }}">‹</button>
+    </div>
+    <input class="side-search" id="side-search" type="search" placeholder="{{ $labels.filter }}" aria-label="{{ $labels.filter }}" />
+    <div class="side-scroll">
+      <div class="group-label">{{ $labels.path }} · {{ len $posts }} {{ $labels.modules }} / {{ len $labs }} {{ $labels.labs }}</div>
+      <div class="tree-wrap" id="tree-wrap">
+        <div class="indicator" id="indicator" aria-hidden="true"></div>
+        <nav class="tree" id="tree" aria-label="{{ $labels.nav }}"></nav>
+      </div>
+      <div class="drawer-nav">
+        <a href="{{ .Site.Home.RelPermalink }}">{{ $labels.home }}</a>
+        <a href="{{ .Site.Home.RelPermalink }}#labs">{{ $labels.labList }}</a>
+        <a href="{{ $aboutURL | relURL }}">{{ $labels.about }}</a>
+        <a href="{{ $refsURL | relURL }}">{{ $labels.refs }}</a>
+        <a href="{{ .Site.Params.github }}" target="_blank" rel="noopener">GitHub</a>
+        {{ range .Translations }}<a href="{{ .RelPermalink }}">{{ if eq $.Lang "zh" }}EN{{ else }}中文{{ end }}</a>{{ end }}
+        <button class="drawer-theme" type="button" aria-label="{{ $labels.theme }}">◐ {{ $labels.theme }}</button>
+      </div>
+    </div>
+    <div class="side-tools" role="group" aria-label="{{ $labels.tools }}">
+      <button class="tool-btn" id="toggle-all" type="button"><span class="tool-ico" aria-hidden="true">⇕</span><span class="tool-txt">{{ $labels.expand }}</span></button>
+      <button class="tool-btn" id="side-color" type="button"><span class="tool-ico" aria-hidden="true">◐</span><span class="tool-txt">{{ $labels.light }}</span></button>
+    </div>
+    <div class="side-foot">
+      <div class="avatar" aria-hidden="true">生</div>
+      <div class="side-foot-text"><strong>{{ $labels.siteName }}</strong><span>{{ $labels.siteSub }}</span></div>
+    </div>
+  </div>
+</aside>
+<div class="overlay" id="overlay" aria-hidden="true"></div>

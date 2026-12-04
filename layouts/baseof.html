@@ -1,11 +1,12 @@
-<!DOCTYPE html>
-<html lang="{{ .Lang }}" data-theme="light">
+{{ $withSide := or (eq .Section "posts") (eq .Section "labs") }}<!DOCTYPE html>
+<html lang="{{ .Lang }}" data-theme="light"{{ if $withSide }} data-slow="1"{{ end }}>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{ block "title" . }}{{ .Site.Title }}{{ end }}</title>
   <meta name="description" content="{{ .Site.Params.description | default .Site.Title }}" />
   <link rel="stylesheet" href="{{ "assets/css/style.css" | relURL }}" />
+  {{ if $withSide }}<link rel="stylesheet" href="{{ "assets/css/sidebar.css" | relURL }}" />{{ end }}
   <script>
     (function () {
       try {
@@ -18,12 +19,14 @@
     })();
   </script>
 </head>
-<body>
+<body{{ if $withSide }} class="with-sidebar"{{ end }}>
   {{ partial "header.html" . }}
-  <main>
+  {{ if $withSide }}{{ partial "sidebar.html" . }}{{ end }}
+  <main{{ if $withSide }} class="main"{{ end }}>
     {{ block "main" . }}{{ end }}
   </main>
   {{ partial "footer.html" . }}
   <script src="{{ "assets/js/main.js" | relURL }}"></script>
+  {{ if $withSide }}<script src="{{ "assets/js/sidebar.js" | relURL }}"></script>{{ end }}
 </body>
 </html>

@@ -12,5 +12,6 @@
       {{ end }}
       <button id="theme-toggle" class="theme-toggle" aria-label="切换主题" title="切换浅色/深色">◐</button>
     </nav>
+    {{ if or (eq .Section "posts") (eq .Section "labs") }}<button class="menu-toggle" id="menu-btn" type="button" aria-label="{{ if eq .Lang "zh" }}打开课程目录{{ else }}Open course outline{{ end }}" aria-expanded="false">☰</button>{{ end }}
   </div>
 </header>
