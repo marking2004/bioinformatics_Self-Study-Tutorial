@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A 序列处理 · 理论背景 / Theory Background</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f8;color:#1f2933;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 48px}
+header{background:linear-gradient(135deg,#1b6b3a,#2f9160);color:#fff;margin:0 -18px 22px;padding:22px 28px;display:flex;align-items:center;gap:18px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.badge{width:54px;height:54px;border-radius:12px;background:#ffd23f;color:#173a25;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+header h1{margin:0;font-size:22px;font-weight:700}
+header p{margin:4px 0 0;font-size:13px;opacity:.92}
+#langBtn{margin-left:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px}
+.toc{background:#fff;border:1px solid #dde6e0;border-radius:8px;padding:10px 14px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px}
+.toc a{color:#1668a8;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+article{background:#fff;border:1px solid #dde6e0;border-radius:10px;padding:10px 28px 28px}
+h2{font-size:18px;margin:26px 0 10px;padding-left:10px;border-left:4px solid #2f9160;color:#1b4d2e}
+p{margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border:1px solid #d7e2da;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef5f0;color:#1b4d2e}
+code,pre{font-family:Consolas,Menlo,monospace;font-size:12.5px}
+pre{background:#f5f8f6;border:1px solid #dde6e0;border-left:3px solid #7fb894;padding:12px;border-radius:6px;overflow:auto}
+ul{padding-left:22px}
+li{margin:6px 0}
+.links a{color:#1668a8;text-decoration:none}
+.links a:hover{text-decoration:underline}
+svg{margin:10px 0;border:1px solid #e2ebe4;border-radius:8px}
+footer{margin-top:22px;border-top:1px solid #cfdcd3;padding-top:14px;font-size:12px;color:#5b6b62;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:#1668a8;text-decoration:none}
+.backlinks{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.back{display:inline-block;background:#2f9160;color:#fff;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px}
+.back.alt{background:#1668a8}
+[hidden]{display:none!important}
+@media(max-width:640px){.wrap{padding:0 10px 30px}header{margin:0 -10px 18px;padding:16px}header h1{font-size:18px}article{padding:8px 16px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="badge">A</div>
+ <div>
+  <h1><span data-lang="zh">序列处理：把原始数据变成可分析的序列</span><span data-lang="en" hidden>Sequence Processing: turning raw data into analyzable sequences</span></h1>
+  <p data-line="sub">理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组</p>
+ </div>
+ <a id="btnIndex" href="../../tools.html" title="工具目录 / Tools index" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;font-size:13px;text-decoration:none">工具目录</a>
+ <button id="langBtn" type="button">English</button>
+</header>
+<nav class="toc"><div data-lang="zh"><a href="#s1">一句话理解</a><a href="#s2">为什么先学</a><a href="#s3">核心概念</a><a href="#s4">具体例子</a><a href="#s5">常见误区</a><a href="#s6">延伸阅读</a></div><div data-lang="en" hidden><a href="#s1">The idea</a><a href="#s2">Why it matters</a><a href="#s3">Core concepts</a><a href="#s4">Example</a><a href="#s5">Pitfalls</a><a href="#s6">Further reading</a></div></nav>
+<article>
+ <div data-lang="zh">
+<h2 id="s1">1. 一句话理解</h2>
+<p>序列处理做的是“翻译和清洗”：把数据库下载或本地保存的 FASTA、GenBank、GFF3 等文件读明白，统一成后续分析能直接使用的格式，必要时再补互补链、换格式、翻译、比较或画出基因结构图。</p>
+<p>它本身不回答“这个基因有什么功能”，而是保证后面每一步拿到的输入是干净、可追溯的。</p>
+
+<h2 id="s2">2. 为什么它是第一站</h2>
+<p>数据库给出的记录格式不统一：FASTA 只有标题行加序列，GenBank 带完整注释，GFF3 是表格；不同软件能吃的格式也不同。若标题行、链方向或坐标系理解错了，后面所有分析都会跟着错。</p>
+<svg viewBox="0 0 860 150" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="150" fill="#fbfdfb"/>
+ <g font-family="Microsoft YaHei,Arial" font-size="13">
+  <rect x="10" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="80" y="76" text-anchor="middle" fill="#1b4d2e">数据库 / 本地文件</text>
+  <rect x="185" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="255" y="76" text-anchor="middle" fill="#1b4d2e">识别格式</text>
+  <rect x="360" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="430" y="76" text-anchor="middle" fill="#1b4d2e">清洗与转换</text>
+  <rect x="535" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="605" y="76" text-anchor="middle" fill="#1b4d2e">翻译 / 比较</text>
+  <rect x="710" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="780" y="76" text-anchor="middle" fill="#1b4d2e">注释与出图</text>
+  <g stroke="#4f8a63" stroke-width="2" fill="none">
+   <path d="M150 71 L180 71"/><path d="M325 71 L355 71"/><path d="M500 71 L530 71"/><path d="M675 71 L705 71"/>
+   <path d="M176 67 l6 4 -6 4"/><path d="M351 67 l6 4 -6 4"/><path d="M526 67 l6 4 -6 4"/><path d="M701 67 l6 4 -6 4"/>
+  </g>
+  <text x="430" y="125" text-anchor="middle" font-size="12" fill="#5b6b62">格式对了，后续分析才有意义</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. 核心概念速查</h2>
+<table>
+ <tr><th>概念</th><th>要点</th><th>课堂提醒</th></tr>
+ <tr><td>FASTA</td><td>以 <code>&gt;</code> 开头的标题行 + 后面的序列行</td><td>标题行的第一个词常被当作 ID；保留原始标题便于溯源</td></tr>
+ <tr><td>GenBank / GB</td><td>含 LOCUS、FEATURES、ORIGIN 等段落</td><td>ORIGIN 段才是序列；FEATURES 给出 CDS、tRNA 等注释</td></tr>
+ <tr><td>GFF3 / GTF</td><td>九列制表格：seqid、来源、类型、起止、得分、链、相位、属性</td><td>坐标为 1-based 且两端包含；链为 + 或 −</td></tr>
+ <tr><td>IUPAC 简并码</td><td>N=A/C/G/T，R=A/G，Y=C/T 等</td><td>N 表示“未知”，不是缺失或空格</td></tr>
+ <tr><td>互补 / 反向互补</td><td>A↔T、G↔C；反向互补要先反向再互补</td><td>反向引物、负链基因都按反向互补处理</td></tr>
+ <tr><td>读框与翻译</td><td>三个正框 + 三个负框；遗传密码表可选</td><td>起始密码子通常是 ATG，终止为 TAA/TAG/TGA</td></tr>
+</table>
+
+<h3 style="font-size:15px;margin:18px 0 6px;color:#1b4d2e">3.1 Feature Table 与 GFF3 互转：能转什么，丢什么</h3>
+<p>两种格式都在描述“序列上的特征”：序列 ID、特征类型、起止坐标、链与注释属性，所以常见的 gene / CDS / exon 模型可以互相转换。但表达方式不同，转换并非无损：</p>
+<table>
+ <tr><th>信息项</th><th>Feature Table（5 列）</th><th>GFF3（9 列）</th><th>转换时的注意</th></tr>
+ <tr><td>层级关系</td><td>用 /gene、/transcript_id、/number 暗示</td><td>用 ID / Parent 明示 gene→mRNA→CDS/exon</td><td>多异构体共用基因时，反推层级可能有歧义</td></tr>
+ <tr><td>坐标与链</td><td>负链写成从大到小，join 按转录顺序</td><td>每行坐标升序，链在第 7 列</td><td>负链外显子顺序需额外约定，简单转换可能重排</td></tr>
+ <tr><td>阅读框</td><td>/codon_start=1/2/3</td><td>phase=0/1/2</td><td>可换算 phase = codon_start − 1；多段 join 不逐段校正</td></tr>
+ <tr><td>注释字段</td><td>/product、/note、/db_xref、/pseudo 等</td><td>product、Note、Dbxref 等属性</td><td>需键名映射；/pseudo、/transl_except 等不保证写入 GFF3</td></tr>
+ <tr><td>格式特有</td><td>无内嵌序列</td><td>source、score、##sequence-region、##FASTA</td><td>source/score 不写入 Table；内嵌 FASTA 会被忽略</td></tr>
+</table>
+<p class="hint">工具 4d 做的是教学子集互转：识别常见的 gene / CDS / exon / mRNA 与常规限定符；遇到模糊坐标（&lt;、&gt;、order、^）会跳过或按普通坐标处理。课堂可用它理解两种格式如何对应；正式提交请遵循 NCBI 的格式校验与投稿流程。</p>
+
+<h3 style="font-size:15px;margin:18px 0 6px;color:#1b4d2e">3.2 FASTA 标题行简化：从 BLAST 结果里挑出登录号、物种与蛋白名</h3>
+<p>UniProt/BLAST 的 FASTA 标题常写成 <code>&gt;P33154.1:1-161 RecName: Full=Pathogenesis-related protein 1; Short=PR-1; Flags: Precursor [Arabidopsis thaliana]</code>：开头是登录号与匹配区间，<code>RecName: Full=</code> 给蛋白名，<code>Short=</code> 给短名，末尾方括号是物种。NCBI 的 CDS 标题则多用 <code>[gene=…][protein_id=…]</code> 标记。两种写法不能混用同一套“取第几个单词”的规则。</p>
+<p>工具③的“自定义组合（勾选字段）”为这类标题提供固定顺序的输出：物种学名 → 登录号 → 蛋白名 → 短名 → 菌株/编号；按需勾选其中一项或几项。登录号识别覆盖 RefSeq、GenBank 和 UniProt 的 6 位/10 位混合型编号（如 Q9ZNS4.1、A0A218QX58.1）；蛋白名优先取方括号 <code>[gene=…]</code>，没有时回退到 <code>RecName: Full=</code>。若某字段在标题中不存在，输出会标注“缺失字段”并在日志计数，方便检查。</p>
+<p class="hint">教学提醒：短名（Short）和全名（RecName）是同一蛋白的不同写法，合并数据集时不要同时勾选造成重复；标题简化只改变显示名称，不改变序列本身，正式提交或复现实验时应保留原始标题行。</p>
+<h2 id="s4">4. 一个最小例子</h2>
+<pre>&gt;demo_gene 示例序列
+ATGAAAGCTTTGGCTACCTTCGAAGGCTAA
+</pre>
+<p>读入后工具会识别标题 <code>demo_gene</code>，把序列统一为大写；若选择“翻译”，从第 1 位开始读到终止密码子 <code>TAA</code>，得到蛋白片段 <code>MKAFGLTLKAL</code>。若改为负链读框，则先取反向互补再翻译。</p>
+
+<h2 id="s5">5. 常见误区</h2>
+<ul>
+ <li>把 FASTA 标题整行当基因名：标题里常有来源、产物描述，直接当 ID 容易对不上文件。</li>
+ <li>把“反向”和“反向互补”混为一谈：只反序不互补得到的不是另一条链。</li>
+ <li>忽略坐标系：GFF3/GenBank 是 1-based，程序内部常是 0-based，转换时差一位就会错。</li>
+ <li>看到 N 就删掉：N 是未知碱基，删除会改变长度和坐标；通常应保留并在后续分析中跳过。</li>
+</ul>
+<li>把 Feature Table 与 GFF3 当成完全等价：层级、相位与限定符语义不同，互转只覆盖教学子集，不能替代 NCBI 校验。</li>
+
+<h2 id="s6">6. 延伸阅读（官方 / 权威资源）</h2>
+<ul class="links">
+ <li><a href="https://blast.ncbi.nlm.nih.gov/doc/blast-quick-start-guide/enterquerysequence.html" target="_blank" rel="noopener">NCBI BLAST Quick Start — Enter Query Sequence</a>：FASTA、裸序列和登录号如何作为输入。</li>
+ <li><a href="https://blast.ncbi.nlm.nih.gov/fasta.shtml" target="_blank" rel="noopener">NCBI — Accepted Input Formats (FASTA / IUPAC)</a>：FASTA 与 IUPAC 码的官方说明。</li>
+ <li><a href="https://www.ncbi.nlm.nih.gov/orffinder/" target="_blank" rel="noopener">NCBI ORF Finder</a>：六框 ORF 的权威在线实现。</li>
+ <li><a href="https://web.expasy.org/translate/" target="_blank" rel="noopener">ExPASy Translate</a>：不同遗传密码表的翻译工具。</li>
+</ul>
+</div>
+ <div data-lang="en" hidden>
+<h2 id="s1">1. The idea in one sentence</h2>
+<p>Sequence processing is about "reading and cleaning": taking FASTA, GenBank or GFF3 records from a database or a local file, converting them into a uniform format, and—when needed—adding the complementary strand, translating, comparing, or drawing a gene-structure map.</p>
+<p>It does not answer "what does this gene do"; it makes sure every later step receives clean, traceable input.</p>
+
+<h2 id="s2">2. Why it comes first</h2>
+<p>Databases do not agree on formats: FASTA is just a header plus sequence, GenBank carries rich annotations, and GFF3 is a table. Misreading a header, strand or coordinate system will silently corrupt every downstream result.</p>
+<svg viewBox="0 0 860 150" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="150" fill="#fbfdfb"/>
+ <g font-family="Arial" font-size="13">
+  <rect x="10" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="80" y="76" text-anchor="middle" fill="#1b4d2e">Database / file</text>
+  <rect x="185" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="255" y="76" text-anchor="middle" fill="#1b4d2e">Recognize format</text>
+  <rect x="360" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="430" y="76" text-anchor="middle" fill="#1b4d2e">Clean & convert</text>
+  <rect x="535" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="605" y="76" text-anchor="middle" fill="#1b4d2e">Translate / compare</text>
+  <rect x="710" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="780" y="76" text-anchor="middle" fill="#1b4d2e">Annotate & plot</text>
+  <g stroke="#4f8a63" stroke-width="2" fill="none">
+   <path d="M150 71 L180 71"/><path d="M325 71 L355 71"/><path d="M500 71 L530 71"/><path d="M675 71 L705 71"/>
+   <path d="M176 67 l6 4 -6 4"/><path d="M351 67 l6 4 -6 4"/><path d="M526 67 l6 4 -6 4"/><path d="M701 67 l6 4 -6 4"/>
+  </g>
+  <text x="430" y="125" text-anchor="middle" font-size="12" fill="#5b6b62">Correct formats make every later step meaningful</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. Core concepts at a glance</h2>
+<table>
+ <tr><th>Concept</th><th>Key point</th><th>Classroom note</th></tr>
+ <tr><td>FASTA</td><td>A header line starting with <code>&gt;</code>, followed by sequence lines</td><td>The first word of the header is often used as ID; keep the full header for traceability</td></tr>
+ <tr><td>GenBank / GB</td><td>Contains LOCUS, FEATURES and ORIGIN sections</td><td>ORIGIN holds the sequence; FEATURES holds CDS/tRNA annotations</td></tr>
+ <tr><td>GFF3 / GTF</td><td>Nine columns: seqid, source, type, start, end, score, strand, phase, attributes</td><td>Coordinates are 1-based and inclusive; strand is + or −</td></tr>
+ <tr><td>IUPAC codes</td><td>N=A/C/G/T, R=A/G, Y=C/T, etc.</td><td>N means unknown, not a gap or a deletion</td></tr>
+ <tr><td>Complement / reverse complement</td><td>A↔T, G↔C; reverse the order first, then complement</td><td>Reverse primers and minus-strand genes use the reverse complement</td></tr>
+ <tr><td>Reading frames</td><td>Three forward + three reverse frames; genetic code tables vary</td><td>Start is usually ATG; stops are TAA/TAG/TGA</td></tr>
+</table>
+
+<h3 style="font-size:15px;margin:18px 0 6px;color:#1b4d2e">3.1 Feature Table ↔ GFF3: what converts and what is lost</h3>
+<p>Both formats describe features on a sequence: sequence ID, feature type, coordinates, strand and annotation attributes. Common gene / CDS / exon models can therefore be converted, but the semantics differ and the round-trip is not lossless:</p>
+<table>
+ <tr><th>Item</th><th>Feature Table (5 columns)</th><th>GFF3 (9 columns)</th><th>Conversion caveat</th></tr>
+ <tr><td>Hierarchy</td><td>Implied by /gene, /transcript_id, /number</td><td>Explicit ID / Parent for gene→mRNA→CDS/exon</td><td>Alternative isoforms sharing a gene make reverse inference ambiguous</td></tr>
+ <tr><td>Coordinates &amp; strand</td><td>Minus strand written high→low; join in transcription order</td><td>Ascending coordinates per line; strand in column 7</td><td>Exon order on the minus strand needs an extra convention and may be reordered</td></tr>
+ <tr><td>Reading frame</td><td>/codon_start=1/2/3</td><td>phase=0/1/2</td><td>phase = codon_start − 1; multi-segment joins are not corrected per segment</td></tr>
+ <tr><td>Annotation fields</td><td>/product, /note, /db_xref, /pseudo, etc.</td><td>product, Note, Dbxref attributes</td><td>Keys must be mapped; /pseudo and /transl_except are not guaranteed to appear in GFF3</td></tr>
+ <tr><td>Format-specific</td><td>No embedded sequence</td><td>source, score, ##sequence-region, ##FASTA</td><td>source/score are not written to Table; embedded FASTA is ignored</td></tr>
+</table>
+<p class="hint">Tool 4d converts a teaching subset: common gene / CDS / exon / mRNA features and standard qualifiers. Fuzzy locations (&lt;, &gt;, order, ^) are skipped or treated as plain coordinates. Use it to understand the correspondence; follow NCBI validation and submission rules for formal work.</p>
+
+<h3 style="font-size:15px;margin:18px 0 6px;color:#1b4d2e">3.2 Simplifying FASTA headers: picking accession, species and protein name from BLAST output</h3>
+<p>A UniProt/BLAST FASTA header often looks like <code>&gt;P33154.1:1-161 RecName: Full=Pathogenesis-related protein 1; Short=PR-1; Flags: Precursor [Arabidopsis thaliana]</code>: the first field is the accession plus matched range, <code>RecName: Full=</code> gives the protein name, <code>Short=</code> the short name, and the trailing brackets give the species. NCBI CDS headers instead use <code>[gene=…][protein_id=…]</code> tags. One "take the Nth word" rule cannot serve both conventions.</p>
+<p>Tool ③'s Custom combination mode outputs selected fields in a fixed order: species → accession → protein name → short name → strain/code; tick any one or several. Accession detection covers RefSeq, GenBank and UniProt 6- or 10-character mixed identifiers (e.g. Q9ZNS4.1, A0A218QX58.1). Protein name prefers a <code>[gene=…]</code> tag and falls back to <code>RecName: Full=</code>. A missing field is marked in the output and counted in the log, so it cannot pass unnoticed.</p>
+<p class="hint">Teaching note: Short and RecName are two names for the same protein — do not tick both when merging datasets. Header simplification changes only the displayed identifier, never the sequence; keep the original header for formal submission and reproducibility.</p>
+<h2 id="s4">4. A minimal example</h2>
+<pre>&gt;demo_gene example sequence
+ATGAAAGCTTTGGCTACCTTCGAAGGCTAA
+</pre>
+<p>The tool recognizes the ID <code>demo_gene</code>, uppercases the sequence, and—if translation is selected—reads from position 1 to the stop codon <code>TAA</code>, giving <code>MKAFGLTLKAL</code>. For a reverse frame it first takes the reverse complement.</p>
+
+<h2 id="s5">5. Common pitfalls</h2>
+<ul>
+ <li>Using the whole FASTA header as a gene name: headers often contain source and product descriptions.</li>
+ <li>Confusing "reverse" with "reverse complement": reversing alone does not give the other strand.</li>
+ <li>Ignoring coordinate systems: GFF3/GenBank are 1-based while code often uses 0-based; an off-by-one error changes results.</li>
+ <li>Deleting every N: N is an unknown base; deleting it changes length and coordinates.</li>
+</ul>
+<li>Treating Feature Table and GFF3 as fully equivalent: hierarchy, phase and qualifier semantics differ; the round-trip covers a teaching subset only and does not replace NCBI validation.</li>
+
+<h2 id="s6">6. Further reading (official / authoritative)</h2>
+<ul class="links">
+ <li><a href="https://blast.ncbi.nlm.nih.gov/doc/blast-quick-start-guide/enterquerysequence.html" target="_blank" rel="noopener">NCBI BLAST Quick Start — Enter Query Sequence</a>: FASTA, raw sequence and accessions as input.</li>
+ <li><a href="https://blast.ncbi.nlm.nih.gov/fasta.shtml" target="_blank" rel="noopener">NCBI — Accepted Input Formats (FASTA / IUPAC)</a>: official format specification.</li>
+ <li><a href="https://www.ncbi.nlm.nih.gov/orffinder/" target="_blank" rel="noopener">NCBI ORF Finder</a>: authoritative six-frame ORF service.</li>
+ <li><a href="https://web.expasy.org/translate/" target="_blank" rel="noopener">ExPASy Translate</a>: translation with alternative genetic codes.</li>
+</ul>
+</div>
+</article>
+<div id="backLinks" class="backlinks"></div>
+<footer>
+ <span data-lang="zh">红河学院 生物信息学课程组 · 课堂教学与自主练习用</span>
+ <span data-lang="en" hidden>Bioinformatics Course Group, Honghe University · For classroom teaching and self-study</span>
+ <span data-lang="zh">本页仅作原理讲解，实际实验请使用权威工具并遵循机构规范。</span>
+ <span data-lang="en" hidden>This page explains principles only; for real experiments use authoritative tools and follow institutional rules.</span>
+</footer>
+</div>
+<script>
+/* 反向链接配置：未来非 HTML 工具只需改这里，正文与其余逻辑无需改动。
+   kind: 'html'     本地 HTML 工具（默认）：中英 × Win7/Win10 双入口
+         'url'      在线工具：填 url 字段（绝对地址，不加相对前缀）
+         'download' 可下载文件（exe / 脚本等）：按语言给下载文件名
+         'none'     无网页入口（命令行 / 需环境）：反向链接自动隐藏
+   show: false 可强制隐藏。pathname 判断由 backPrefix() 完成，可单独测试。 */
+var TOOL_LINKS = {
+  kind: 'html',
+  show: true,
+  zh: { win7: 'tool-win7.html', win10: 'tool.html' },
+  en: { win7: 'tool-win7.html', win10: 'tool.html' },
+  url: ''
+};
+function backPrefix(p){
+  /* 返回链接前缀：只要本页位于任意 theory/ 子目录内就回到上一级，目录名无关 */
+  var s=String(p||'').replace(/\\/g,'/');
+  return /\/theory\/[^\/]+$/.test(s) ? '../' : '';
+}
+(function(){
+  var btn=document.getElementById('langBtn');
+  var lang='zh';
+  var blocks=document.querySelectorAll('[data-lang]');
+  var sub=document.querySelector('[data-line="sub"]');
+  var box=document.getElementById('backLinks');
+  function label(zh,en){ return lang==='zh'?zh:en; }
+  function renderBack(){
+    var cfg=TOOL_LINKS;
+    if(!box) return;
+    if(cfg.show===false || cfg.kind==='none'){ box.innerHTML=''; return; }
+    var prefix=(cfg.kind==='url')?'':backPrefix(location.pathname);
+    var cur=cfg[lang]||cfg.zh;
+    var a=[];
+    function add(href,text,title,alt,ext){
+      a.push('<a class="back'+(alt?' alt':'')+'" href="'+href+'"'+(ext?' target="_blank" rel="noopener"':'')+(title?' title="'+title+'"':'')+'>'+text+'</a>');
+    }
+    if(cfg.kind==='url'){
+      add(cfg.url, label('打开在线工具','Open online tool'), '', false, true);
+    } else if(cfg.kind==='download'){
+      add(prefix+cur.win10, label('下载配套工具','Download companion tool'), '', false, false);
+    } else {
+      add(prefix+cur.win7, label('返回工具 Win7','Tool Win7'), label('SVG 图标版，兼容 Windows 7','SVG logo, Windows 7 compatible'), false, false);
+      add(prefix+cur.win10, label('返回工具 Win10','Tool Win10'), label('Emoji 图标版，适合 Windows 10+','Emoji logo, Windows 10+'), true, false);
+    }
+    box.innerHTML=a.join('');
+  }
+  btn.addEventListener('click',function(){
+    lang=(lang==='zh')?'en':'zh';
+    blocks.forEach(function(b){b.hidden=(b.getAttribute('data-lang')!==lang);});
+    document.documentElement.lang=lang;
+    btn.textContent=(lang==='zh')?'English':'中文';
+    document.title=(lang==='zh')?'A 序列处理 · 理论背景':'A Sequence Processing · Theory Background';
+    if(sub)sub.textContent=(lang==='zh')?'理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组':'Theory background · static illustrated page · Bioinformatics Course Group, Honghe University';
+    renderBack();
+  });
+  renderBack();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生物信息学小工具O：蛋白质设计与酶工程综合演示</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2933; --sub:#61707d;
+    --line:#dbe1e8; --pri:#2b5d8a; --pri-d:#1c4162; --ok:#1c7a3d; --warn:#a85a16;
+    --code-bg:#f0f3f6; --tab-active-bg:#e9f1f8; --hot:#b3261e; --cool:#2b5d8a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:linear-gradient(135deg,#3774a5,#183d5e);color:#fff;padding:16px 0}
+  .hdr-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:1340px;margin:0 auto;padding:0 20px}
+  header h1{margin:0 0 4px;font-size:20px}
+  .hdr-logo{font-size:32px;line-height:1;flex-shrink:0}
+  .hdr-logo svg{display:block}
+  .hdr-main{flex:1;min-width:0}
+  header p{margin:0;opacity:.85;font-size:13px}
+  .lang-btn{flex-shrink:0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:7px;padding:7px 16px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .lang-btn:hover{background:rgba(255,255,255,.28)}
+  a.lang-btn{text-decoration:none;display:inline-block}
+  .theory-btn{background:rgba(228,244,235,.22);border-color:rgba(190,238,205,.9)}
+  .ltr-badge{display:inline-block;width:1.5em;height:1.5em;border-radius:50%;background:#ffd23f;color:#173a25;font-weight:800;font-size:1.05em;line-height:1.5em;text-align:center;vertical-align:-0.24em;margin-right:.1em}
+  .title-yellow{color:yellow}
+  .app-shell{display:flex;align-items:stretch;max-width:1340px;margin:0 auto;padding:14px 20px 60px}
+  .sidebar{width:246px;flex:0 0 246px;position:relative;background:linear-gradient(180deg,#f8fbfd,#eef4f9);border:1px solid var(--line);border-right:none;border-radius:10px 0 0 10px;padding:14px 10px 16px;transition:width .28s cubic-bezier(.4,0,.2,1),flex-basis .28s cubic-bezier(.4,0,.2,1);overflow:hidden}
+  .sidebar.collapsed{width:62px;flex-basis:62px;padding:14px 6px}
+  .sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 4px 12px;color:var(--sub);font-size:12px;white-space:nowrap}
+  .sidebar.collapsed .sidebar-head{justify-content:center}
+  .sidebar.collapsed .sidebar-head span{display:none}
+  .sb-toggle{border:1px solid var(--line);background:#fff;color:var(--pri);border-radius:6px;width:28px;height:28px;padding:0;flex-shrink:0;font-size:16px;line-height:1;cursor:pointer}
+  .sb-toggle:hover{background:var(--tab-active-bg)}
+  .sidebar .tabs{position:relative;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0}
+  .sidebar .tab-btn{position:relative;z-index:1;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:11px 12px 11px 18px;color:var(--sub);white-space:normal;line-height:1.4;transition:color .2s,background .2s}
+  .sidebar .tab-btn:hover{background:rgba(43,93,138,.06)}
+  .sidebar .tab-btn.active{background:transparent;color:var(--pri);font-weight:700;border-bottom-color:transparent}
+  .tab-indicator{position:absolute;left:0;right:0;top:0;height:0;background:var(--tab-active-bg);border-left:3px solid var(--pri);border-radius:8px;transition:transform .3s cubic-bezier(.4,0,.2,1),height .3s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:0}
+  .sidebar.collapsed .tab-indicator{left:7px;right:auto;width:48px;border-left-width:0}
+  .sidebar.collapsed .tabs{align-items:center}
+  .sidebar.collapsed .tab-btn{width:48px;height:48px;padding:0;text-align:center;font-size:0;border-radius:10px}
+  .sidebar.collapsed .tab-btn::before{content:attr(data-num);display:block;font-size:17px;font-weight:700;color:var(--pri)}
+  .sidebar-foot{margin:12px 4px 0;font-size:11px;color:var(--sub);line-height:1.6;border-top:1px dashed var(--line);padding-top:8px}
+  .sidebar.collapsed .sidebar-foot{display:none}
+  .wrap{flex:1;min-width:0;max-width:none;margin:0;padding:0 0 0 16px}
+  .wrap .panel{border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:18px 22px 24px;background:var(--card);display:none}
+  .wrap .panel.active{display:block}
+  h2{font-size:17px;margin:2px 0 10px;color:var(--pri-d)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--pri-d);border-left:4px solid var(--pri);padding-left:8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+  .row[hidden]{display:none}
+  label.inline{display:flex;align-items:center;gap:6px;color:var(--ink)}
+  select,input[type=text],input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff;color:var(--ink)}
+  input[type=file]{font-size:13px;color:var(--sub)}
+  textarea{width:100%;min-height:120px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:12.5px;resize:vertical;background:var(--code-bg);color:var(--ink);line-height:1.5}
+  button{padding:8px 18px;border:none;border-radius:7px;background:var(--pri);color:#fff;font-size:14px;cursor:pointer}
+  button:hover{background:var(--pri-d)}
+  button.sec{background:#51606e}
+  button.sec:hover{background:#3c4854}
+  button:disabled{background:#9fb0bd;cursor:not-allowed}
+  .hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin:6px 0}
+  .caution{background:#fdf3ef;border:1px solid #f3c9b8;border-radius:6px;padding:7px 11px;color:#a34a17;font-size:12.5px;line-height:1.7;margin:8px 0}
+  .log{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:56px;max-height:220px;overflow:auto;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;color:var(--ink)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+  legend{font-size:13px;color:var(--pri-d);padding:0 6px;font-weight:bold}
+  code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:12px}
+  .copyright{margin-top:8px;font-weight:bold;color:var(--pri-d);text-align:center}
+  .mini{padding:3px 12px;font-size:12px;background:#7a8a99}
+  .mini:hover{background:#5d6c7b}
+  .modal{position:fixed;inset:0;background:rgba(15,35,55,.5);display:flex;align-items:center;justify-content:center;z-index:999}
+  .modal[hidden]{display:none}
+  .modal .box{background:#fff;border-radius:10px;padding:18px 22px;max-width:720px;min-width:360px;box-shadow:0 10px 34px rgba(0,0,0,.3);max-height:80vh;overflow:auto}
+  .modal h3{margin:0 0 8px;border:none;padding:0}
+  .scope h4{margin:12px 0 6px;color:var(--pri-d);font-size:14.5px}
+  .scope p{margin:4px 0;font-size:13.5px;line-height:1.7}
+  .scope ul,.scope ol{margin:4px 0 8px;padding-left:24px;font-size:13.5px;line-height:1.8}
+  .scope .warn{background:#fdf3ef;border:1px solid #f3c9b8;border-radius:6px;padding:6px 10px;color:#a34a17;margin:6px 0}
+  .scope .tip{background:#eef4fa;border:1px solid #c6dcf0;border-radius:6px;padding:6px 10px;font-size:12.5px;color:#33566f;margin-top:10px}
+  .rt{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+  .rt th,.rt td{border:1px solid var(--line);padding:4px 8px;text-align:left;line-height:1.5}
+  .rt th{background:var(--pri);color:#fff;font-weight:bold}
+  .rt td.num{font-family:Consolas,monospace;text-align:right}
+  .rt tbody tr:hover{background:#f2f7fc}
+  .svgbox{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px;overflow:auto;margin-top:6px}
+  .svgbox svg{display:block}
+  .cards{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .card{background:#edf3f9;border:1px solid #c3d8ea;border-radius:8px;padding:8px 14px;min-width:138px}
+  .card .v{font-size:18px;font-weight:bold;color:var(--pri-d);font-family:Consolas,monospace}
+  .card .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .tblwrap{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .tblwrap .rt{margin:0}
+  .tblwrap .rt th{position:sticky;top:0;z-index:1}
+  .data2{display:flex;flex-wrap:wrap;gap:12px}
+  .data2 > div{flex:1 1 360px;min-width:300px}
+  .data2 textarea{min-height:150px}
+  .casebar{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+  .casebar .cb-title{font-weight:700;color:var(--pri-d);font-size:13px}
+  .casebar .chip{background:#eef4fa;border:1px solid #c6dcf0;border-radius:16px;padding:3px 10px;font-size:12px;color:#33566f}
+  .casebar .chip b{font-family:Consolas,monospace;color:var(--pri-d)}
+  .todo{background:#eef4fa;border:1px dashed #9ab8d1;border-radius:8px;padding:14px 16px;color:#33566f;line-height:1.9;font-size:13px}
+  .outlink{display:inline-block;margin:4px 8px 0 0;padding:8px 12px;border:1px solid #9ab8d1;border-radius:5px;color:#204d72;text-decoration:none;background:#f2f8fd;font-size:13px}
+  .outlink:hover{background:#dcecf8}
+  .case-chip{cursor:pointer;border:1px solid #c3d8ea;background:#edf3f9;border-radius:8px;padding:8px 12px;min-width:150px;font-size:13px;color:var(--pri-d)}
+  .case-chip:hover,.case-chip.active{background:#dcecf8;border-color:#7aa6ca}
+  .case-chip .v{font-size:11px;color:var(--sub);display:block;margin-top:2px}
+  .svggrid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+  .svggrid .svgbox{flex:1 1 460px;min-width:380px}
+  @media (max-width:900px){
+    .app-shell{display:block;padding:12px}
+    .sidebar{width:auto;flex-basis:auto;border-right:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 10px}
+    .sidebar.collapsed{width:auto;flex-basis:auto;padding:8px 10px}
+    .sidebar .tabs{flex-direction:row;flex-wrap:wrap;gap:6px}
+    .sidebar .tab-btn,.sidebar.collapsed .tab-btn{width:auto;height:auto;padding:9px 12px;font-size:14px;text-align:left}
+    .sidebar.collapsed .tab-btn::before{display:none}
+    .sidebar.collapsed .sidebar-foot{display:block}
+    .sidebar-head .sb-toggle{display:none}
+    .tab-indicator{display:none}
+    .wrap{padding:0}
+    .wrap .panel{border-radius:10px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-inner">
+    <div class="hdr-logo" id="hdrLogo">🧬</div>
+    <div class="hdr-main">
+      <h1><span data-i18n="app_title1">生物信息学小工具 </span><span class="title-yellow" data-i18n="app_title2">O：蛋白质设计与酶工程综合演示</span></h1>
+      <p data-i18n="app_sub">—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）</p>
+    </div>
+    <a id="btnIndex" class="lang-btn" href="../../tools.html" title="工具目录 / Tools index">工具目录</a>
+    <a id="btnTheory" class="lang-btn theory-btn" href="theory.html" data-i18n="btn_theory">理论背景</a>
+    <button id="btnLang" class="lang-btn">English</button>
+  </div>
+</header>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head"><span data-i18n="sb_nav">模块导航</span><button id="btnSidebarToggle" class="sb-toggle" type="button" title="折叠 / 展开" aria-label="折叠或展开侧栏">‹</button></div>
+    <div class="tabs" id="oTabs">
+      <span class="tab-indicator" id="tabIndicator"></span>
+      <button class="tab-btn active" data-tab="t1" data-num="1" data-i18n="tab1">1. 酶动力学与抑制类型</button>
+      <button class="tab-btn" data-tab="t2" data-num="2" data-i18n="tab2">2. 突变库与理性设计</button>
+      <button class="tab-btn" data-tab="t3" data-num="3" data-i18n="tab3">3. 对接与成药性入门</button>
+      <button class="tab-btn" data-tab="t4" data-num="4" data-i18n="tab4">4. 改造决策卡</button>
+    </div>
+    <div class="sidebar-foot" data-i18n="sb_tip">点击 ‹ 折叠 / › 展开侧栏。</div>
+  </aside>
+  <div class="wrap">
+    <div class="casebar" id="caseBar">
+      <span class="cb-title" data-i18n="cb_title">当前案例</span>
+      <span class="chip" id="cbCase">AspB</span>
+      <span class="chip" id="cbVariant">WT</span>
+      <span class="chip" id="cbSeq">序列摘要：—</span>
+      <span class="chip" id="cbKcatKm">kcat/Km：—</span>
+      <span class="chip" id="cbLigand">配体：—</span>
+    </div>
+
+    <div class="panel active" id="t1">
+      <h2 data-i18n="t1_h2">① 酶动力学与抑制类型</h2>
+      <p class="hint" data-i18n="t1_hint">输入无抑制剂与加抑制剂两组初速度数据，用 Lineweaver–Burk 双倒数拟合表观 Km 与 Vmax，按两者变化方向判定抑制类型。数据为教学构造值或自行录入，不是论文实测。</p>
+      <fieldset>
+        <legend data-i18n="m1_legend">实验数据（S 与 v 两列，逗号或空白分隔）</legend>
+        <div class="data2">
+          <div><div class="hint" data-i18n="m1_d0">无抑制剂组</div><textarea id="o1Data0" data-i18n-ph="m1_ph0"></textarea></div>
+          <div><div class="hint" data-i18n="m1_di">加抑制剂组</div><textarea id="o1DataI" data-i18n-ph="m1_phI"></textarea></div>
+        </div>
+        <div class="row">
+          <label class="inline"><span data-i18n="m1_type">抑制类型（生成示例用）：</span><select id="o1Type"><option value="competitive" data-i18n="m1_comp">竞争性</option><option value="noncompetitive" data-i18n="m1_noncomp">非竞争性</option><option value="uncompetitive" data-i18n="m1_uncomp">反竞争性</option><option value="mixed" data-i18n="m1_mixed">混合型</option></select></label>
+          <label class="inline"><span data-i18n="m1_alpha">[I]/Ki：</span><input type="number" id="o1Alpha" value="1" min="0.1" max="20" step="0.1" style="width:75px"></label>
+          <label class="inline"><span data-i18n="m1_enzyme">酶浓度 [E] (µmol/L)：</span><input type="number" id="o1Enz" value="0.1" min="0.0001" step="0.01" style="width:85px"></label>
+        </div>
+        <div class="row">
+          <button id="btnO1Gen" class="mini" data-i18n="m1_gen">按所选类型生成示例数据</button>
+          <button id="btnO1Run" data-i18n="m1_run">拟合与判定</button>
+          <button id="btnO1Clear" class="mini" data-i18n="btn_clear">清空</button>
+          <button id="btnO1Csv" class="sec" data-i18n="m1_csv">导出 CSV</button>
+          <button id="btnO1Svg" class="sec" data-i18n="m1_svg">导出双倒数图 SVG</button>
+        </div>
+      </fieldset>
+      <div class="caution" data-i18n="t1_caution">教学边界：双倒数变换会放大低浓度点的误差；抑制类型只按表观 Km / Vmax 的变化方向判定，不能证明分子机制。所有示例数值均为教学构造值，不是 AspB 论文实测数据。</div>
+      <div class="log" id="o1Log">…</div>
+      <div class="cards" id="o1Cards"></div>
+      <div id="o1Out"></div>
+      <div class="svgbox" id="o1SvgBox"></div>
+      <div class="row"><button id="btnO1Send" data-i18n="m1_send">送入模块②（突变设计）</button></div>
+    </div>
+
+    <div class="panel" id="t2">
+      <h2 data-i18n="t2_h2">② 突变库与理性设计</h2>
+      <p class="hint" data-i18n="t2_hint">从案例库载入一个酶，做丙氨酸扫描或 NNK 饱和突变，用确定性 toy 评分看稳定性 / 活性 / 表达三目标的变化方向，再把候选送入模块③。评分不是 ΔΔG 预测，也不是实验数据。</p>
+      <fieldset>
+        <legend data-i18n="m2_cases">案例库（点击载入）</legend>
+        <div class="row" id="o2CaseChips"></div>
+        <div class="hint" id="o2CaseNote"></div>
+      </fieldset>
+      <fieldset>
+        <legend data-i18n="m2_input">序列与位点</legend>
+        <div class="row"><button id="o2ExAsp" class="mini" data-i18n="m2_exasp">示例（AspB 片段）</button><button id="o2ExLyso" class="mini" data-i18n="m2_exlyso">示例（溶菌酶）</button><button id="o2Clear" class="mini" data-i18n="btn_clear">清空</button></div>
+        <textarea id="o2Seq" data-i18n-ph="m2_ph"></textarea>
+        <div class="row">
+          <label class="inline"><span data-i18n="m2_sites">目标位点（1-based，逗号分隔）：</span><input type="text" id="o2Sites" value="187,321,324,326" style="width:190px"></label>
+          <label class="inline"><span data-i18n="m2_mode">扫描模式：</span><select id="o2Mode"><option value="ala" data-i18n="m2_ala">丙氨酸扫描</option><option value="nnk" data-i18n="m2_nnk">NNK 饱和突变</option><option value="fixed" data-i18n="m2_fixed">指定替换</option></select></label>
+        </div>
+        <div class="row" id="o2FixedRow" hidden><label class="inline"><span data-i18n="m2_fixedlist">指定替换（如 187I,321I）：</span><input type="text" id="o2Fixed" value="187I,321I,324M,326C" style="width:220px"></label></div>
+        <div class="row">
+          <label class="inline"><span data-i18n="m2_seed">种子：</span><input type="number" id="o2Seed" value="20261206" min="1" style="width:110px"></label>
+          <label class="inline"><span data-i18n="m2_lib">NNK 变体数：</span><input type="number" id="o2Lib" value="500" min="10" max="2000" step="10" style="width:85px"></label>
+        </div>
+        <div class="row"><button id="btnO2Run" data-i18n="m2_run">生成并评分</button><button id="btnO2Csv" class="sec" data-i18n="m2_csv">导出 CSV</button><button id="btnO2Svg" class="sec" data-i18n="m2_svg">导出图 SVG</button></div>
+      </fieldset>
+      <div class="caution" data-i18n="t2_caution">教学边界：评分是确定性 toy 近似，不是 ΔΔG / 实验值 / FoldX 预测；不同软件数值不可直接比较。论文中的 AspB 与糖基转移酶数据是原文实测值，不由本工具计算；多数突变有害、少数有利。计算设计必须回到实验验证。</div>
+      <div class="log" id="o2Log">…</div>
+      <div class="cards" id="o2Cards"></div>
+      <div id="o2Out"></div>
+      <div class="svggrid"><div class="svgbox" id="o2ScatterBox"></div><div class="svgbox" id="o2DistBox"></div></div>
+      <fieldset>
+        <legend data-i18n="m2_tools">预测工具与案例数据（外链，不内嵌）</legend>
+        <div class="row" id="o2Links">
+          <a class="outlink" href="https://foldxsuite.crg.eu/" target="_blank" rel="noopener">FoldX ↗</a>
+          <a class="outlink" href="https://www.rosettacommons.org/" target="_blank" rel="noopener">Rosetta ↗</a>
+          <a class="outlink" href="https://structure.bioc.cam.ac.uk/mcsm_lig" target="_blank" rel="noopener">mcSM-lig ↗</a>
+          <a class="outlink" href="https://biosig.lab.uq.edu.au/mcsm_ppi2/" target="_blank" rel="noopener">mCSM-PPI2 ↗</a>
+          <a class="outlink" href="https://biosig.lab.uq.edu.au/beatmusic/" target="_blank" rel="noopener">BeAtMuSiC ↗</a>
+          <a class="outlink" href="https://www.ebi.ac.uk/interpro/" target="_blank" rel="noopener">InterPro ↗</a>
+        </div>
+        <div class="hint" data-i18n="m2_toolnote">ΔΔG 数值不可跨软件比较；可靠的是排序、方向与实验趋势一致性。在线服务需联网、结果解释权归对应服务。</div>
+      </fieldset>
+      <div class="row"><button id="btnO2Send" data-i18n="m2_send">送入模块③（结合与成药性）</button></div>
+    </div>
+
+    <div class="panel" id="t3">
+      <h2 data-i18n="t3_h2">③ 对接与成药性入门</h2>
+      <div class="todo" data-i18n-html="t3_todo"></div>
+    </div>
+
+    <div class="panel" id="t4">
+      <h2 data-i18n="t4_h2">④ 改造决策卡</h2>
+      <div class="todo" data-i18n-html="t4_todo"></div>
+    </div>
+
+    <div class="row" style="justify-content:center;margin-top:18px">
+      <button id="btnScope" class="sec mini" data-i18n="btn_scope">使用范围说明</button>
+      <button id="btnHow" class="sec mini" data-i18n="btn_how">实现原理</button>
+      <button id="btnTheoryFoot" class="sec mini" data-i18n="btn_theory">理论背景</button>
+    </div>
+    <div class="copyright" data-i18n="foot_copy">红河学院 生物信息学课程组 V1.0.0 @2026</div>
+  </div>
+</div>
+
+<div class="modal" id="mdScope" hidden><div class="box scope">
+  <h3 data-i18n="scope_h">使用范围说明</h3>
+  <div data-i18n-html="scope_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnScopeClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+<div class="modal" id="mdHow" hidden><div class="box scope">
+  <h3 data-i18n="how_h">实现原理</h3>
+  <div data-i18n-html="how_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnHowClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+var lang='zh';
+var L={zh:{
+  app_title1:'生物信息学小工具 ',app_title2:'O：蛋白质设计与酶工程综合演示',app_sub:'—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）',
+  tab1:'1. 酶动力学与抑制类型',tab2:'2. 突变库与理性设计',tab3:'3. 对接与成药性入门',tab4:'4. 改造决策卡',
+  sb_nav:'模块导航',sb_tip:'点击 ‹ 折叠 / › 展开侧栏。',
+  cb_title:'当前案例',cb_seq:'序列摘要：',cb_kcatkm:'kcat/Km：',cb_ligand:'配体：',
+  btn_theory:'理论背景',btn_scope:'使用范围说明',btn_how:'实现原理',btn_close:'关闭',btn_clear:'清空',
+  foot_copy:'红河学院 生物信息学课程组 V1.0.0 @2026',
+  t1_h2:'① 酶动力学与抑制类型',t1_hint:'输入无抑制剂与加抑制剂两组初速度数据，用 Lineweaver–Burk 双倒数拟合表观 Km 与 Vmax，按两者变化方向判定抑制类型。数据为教学构造值或自行录入，不是论文实测。',
+  m1_legend:'实验数据（S 与 v 两列，逗号或空白分隔）',m1_d0:'无抑制剂组',m1_di:'加抑制剂组',
+  m1_ph0:'S,v\n0.1,16.6667\n0.2,28.5714\n0.5,50\n1,66.6667\n2,80\n5,90.9091\n10,95.2381',
+  m1_phI:'S,v\n0.1,9.0909\n0.2,16.6667\n0.5,33.3333\n1,50\n2,66.6667\n5,83.3333\n10,90.9091',
+  m1_type:'抑制类型（生成示例用）：',m1_comp:'竞争性',m1_noncomp:'非竞争性',m1_uncomp:'反竞争性',m1_mixed:'混合型',
+  m1_alpha:'[I]/Ki：',m1_enzyme:'酶浓度 [E] (µmol/L)：',m1_gen:'按所选类型生成示例数据',m1_run:'拟合与判定',m1_csv:'导出 CSV',m1_svg:'导出双倒数图 SVG',m1_send:'送入模块②（突变设计）',
+  t1_caution:'教学边界：双倒数变换会放大低浓度点的误差；抑制类型只按表观 Km / Vmax 的变化方向判定，不能证明分子机制。所有示例数值均为教学构造值，不是 AspB 论文实测数据。',
+  t2_h2:'② 突变库与理性设计',t3_h2:'③ 对接与成药性入门',t4_h2:'④ 改造决策卡',
+  t2_hint:'从案例库载入一个酶，做丙氨酸扫描或 NNK 饱和突变，用确定性 toy 评分看稳定性 / 活性 / 表达三目标的变化方向，再把候选送入模块③。评分不是 ΔΔG 预测，也不是实验数据。',
+  m2_cases:'案例库（点击载入）',m2_input:'序列与位点',m2_exasp:'示例（AspB 片段）',m2_exlyso:'示例（溶菌酶）',
+  m2_ph:'>AspB 教学片段（仅为演示位点角色，非真实全长序列）\nMSTQALKVGVDGGATGVTLTAAQLRDLTIAKNVVETLKKAGYQVLVVGGGTGGTAAAVSEILKDLKDAGKQGVKVSGVPMATGLNAINAAQAVLDGVSVSGVNPGTGNVTGVLAAAVKAGADLVIVGGGTGAGSVAAVAAALKAGAKVVLVGADGGTAAVTKAVLDGVKIVGLTGTNPMAGLNALLDVKGVKAVVSGDGSGVKGVNVLTGALNAVKDLKAGADVVVLGGGTGGTAAVLAALKAGAKVVGADGSGTAKAVLDAVKGVKIVGLTGTNPMAGLNALLDGVKAVVSGDGSGVKGVNVLTGALNAVKDLKAGADVVVLGGGTGGTAAVLAALKAGAKVVGADGSGTAKAVLDAVK',
+  m2_sites:'目标位点（1-based，逗号分隔）：',m2_mode:'扫描模式：',m2_ala:'丙氨酸扫描',m2_nnk:'NNK 饱和突变',m2_fixed:'指定替换',
+  m2_fixedlist:'指定替换（如 187I,321I）：',m2_seed:'种子：',m2_lib:'NNK 变体数：',m2_run:'生成并评分',m2_csv:'导出 CSV',m2_svg:'导出图 SVG',m2_send:'送入模块③（结合与成药性）',
+  m2_tools:'预测工具与案例数据（外链，不内嵌）',m2_toolnote:'ΔΔG 数值不可跨软件比较；可靠的是排序、方向与实验趋势一致性。在线服务需联网、结果解释权归对应服务。',
+  t2_caution:'教学边界：评分是确定性 toy 近似，不是 ΔΔG / 实验值 / FoldX 预测；不同软件数值不可直接比较。论文中的 AspB 与糖基转移酶数据是原文实测值，不由本工具计算；多数突变有害、少数有利。计算设计必须回到实验验证。',
+  m2_case0:'AspB 口袋重设计',m2_case1:'AspB 换模板',m2_case2:'AspB loop 闭合',m2_case3:'UGT73 通道扩容',m2_case4:'PdUGT-M4 三层口袋',m2_case5:'Tanpp 丙氨酸扫描',m2_case6:'MatwingsVenus 分布',
+  m2_note0:'口袋重设计（ACS Catal. 2025）：T187 / M321 / K324 / N326 → 疏水残基；示例 A1 = T187I+M321I+K324M+N326C，57 mM 产物、12.7 mU/mg。点击载入位点 187,321,324,326 并给指定替换。',
+  m2_note1:'基因组挖掘换模板：CcAsp 73.3% identity、Tm 69℃、130 mM；PcAsp 72.2%、65 mM；StAsp 55.7%、45 mM。讲「序列差异大仍可同折叠、换 scaffold 可能更好」。',
+  m2_note2:'SS-loop 闭合稳定化：6 重突变体晶体（PDB 8RJ0）无配体时 loop 已闭合，WT 只在底物结合时闭合——构象分布决定活性。原文 kcat/Km ≥1000×。',
+  m2_note3:'UGT73-327-2 → Mog VI：底物通道扩容 W192F + 口袋重塑 K206E；单点活性 5.7× / 6.7×。计算引导 + 实验验证。',
+  m2_note4:'PdUGT → 红景天苷 M4：内层管活性、外围管选择性、远端管稳定性；选择性 81.2%→99.9%、效率 20×、Tm +11.2℃，AlphaFold3 无共晶，Loop3 门控属计算推断。',
+  m2_note5:'Tanpp 单宁酶：活性位点丙氨酸扫描 + 进化热点缩小文库；F384T/N307A 活性 2.7×、50℃ 半衰期 11×。',
+  m2_note6:'MatwingsVenus 8037 候选分布：稳定性 68.7% 负分、活性 79.3% 负分、表达量 43.1% 负分，仅 7 个三目标同时正向。本工具的分布柱状图只复现「多数负分」形态，不是原文数值。',
+  r_role:'位点角色',r_wt:'野生型',r_mut:'替换',r_ds:'Δ稳定性',r_da:'Δ活性',r_de:'Δ表达',r_verdict2:'判定',r_compound:'变体',r_scoreS:'稳定性 S',r_scoreA:'活性 A',r_scoreE:'表达 E',
+  role_core:'核心',role_surface:'表面',role_interface:'界面',role_flexible:'柔性',
+  hot:'热点',beneficial:'有益',neutral:'中性',deleterious:'有害',
+  m2_stable:'稳定性 × 活性散点（点大小 = 表达）',m2_dist:'Δ活性分布（形态示意）',m2_nnkAAs:'NNK 氨基酸集合',m2_nvariants:'变体数',m2_hotspots:'热点数',m2_best:'最优变体',
+  m2_noseq:'请先输入或载入 FASTA 序列。',m2_badsites:'位点格式错误：请用逗号分隔 1-based 整数，最多 12 个。',m2_outofrange:'部分位点超出序列范围。',m2_badfixed:'指定替换格式错误：请用 数字+氨基酸，如 187I,321I。',m2_limitNNK:'NNK 模式最多 6 个位点，请分批。',m2_clear:'已清空模块②。',m2_export:'已导出模块②结果。',m2_nomut:'请先运行评分。',m2_sent2:'已把选中突变体写入当前案例条与共享状态，可等待模块③实施。',m2_caseLoaded:(a)=>'已载入案例：'+a,
+  how_body2:'<h4>模块② toy 评分</h4><p>对每个位点用 Kyte–Doolittle 疏水归一化 KDnorm、Gly/Pro 柔性、Cys 配对潜力与同电荷排斥判定核心 / 表面 / 界面 / 柔性角色；稳定性 S、活性 A、表达 E 各为 0–100 的确定性近似分，Δ 为替换前后之差。丙氨酸扫描把目标位点替换为 A 后重算；NNK 按标准密码子表展开 {A,C,G,T}²×{G,T} 去重得氨基酸集合，固定种子 LCG 抽样，可复现。</p><h4>案例数据来源</h4><p>AspB 三策略与糖基转移酶三案例的数值均来自原文（ACS Catal. 2025 等），只作展示，不由本工具计算；MatwingsVenus 分布图只复现形态。</p><h4>版本边界</h4><p>V1.0.0 阶段 2 含模块①②；模块③（对接与成药性）、④（决策卡）在后续阶段实现。</p>',
+  t3_todo:'<p>本模块将在阶段 3 实施：pose 指纹评分、Kd 数量级换算、类药清单与 pLDDT / ipTM 置信度灯。</p><div class="warn">当前版本不含真实对接引擎；AutoDock / Vina 等只作外链背景。</div>',
+  t4_todo:'<p>本模块将在阶段 3 实施：汇总活性 / 稳定性 / 结合三行并给确定性建议。</p><div class="warn">教学决策卡不是实验结论；须回到湿实验验证。</div>',
+  r_vmax:'Vmax (µmol·min⁻¹·L⁻¹)',r_km:'Km (mM)',r_kcat:'kcat (s⁻¹)',r_kcatkm:'kcat/Km (s⁻¹·mM⁻¹)',r_r2:'拟合 R²',r_kmapp:'表观 Km (mM)',r_vmaxapp:'表观 Vmax',r_type:'判定类型',r_verdict:'变化方向与理由',
+  n_group:'数据组',n_s:'S (mM)',n_v:'v (实测)',n_fitv:'v (拟合)',n_invs:'1/S',n_invv:'1/v',
+  g0:'无抑制剂',gI:'加抑制剂',
+  v_s0:'运行时先输出状态。',v_comp:'Vmax 基本不变、Km 增大：与竞争性抑制一致。',v_noncomp:'Km 基本不变、Vmax 降低：与非竞争性抑制一致。',v_uncomp:'Km 与 Vmax 同向降低：与反竞争性抑制一致。',v_mixed:'Vmax 降低且 Km 增大：与混合型抑制一致。',v_unknown:'变化方向不典型，不能用这四种模型解释。',
+  m_ok:(a)=>'已完成：'+a,m_nodata:'数据不足或无有效数值行：每组至少需要 3 个 S>0 且 v>0 的点。',m_badenz:'酶浓度必须大于 0。',m_lowr2:'R² 低于 0.9：该组数据不适合米氏模型，结论请谨慎。',m_cleared:'已清空。',m_export:'已导出。',m_nofit:'请先运行拟合。',m_sent:'已把模块①活性参数写入当前案例条，可到模块②继续突变设计。',
+  scope_h:'使用范围说明',how_h:'实现原理',
+  scope_body:'<h4>适合做什么</h4><p>用两组初速度数据讲解米氏动力学与四种抑制在表观 Km / Vmax 上的差异（模块①）；再用案例库做丙氨酸扫描 / NNK 突变库，看稳定性、活性、表达三目标的变化方向（模块②）。</p><h4>不适合做什么</h4><div class="warn">本工具不拟合真实实验数据、不证明抑制机制；模块②评分是确定性 toy 近似，不是 ΔΔG 或实验值，不同软件数值不可直接比较。双倒数变换放大低浓度点误差；多数突变有害、少数有利。计算设计必须回到实验验证。</div><h4>数据</h4><p>所有计算在浏览器本地完成，不上传。AspB 与糖基转移酶数值为原文实测值只作展示；模块③④尚未实施。</p><div class="tip">课堂建议：先用模块①验证「Km 增大、Vmax 不变」是竞争性抑制，再到模块②载入 AspB 案例比较丙氨酸扫描与 NNK 的命中分布。</div>',
+  how_body:'<h4>模块①拟合</h4><p>对每组数据取 x=1/S、y=1/v 做最小二乘线性回归：y=a+bx，则 Vmax=1/a、Km=b/a；R²=1−残差平方和/总平方和。kcat=Vmax/[E]/60，kcat/Km 以 s⁻¹·mM⁻¹ 计。</p><h4>抑制类型判定</h4><p>比较加抑制剂组相对无抑制剂组的表观 Km 与 Vmax：Vmax 不变且 Km 增大判竞争性；Km 不变且 Vmax 降低判非竞争性；两者同向降低判反竞争性；Vmax 降低且 Km 增大判混合型。变化幅度小于 3% 视为「基本不变」。</p><h4>模块② toy 评分</h4><p>对每个位点用 Kyte–Doolittle 疏水归一化、Gly/Pro 柔性、Cys 配对与同电荷排斥判定核心 / 表面 / 界面 / 柔性角色；S、A、E 为 0–100 确定性近似分，Δ 为替换前后之差。NNK 按标准密码子表展开 {A,C,G,T}²×{G,T} 去重，固定种子 LCG 抽样可复现。</p><h4>版本边界</h4><p>V1.0.0 阶段 2 含模块①②；模块③（对接与成药性）、④（决策卡）在后续阶段实现。</p>'
+},en:{
+  app_title1:'Bioinformatics Teaching Tool ',app_title2:'O: Protein Design & Enzyme Engineering',app_sub:'—— Runs locally in your browser, no installation required (for class teaching and self-practice)',
+  tab1:'1. Enzyme kinetics & inhibition',tab2:'2. Mutant library & design',tab3:'3. Docking & drug-likeness',tab4:'4. Engineering decision card',
+  sb_nav:'Modules',sb_tip:'Click ‹ to collapse / › to expand the sidebar.',
+  cb_title:'Current case',cb_seq:'Sequence: ',cb_kcatkm:'kcat/Km: ',cb_ligand:'Ligand: ',
+  btn_theory:'Theory background',btn_scope:'Scope',btn_how:'How it works',btn_close:'Close',btn_clear:'Clear',
+  foot_copy:'2026 | Bioinformatics Course Group | Honghe University | V1.0.0',
+  t1_h2:'① Enzyme kinetics and inhibition type',t1_hint:'Enter two sets of initial velocities, with and without inhibitor. Fit apparent Km and Vmax by Lineweaver–Burk double-reciprocal regression, then judge inhibition type from the direction of change. Values are teaching constructs or user-entered, not literature measurements.',
+  m1_legend:'Assay data (two columns S and v, comma or whitespace separated)',m1_d0:'No inhibitor',m1_di:'With inhibitor',
+  m1_ph0:'S,v\n0.1,16.6667\n0.2,28.5714\n0.5,50\n1,66.6667\n2,80\n5,90.9091\n10,95.2381',
+  m1_phI:'S,v\n0.1,9.0909\n0.2,16.6667\n0.5,33.3333\n1,50\n2,66.6667\n5,83.3333\n10,90.9091',
+  m1_type:'Inhibition type (for generating examples):',m1_comp:'Competitive',m1_noncomp:'Non-competitive',m1_uncomp:'Uncompetitive',m1_mixed:'Mixed',
+  m1_alpha:'[I]/Ki:',m1_enzyme:'Enzyme [E] (µmol/L):',m1_gen:'Generate example by type',m1_run:'Fit and classify',m1_csv:'Export CSV',m1_svg:'Export double-reciprocal SVG',m1_send:'Send to module 2 (mutant design)',
+  t1_caution:'Teaching boundary: double-reciprocal transformation amplifies errors at low substrate concentrations; the type is judged only from changes in apparent Km / Vmax and does not prove a molecular mechanism. All example numbers are teaching constructs, not AspB measurements.',
+  t2_h2:'② Mutant library and rational design',t3_h2:'③ Docking and drug-likeness',t4_h2:'④ Engineering decision card',
+  t2_hint:'Load an enzyme from the case library, run alanine scanning or NNK saturation mutagenesis, inspect stability / activity / expression changes with a deterministic toy score, then send candidates to module 3. Scores are neither ΔΔG predictions nor experimental data.',
+  m2_cases:'Case library (click to load)',m2_input:'Sequence and sites',m2_exasp:'Example (AspB fragment)',m2_exlyso:'Example (lysozyme)',
+  m2_ph:'>AspB teaching fragment (site roles only, not the real full-length sequence)\nMSTQALKVGVDGGATGVTLTAAQLRDLTIAKNVVETLKKAGYQVLVVGGGTGGTAAAVSEILKDLKDAGKQGVKVSGVPMATGLNAINAAQAVLDGVSVSGVNPGTGNVTGVLAAAVKAGADLVIVGGGTGAGSVAAVAAALKAGAKVVLVGADGGTAAVTKAVLDGVKIVGLTGTNPMAGLNALLDVKGVKAVVSGDGSGVKGVNVLTGALNAVKDLKAGADVVVLGGGTGGTAAVLAALKAGAKVVGADGSGTAKAVLDAVKGVKIVGLTGTNPMAGLNALLDGVKAVVSGDGSGVKGVNVLTGALNAVKDLKAGADVVVLGGGTGGTAAVLAALKAGAKVVGADGSGTAKAVLDAVK',
+  m2_sites:'Target sites (1-based, comma-separated):',m2_mode:'Scan mode:',m2_ala:'Alanine scanning',m2_nnk:'NNK saturation',m2_fixed:'Specified substitutions',
+  m2_fixedlist:'Specified substitutions (e.g. 187I,321I):',m2_seed:'Seed:',m2_lib:'NNK variants:',m2_run:'Generate and score',m2_csv:'Export CSV',m2_svg:'Export figure SVG',m2_send:'Send to module 3 (binding & drug-likeness)',
+  m2_tools:'Prediction tools and case data (external links, not embedded)',m2_toolnote:'ΔΔG values are not comparable across programs; ranking, direction and agreement with experimental trends are more reliable. Online services require internet access and their interpretations remain their own.',
+  t2_caution:'Teaching boundary: scores are deterministic toy approximations, not ΔΔG / experimental values / FoldX predictions; values from different programs are not directly comparable. AspB and glycosyltransferase numbers are literature measurements, not computed here. Most mutations are harmful and only a few beneficial. Computational design must return to experimental validation.',
+  m2_case0:'AspB pocket redesign',m2_case1:'AspB scaffold swap',m2_case2:'AspB loop closure',m2_case3:'UGT73 channel widening',m2_case4:'PdUGT-M4 three-layer pocket',m2_case5:'Tanpp alanine scan',m2_case6:'MatwingsVenus distribution',
+  m2_note0:'Pocket redesign (ACS Catal. 2025): T187 / M321 / K324 / N326 → hydrophobic residues; example A1 = T187I+M321I+K324M+N326C, 57 mM product and 12.7 mU/mg. Loads sites 187,321,324,326 with the specified substitutions.',
+  m2_note1:'Genome-mining scaffold swap: CcAsp 73.3% identity, Tm 69 °C, 130 mM; PcAsp 72.2%, 65 mM; StAsp 55.7%, 45 mM. Teaches that distant sequences can share a fold and a different scaffold may work better.',
+  m2_note2:'SS-loop closure stabilization: the hexamutant crystal (PDB 8RJ0) has a closed loop without ligand while WT closes only on substrate binding — conformational distribution governs activity. Literature kcat/Km ≥1000×.',
+  m2_note3:'UGT73-327-2 → mogroside VI: substrate channel widening W192F plus pocket remodeling K206E; single-point activity 5.7× / 6.7×. Computation-guided with experimental validation.',
+  m2_note4:'PdUGT → salidroside M4: inner layer for activity, peripheral for selectivity, distal for stability; selectivity 81.2%→99.9%, efficiency 20×, Tm +11.2 °C. AlphaFold3 has no co-crystal; Loop3 gating is a computational inference.',
+  m2_note5:'Tanpp tannase: active-site alanine scanning plus evolution hotspots to shrink the library; F384T/N307A activity 2.7× and half-life at 50 °C 11×.',
+  m2_note6:'MatwingsVenus 8037 candidates: stability 68.7% negative, activity 79.3% negative, expression 43.1% negative; only 7 variants positive for all three targets. The bar chart reproduces the shape only, not the literature values.',
+  r_role:'Site role',r_wt:'Wild type',r_mut:'Substitution',r_ds:'ΔStability',r_da:'ΔActivity',r_de:'ΔExpression',r_verdict2:'Verdict',r_compound:'Variant',r_scoreS:'Stability S',r_scoreA:'Activity A',r_scoreE:'Expression E',
+  role_core:'core',role_surface:'surface',role_interface:'interface',role_flexible:'flexible',
+  hot:'hotspot',beneficial:'beneficial',neutral:'neutral',deleterious:'deleterious',
+  m2_stable:'Stability × activity scatter (bubble size = expression)',m2_dist:'ΔActivity distribution (shape illustration)',m2_nnkAAs:'NNK amino-acid set',m2_nvariants:'Variants',m2_hotspots:'Hotspots',m2_best:'Best variant',
+  m2_noseq:'Please enter or load a FASTA sequence first.',m2_badsites:'Invalid sites: use comma-separated 1-based integers, at most 12.',m2_outofrange:'Some sites are outside the sequence.',m2_badfixed:'Invalid substitutions: use number plus amino acid, e.g. 187I,321I.',m2_limitNNK:'NNK mode allows at most 6 sites; run in batches.',m2_clear:'Module 2 cleared.',m2_export:'Module 2 results exported.',m2_nomut:'Run the scoring first.',m2_sent2:'Selected mutant written to the case bar and shared state; module 3 is not yet available.',m2_caseLoaded:(a)=>'Case loaded: '+a,
+  how_body2:'<h4>Module 2 toy scores</h4><p>Each site is assigned a core / surface / interface / flexible role from normalized Kyte–Doolittle hydropathy, Gly/Pro flexibility, Cys pairing potential and charge clashes. Stability S, activity A and expression E are deterministic 0–100 approximations; Δ is the difference before and after substitution. Alanine scanning substitutes each target site with A; NNK expands the standard codon table {A,C,G,T}²×{G,T} to a deduplicated amino-acid set and samples with a fixed-seed LCG for reproducibility.</p><h4>Case data provenance</h4><p>AspB and glycosyltransferase numbers come from the literature (ACS Catal. 2025 and others) and are displayed only, never computed here; the MatwingsVenus chart reproduces the shape only.</p><h4>Version boundary</h4><p>V1.0.0 stage 2 includes modules 1–2; module 3 (docking / drug-likeness) and 4 (decision card) come later.</p>',
+  t3_todo:'<p>Module 3 will be implemented in stage 3: pose fingerprint scores, Kd order-of-magnitude conversion, drug-likeness checklist and pLDDT / ipTM confidence lights.</p><div class="warn">No real docking engine is included; AutoDock / Vina and similar services are background links only.</div>',
+  t4_todo:'<p>Module 4 will be implemented in stage 3: a three-row summary of activity / stability / binding with deterministic suggestions.</p><div class="warn">A teaching decision card is not an experimental conclusion; wet-lab validation is required.</div>',
+  r_vmax:'Vmax (µmol·min⁻¹·L⁻¹)',r_km:'Km (mM)',r_kcat:'kcat (s⁻¹)',r_kcatkm:'kcat/Km (s⁻¹·mM⁻¹)',r_r2:'R² of fit',r_kmapp:'Apparent Km (mM)',r_vmaxapp:'Apparent Vmax',r_type:'Classified type',r_verdict:'Direction and rationale',
+  n_group:'Data set',n_s:'S (mM)',n_v:'v (observed)',n_fitv:'v (fitted)',n_invs:'1/S',n_invv:'1/v',
+  g0:'No inhibitor',gI:'With inhibitor',
+  v_s0:'Run the fit first.',v_comp:'Vmax essentially unchanged and Km increased: consistent with competitive inhibition.',v_noncomp:'Km essentially unchanged and Vmax decreased: consistent with non-competitive inhibition.',v_uncomp:'Both Km and Vmax decreased: consistent with uncompetitive inhibition.',v_mixed:'Vmax decreased and Km increased: consistent with mixed inhibition.',v_unknown:'The pattern is atypical; these four models are not sufficient to explain it.',
+  m_ok:(a)=>'Done: '+a,m_nodata:'Insufficient or invalid data: each set needs at least 3 points with S>0 and v>0.',m_badenz:'Enzyme concentration must be greater than 0.',m_lowr2:'R² below 0.9: this data set does not fit the Michaelis–Menten model well; interpret with care.',m_cleared:'Cleared.',m_export:'Exported.',m_nofit:'Run the fit first.',m_sent:'Module 1 activity parameters were written to the case bar; continue with module 2 for mutant design.',
+  scope_h:'Scope',how_h:'How it works',
+  scope_body:'<h4>Good for</h4><p>Teaching Michaelis–Menten kinetics and the four inhibition patterns in apparent Km / Vmax (module 1), then alanine scanning / NNK mutant libraries and three-target trade-offs (module 2).</p><h4>Not for</h4><div class="warn">This tool does not fit real experimental data or prove inhibition mechanisms; module 2 scores are deterministic toy approximations, not ΔΔG or experimental values, and values from different programs are not comparable. Double-reciprocal plots amplify low-concentration errors; most mutations are harmful. Computational design must return to experimental validation.</div><h4>Data</h4><p>All computation stays in the browser. AspB and glycosyltransferase numbers are literature values shown only; modules 3–4 are not implemented.</p><div class="tip">Classroom tip: verify that "Km up, Vmax unchanged" is competitive in module 1, then load the AspB case in module 2 and compare alanine-scan and NNK hit distributions.</div>',
+  how_body:'<h4>Module 1 fit</h4><p>For each set: x=1/S, y=1/v, least-squares y=a+bx; then Vmax=1/a and Km=b/a; R²=1−SSres/SStot. kcat=Vmax/[E]/60 and kcat/Km is in s⁻¹·mM⁻¹.</p><h4>Classification</h4><p>Compare the inhibited set with the control: Vmax unchanged and Km up → competitive; Km unchanged and Vmax down → non-competitive; both down → uncompetitive; Vmax down and Km up → mixed. Changes below 3% count as "essentially unchanged".</p><h4>Module 2 toy scores</h4><p>Each site gets a core / surface / interface / flexible role from normalized hydropathy, Gly/Pro flexibility, Cys pairing and charge clashes. S, A and E are deterministic 0–100 approximations; Δ is the difference before and after substitution. NNK expands {A,C,G,T}²×{G,T} to a deduplicated amino-acid set and samples with a fixed-seed LCG.</p><h4>Version boundary</h4><p>V1.0.0 stage 2 includes modules 1–2; module 3 (docking / drug-likeness) and 4 (decision card) come later.</p>'
+}};
+
+/* ---------- shared state ---------- */
+var O={state:{caseId:'AspB',seq:'',variantId:'WT',mutations:[],m1:null,m2:null,m3:null,m4:null}};
+function commit(module,patch){O.state[module]=patch;renderCaseBar();return O.state;}
+function resetAll(){
+  O.state={caseId:'AspB',seq:'',variantId:'WT',mutations:[],m1:null,m2:null,m3:null,m4:null};
+  $('o1Data0').value='';$('o1DataI').value='';$('o1Cards').innerHTML='';$('o1Out').innerHTML='';$('o1SvgBox').innerHTML='';
+  lastFit0=null;lastFitI=null;lastO1Svg='';lastSeries0=[];lastSeriesI=[];
+  $('o1Log').textContent='';setLog($('o1Log'),t('m_cleared'),'ok');
+  clearO2();renderCaseBar();
+}
+
+/* ---------- i18n & utilities ---------- */
+function t(k,...args){const v=L[lang][k]!==undefined?L[lang][k]:L.zh[k];if(v===undefined)return k;return typeof v==='function'?(args.length?v(...args):v):v;}
+function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmt(n,d){const v=Number(n)||0,p=Math.pow(10,d===undefined?3:d);return (Math.round(v*p)/p).toLocaleString('en-US');}
+function csvCell(v){const s=String(v==null?'':v);return /[",\r\n]/.test(s)?('"'+s.replace(/"/g,'""')+'"'):s;}
+function csvText(rows){return '\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';}
+function setLog(el,msg,cls,add){if(!el)return;if(!add)el.textContent='';el.textContent+=(el.textContent?'\n':'')+msg;if(cls)el.className='log '+cls;}
+function download(text,fn,mime){try{const blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});return downloadBlob(blob,fn);}catch(e){return false;}}
+function downloadBlob(blob,fn){try{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1000);return true;}catch(e){return false;}}
+function svgExport(svg,fn,isPng,logEl){
+  if(!svg){setLog(logEl,t('m_nofit'),'warn');return false;}
+  const src=String(svg).replace(/<svg([^>]*)>/,'<svg$1 xmlns="http://www.w3.org/2000/svg">');
+  if(!isPng){if(download(src,fn,'image/svg+xml;charset=utf-8'))setLog(logEl,t('m_export'),'ok');return true;}
+  try{
+    const vb=src.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);const W=Math.round(Number(vb[1])*2),H=Math.round(Number(vb[2])*2);
+    const img=new Image();
+    img.onload=()=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H);cx.drawImage(img,0,0,W,H);
+      if(cv.toBlob)cv.toBlob(b=>{if(b&&downloadBlob(b,fn))setLog(logEl,t('m_export'),'ok');else setLog(logEl,t('m_export'),'warn');});else setLog(logEl,t('m_export'),'warn');};
+    img.onerror=()=>setLog(logEl,t('m_export'),'warn');
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);return true;
+  }catch(e){setLog(logEl,t('m_export'),'warn');return false;}
+}
+function cards(items){return '<div class="cards">'+items.map(x=>'<div class="card"><div class="v">'+esc(x.v)+'</div><div class="k">'+esc(x.k)+'</div></div>').join('')+'</div>';}
+
+/* ---------- module 1 algorithms ---------- */
+var lastSeries0=[],lastSeriesI=[],lastFit0=null,lastFitI=null,lastO1Svg='',lastVerdictKey='v_s0';
+function parseSeries(text){
+  var lines=String(text||'').split(/\r?\n/),out=[];
+  for(var i=0;i<lines.length;i++){
+    var ln=lines[i].trim();if(!ln||/^S[,;\s]/i.test(ln))continue;
+    var parts=ln.split(/[,;\s]+/),s=Number(parts[0]),v=Number(parts[1]);
+    if(isFinite(s)&&isFinite(v)&&s>0&&v>0)out.push({s:s,v:v});
+  }
+  return out;
+}
+function linreg(pts){
+  var n=pts.length,sx=0,sy=0,sxx=0,sxy=0,syy=0;
+  for(var i=0;i<n;i++){var x=pts[i].x,y=pts[i].y;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;syy+=y*y;}
+  var den=n*sxx-sx*sx;if(Math.abs(den)<1e-12)return null;
+  var b=(n*sxy-sx*sy)/den,a=(sy-b*sx)/n;
+  var ybar=sy/n,ssTot=0,ssRes=0;
+  for(var j=0;j<n;j++){var yy=a+b*pts[j].x;ssTot+=(pts[j].y-ybar)*(pts[j].y-ybar);ssRes+=(pts[j].y-yy)*(pts[j].y-yy);}
+  var r2=ssTot>0?1-ssRes/ssTot:1;
+  return {a:a,b:b,r2:r2};
+}
+function fitLB(series){
+  if(series.length<3)return null;
+  var lr=linreg(series.map(function(p){return {x:1/p.s,y:1/p.v};}));
+  if(!lr||lr.a<=0||lr.b<=0)return null;
+  return {vmax:1/lr.a,km:lr.b/lr.a,r2:lr.r2,a:lr.a,b:lr.b};
+}
+function classify(km0,vmax0,kmI,vmaxI){
+  var dk=(kmI-km0)/km0,dv=(vmaxI-vmax0)/vmax0,eps=0.03;
+  if(Math.abs(dv)<eps&&dk>eps)return {type:'competitive',key:'v_comp',dk:dk,dv:dv};
+  if(Math.abs(dk)<eps&&dv<-eps)return {type:'noncompetitive',key:'v_noncomp',dk:dk,dv:dv};
+  if(dk<-eps&&dv<-eps)return {type:'uncompetitive',key:'v_uncomp',dk:dk,dv:dv};
+  if(dk>eps&&dv<-eps)return {type:'mixed',key:'v_mixed',dk:dk,dv:dv};
+  return {type:'unknown',key:'v_unknown',dk:dk,dv:dv};
+}
+function genExample(){
+  var mode=$('o1Type').value,phi=Math.max(0.1,Number($('o1Alpha').value)||1);
+  var S=[0.1,0.2,0.5,1,2,5,10],KM=0.5,VMAX=100,kmI=KM,vmaxI=VMAX;
+  if(mode==='competitive')kmI=KM*(1+phi);
+  else if(mode==='noncompetitive')vmaxI=VMAX/(1+phi);
+  else if(mode==='uncompetitive'){kmI=KM/(1+phi);vmaxI=VMAX/(1+phi);}
+  else {kmI=KM*(1+phi)/(1+phi*0.5);vmaxI=VMAX/(1+phi);}
+  function txt(km,vmax){return 'S,v\n'+S.map(function(s){return s+','+fmt(vmax*s/(km+s),4);}).join('\n');}
+  $('o1Data0').value=txt(KM,VMAX);$('o1DataI').value=txt(kmI,vmaxI);
+  setLog($('o1Log'),t('m_ok',t('m1_gen')),'ok');
+}
+function runFit(){
+  var log=$('o1Log');
+  lastSeries0=parseSeries($('o1Data0').value);lastSeriesI=parseSeries($('o1DataI').value);
+  if(lastSeries0.length<3||lastSeriesI.length<3){setLog(log,t('m_nodata'),'warn');return false;}
+  var enz=Number($('o1Enz').value);if(!(enz>0)){setLog(log,t('m_badenz'),'warn');return false;}
+  lastFit0=fitLB(lastSeries0);lastFitI=fitLB(lastSeriesI);
+  if(!lastFit0||!lastFitI){setLog(log,t('m_nodata'),'warn');return false;}
+  var kcat=lastFit0.vmax/enz/60,kcatKm=kcat/lastFit0.km;
+  var vd=classify(lastFit0.km,lastFit0.vmax,lastFitI.km,lastFitI.vmax);lastVerdictKey=vd.key;
+  var patch={vmax:lastFit0.vmax,km:lastFit0.km,kcat:kcat,kcatKm:kcatKm,r2:lastFit0.r2,type:vd.type,dk:vd.dk,dv:vd.dv,kmi:lastFitI.km,vmaxi:lastFitI.vmax};
+  commit('m1',patch);
+  $('o1Cards').innerHTML=cards([
+    {v:fmt(lastFit0.vmax,2),k:t('r_vmax')},{v:fmt(lastFit0.km,4),k:t('r_km')},
+    {v:fmt(kcat,3),k:t('r_kcat')},{v:fmt(kcatKm,3),k:t('r_kcatkm')},
+    {v:fmt(lastFit0.r2,4),k:t('r_r2')},{v:vd.type,k:t('r_type')}
+  ]);
+  var h='<table class="rt"><thead><tr><th>'+t('r_type')+'</th><th>'+t('r_kmapp')+'</th><th>'+t('r_vmaxapp')+'</th><th>'+t('r_r2')+'</th><th>'+t('r_verdict')+'</th></tr></thead><tbody>';
+  h+='<tr><td>'+t('g0')+'</td><td class="num">'+fmt(lastFit0.km,4)+'</td><td class="num">'+fmt(lastFit0.vmax,2)+'</td><td class="num">'+fmt(lastFit0.r2,4)+'</td><td>'+t('g0')+'</td></tr>';
+  h+='<tr><td>'+t('gI')+'</td><td class="num">'+fmt(lastFitI.km,4)+'</td><td class="num">'+fmt(lastFitI.vmax,2)+'</td><td class="num">'+fmt(lastFitI.r2,4)+'</td><td>'+esc(t(vd.key))+'</td></tr>';
+  h+='</tbody></table>';
+  h+='<table class="rt"><thead><tr><th>'+t('n_group')+'</th><th>'+t('n_s')+'</th><th>'+t('n_v')+'</th><th>'+t('n_fitv')+'</th><th>'+t('n_invs')+'</th><th>'+t('n_invv')+'</th></tr></thead><tbody>';
+  [[t('g0'),lastSeries0,lastFit0],[t('gI'),lastSeriesI,lastFitI]].forEach(function(row){
+    row[1].forEach(function(p){h+='<tr><td>'+row[0]+'</td><td class="num">'+fmt(p.s,3)+'</td><td class="num">'+fmt(p.v,4)+'</td><td class="num">'+fmt(row[2].vmax*p.s/(row[2].km+p.s),4)+'</td><td class="num">'+fmt(1/p.s,4)+'</td><td class="num">'+fmt(1/p.v,4)+'</td></tr>';});
+  });
+  h+='</tbody></table>';
+  $('o1Out').innerHTML=h;
+  lastO1Svg=lbSvg();$('o1SvgBox').innerHTML=lastO1Svg;
+  setLog(log,t('m_ok',t('m1_run')),'ok');
+  if(lastFit0.r2<0.9||lastFitI.r2<0.9)setLog(log,t('m_lowr2'),'warn',true);
+  return true;
+}
+function lbSvg(){
+  if(!lastFit0||!lastFitI)return '';
+  var W=920,H=440,s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  s+='<text x="16" y="22" font-size="13" fill="#1c4162">'+esc(t('m1_svg'))+'</text>';
+  var x0=72,y0=44,pw=760,ph=330;
+  var all=lastSeries0.concat(lastSeriesI),xmax=0,ymax=0;
+  all.forEach(function(p){xmax=Math.max(xmax,1/p.s);ymax=Math.max(ymax,1/p.v);});
+  xmax=Math.max(0.5,xmax*1.08);ymax=Math.max(0.05,ymax*1.08);
+  for(var g=0;g<=4;g++){
+    var yy=y0+g*ph/4;
+    s+='<line x1="'+x0+'" y1="'+yy+'" x2="'+(x0+pw)+'" y2="'+yy+'" stroke="#e8edf2"/>';
+    s+='<text x="'+(x0-8)+'" y="'+(yy+4)+'" font-size="10" fill="#61707d" text-anchor="end">'+fmt(ymax*(1-g/4),3)+'</text>';
+  }
+  for(var q=0;q<=4;q++){
+    var xx=x0+q*pw/4;
+    s+='<line x1="'+xx+'" y1="'+y0+'" x2="'+xx+'" y2="'+(y0+ph)+'" stroke="#e8edf2"/>';
+    s+='<text x="'+xx+'" y="'+(y0+ph+16)+'" font-size="10" fill="#61707d" text-anchor="middle">'+fmt(xmax*q/4,3)+'</text>';
+  }
+  s+='<line x1="'+x0+'" y1="'+(y0+ph)+'" x2="'+(x0+pw)+'" y2="'+(y0+ph)+'" stroke="#61707d"/>';
+  s+='<line x1="'+x0+'" y1="'+y0+'" x2="'+x0+'" y2="'+(y0+ph)+'" stroke="#61707d"/>';
+  s+='<text x="'+(x0+pw/2)+'" y="'+(H-12)+'" font-size="11" fill="#61707d" text-anchor="middle">1/S</text>';
+  s+='<text x="14" y="'+(y0+ph/2)+'" font-size="11" fill="#61707d">1/v</text>';
+  [[lastSeries0,lastFit0,'#2b5d8a'],[lastSeriesI,lastFitI,'#b3261e']].forEach(function(set,i){
+    var col=set[2],fit=set[1];
+    set[0].forEach(function(p){
+      var x=x0+(1/p.s)/xmax*pw,y=y0+ph-(1/p.v)/ymax*ph;
+      s+='<circle cx="'+fmt(x,1)+'" cy="'+fmt(y,1)+'" r="3.4" fill="'+col+'"><title>'+fmt(p.s,3)+', '+fmt(p.v,4)+'</title></circle>';
+    });
+    var x1=x0,y1=y0+ph-(fit.a)/ymax*ph,x2=x0+pw,y2=y0+ph-(fit.a+fit.b*xmax)/ymax*ph;
+    s+='<line x1="'+fmt(x1,1)+'" y1="'+fmt(y1,1)+'" x2="'+fmt(x2,1)+'" y2="'+fmt(y2,1)+'" stroke="'+col+'" stroke-width="2"/>';
+    s+='<rect x="'+(x0+16)+'" y="'+(y0+12+i*20)+'" width="12" height="3" fill="'+col+'"/>';
+    s+='<text x="'+(x0+34)+'" y="'+(y0+16+i*20)+'" font-size="11" fill="#61707d">'+esc(t(i===0?'g0':'gI'))+' (R²='+fmt(fit.r2,3)+')</text>';
+  });
+  s+='</svg>';return s;
+}
+function exportCsv(){
+  if(!lastFit0||!lastFitI){setLog($('o1Log'),t('m_nofit'),'warn');return;}
+  var rows=[[t('n_group'),t('n_s'),t('n_v'),t('n_fitv'),t('n_invs'),t('n_invv')]];
+  [[t('g0'),lastSeries0,lastFit0],[t('gI'),lastSeriesI,lastFitI]].forEach(function(row){
+    row[1].forEach(function(p){rows.push([row[0],p.s,fmt(p.v,4),fmt(row[2].vmax*p.s/(row[2].km+p.s),4),fmt(1/p.s,4),fmt(1/p.v,4)]);});
+  });
+  rows.push([]);
+  [[t('r_vmax'),lastFit0.vmax],[t('r_km'),lastFit0.km],[t('r_kcat'),O.state.m1.kcat],[t('r_kcatkm'),O.state.m1.kcatKm],[t('r_r2'),lastFit0.r2],[t('r_type'),O.state.m1.type]].forEach(function(x){rows.push([x[0],x[1]]);});
+  if(download(csvText(rows),'O_module1_kinetics_V100.csv','text/csv;charset=utf-8'))setLog($('o1Log'),t('m_export'),'ok');
+}
+function sendToM2(){
+  if(!O.state.m1){setLog($('o1Log'),t('m_nofit'),'warn');return;}
+  setLog($('o1Log'),t('m_sent'),'ok');
+}
+
+/* ---------- module 2: mutation library & design ---------- */
+var KD2={A:1.8,R:-4.5,N:-3.5,D:-3.5,C:2.5,Q:-3.5,E:-3.5,G:-0.4,H:-3.2,I:4.5,L:3.8,K:-3.9,M:1.9,F:2.8,P:-1.6,S:-0.8,T:-0.7,W:-0.9,Y:-1.3,V:4.2};
+var CODONS2={TTT:'F',TTC:'F',TTA:'L',TTG:'L',CTT:'L',CTC:'L',CTA:'L',CTG:'L',ATT:'I',ATC:'I',ATA:'I',ATG:'M',GTT:'V',GTC:'V',GTA:'V',GTG:'V',TCT:'S',TCC:'S',TCA:'S',TCG:'S',CCT:'P',CCC:'P',CCA:'P',CCG:'P',ACT:'T',ACC:'T',ACA:'T',ACG:'T',GCT:'A',GCC:'A',GCA:'A',GCG:'A',TAT:'Y',TAC:'Y',CAT:'H',CAC:'H',CAA:'Q',CAG:'Q',AAT:'N',AAC:'N',AAA:'K',AAG:'K',GAT:'D',GAC:'D',GAA:'E',GAG:'E',TGT:'C',TGC:'C',TGG:'W',CGT:'R',CGC:'R',CGA:'R',CGG:'R',AGT:'S',AGC:'S',AGA:'R',AGG:'R',GGT:'G',GGC:'G',GGA:'G',GGG:'G'};
+var NNK_AAS2=(function(){var set={},out=[];for(var a of 'ACGT')for(var b of 'ACGT')for(var c of 'GT'){var aa=CODONS2[a+b+c];if(aa&&!set[aa]){set[aa]=1;out.push(aa);}}return out.sort();})();
+var HYDROPHOBIC2='AVILMFWYC'.split(''),POLAR2='STNQHDEKR'.split(''),SMALL2='AGSCTV'.split('');
+var O2_CASES=[
+  {id:'aspB_pocket',sites:'187,321,324,326',fixed:'187I,321I,324M,326C',mode:'fixed'},
+  {id:'aspB_scaffold',sites:'187,321,324,326',fixed:'187I,321I,324M,326C',mode:'fixed'},
+  {id:'aspB_loop',sites:'187,321,324,326',fixed:'187I,321I,324M,326C',mode:'ala'},
+  {id:'ugt73',sites:'192,206',fixed:'192F,206E',mode:'fixed'},
+  {id:'pduGT',sites:'3,45,90',fixed:'3I,45L,90V',mode:'fixed'},
+  {id:'tanpp',sites:'307,384',fixed:'384T,307A',mode:'ala'},
+  {id:'matwings',sites:'187,321,324,326',fixed:'187I,321I,324M,326C',mode:'nnk'}
+];
+var lastO2Seq='',lastO2Results=[],lastO2Scatter='',lastO2Dist='',lastO2Mode='',activeCase=-1;
+function mkRand2(seed){var x=(Number(seed)||1)>>>0;return function(){x=(x*1664525+1013904223)>>>0;return x/4294967296;};}
+function cleanSeq2(s){return String(s||'').toUpperCase().replace(/^>.*\r?\n/,'').replace(/[\s\d*\-]/g,'').replace(/[^ACDEFGHIKLMNPQRSTVWYX]/g,'X');}
+function kdOf(aa){return KD2[aa]!==undefined?KD2[aa]:0;}
+function kdNorm(aa){return (kdOf(aa)+4.5)/9;}
+function localKd2(seq,pos){var s=0,n=0;for(var k=Math.max(0,pos-2);k<=Math.min(seq.length-1,pos+2);k++){if(KD2[seq[k]]!==undefined){s+=KD2[seq[k]];n++;}}return n?s/n:0;}
+function siteRole2(seq,pos){
+  var aa=seq[pos],kd=localKd2(seq,pos);
+  if((aa==='G'||aa==='P')&&kd<0.5)return 'flexible';
+  if(kd>=1.0)return 'core';
+  if(kd<=-1.0)return 'surface';
+  return 'interface';
+}
+function scoreTriple(seq,sites,mutSeq){
+  var S=50,A=50,E=50;
+  for(var k=0;k<sites.length;k++){
+    var p=sites[k],wt=seq[p],aa=mutSeq[p],role=siteRole2(seq,p),kd=kdOf(aa),wtKd=kdOf(wt);
+    if(role==='core'){
+      S+=8*(kd>=1?1:kd<=-1?-1:0);
+      if(aa==='P')S-=7;
+      if(aa==='G')S-=3;
+      if(wt==='C'&&aa!=='C')S-=5;
+      A+=5*(SMALL2.indexOf(aa)>=0?1:0);
+      if(kd>3.5)A-=5;
+      E+=3*(kd<0?1:0);
+    }else if(role==='surface'){
+      S+=3*(kd<0?1:kd>2?-1:0);
+      if(aa==='P')S-=2;
+      A+=4*(POLAR2.indexOf(aa)>=0?1:0);
+      E+=7*(kd<0?1:kd>2?-1:0);
+    }else{
+      S+=4*(kd>=0.5&&kd<=2.5?1:0);
+      A+=8*(POLAR2.indexOf(aa)>=0||SMALL2.indexOf(aa)>=0?1:0);
+      if(kd>3)A-=4;
+      E+=3*(kd<0?1:0);
+    }
+    if(aa===wt){S+=1;A+=1;E+=1;}
+  }
+  function cl(v){return Math.max(0,Math.min(100,Math.round(v)));}
+  return {S:cl(S),A:cl(A),E:cl(E)};
+}
+function parseSites2(text,len){
+  var raw=String(text||'').split(/[,，\s]+/).filter(Boolean),out=[];
+  for(var i=0;i<raw.length;i++){var n=Number(raw[i]);if(!Number.isInteger(n)||n<1||n>len||out.indexOf(n-1)>=0)return null;out.push(n-1);}
+  if(!out.length||out.length>12)return null;
+  return out.sort((a,b)=>a-b);
+}
+function parseFixed2(text,len){
+  var raw=String(text||'').split(/[,，\s]+/).filter(Boolean),out=[];
+  for(var i=0;i<raw.length;i++){
+    var m=/^(\d+)([A-Z])$/.exec(raw[i].toUpperCase());
+    if(!m)return null;
+    var pos=Number(m[1])-1;if(pos<0||pos>=len||KD2[m[2]]===undefined)return null;
+    var dup=out.filter(function(x){return x.pos===pos;})[0];
+    if(dup)dup.aa=m[2];else out.push({pos:pos,aa:m[2]});
+  }
+  return out.length?out:null;
+}
+function labelVariant(sites,mutSeq,wtSeq){
+  return sites.map(function(p){return (p+1)+wtSeq[p]+'→'+mutSeq[p];}).join(' ');
+}
+function runO2(){
+  var log=$('o2Log');
+  toggleO2Fixed();
+  lastO2Seq=cleanSeq2($('o2Seq').value);
+  if(lastO2Seq.length<30){setLog(log,t('m2_noseq'),'warn');return false;}
+  var sites=parseSites2($('o2Sites').value,lastO2Seq.length);
+  if(!sites){setLog(log,t('m2_badsites'),'warn');return false;}
+  var mode=$('o2Mode').value,rnd=mkRand2($('o2Seed').value),wtScore=scoreTriple(lastO2Seq,sites,lastO2Seq);
+  var variants=[],nvar=Math.max(10,Math.min(2000,Math.round(Number($('o2Lib').value)||500)));
+  if(mode==='ala'){
+    sites.forEach(function(p){var arr=lastO2Seq.split('');arr[p]='A';var s=arr.join(''),sc=scoreTriple(lastO2Seq,sites,s);
+      variants.push({label:labelVariant([p],s,lastO2Seq),sites:[p],S:sc.S,A:sc.A,E:sc.E,dS:sc.S-wtScore.S,dA:sc.A-wtScore.A,dE:sc.E-wtScore.E});});
+  }else if(mode==='fixed'){
+    var fx=parseFixed2($('o2Fixed').value,lastO2Seq.length);
+    if(!fx){setLog(log,t('m2_badfixed'),'warn');return false;}
+    var arr2=lastO2Seq.split('');fx.forEach(function(x){arr2[x.pos]=x.aa;});
+    var s2=arr2.join(''),sc2=scoreTriple(lastO2Seq,sites,s2);
+    variants.push({label:labelVariant(fx.map(function(x){return x.pos;}),s2,lastO2Seq),sites:sites,S:sc2.S,A:sc2.A,E:sc2.E,dS:sc2.S-wtScore.S,dA:sc2.A-wtScore.A,dE:sc2.E-wtScore.E});
+  }else{
+    if(sites.length>6){setLog(log,t('m2_limitNNK'),'warn');return false;}
+    for(var v=0;v<nvar;v++){
+      var arr3=lastO2Seq.split(''),mutSites=[];
+      for(var k=0;k<sites.length;k++){
+        if(rnd()<0.85){var aa=NNK_AAS2[Math.floor(rnd()*NNK_AAS2.length)];arr3[sites[k]]=aa;mutSites.push(sites[k]);}
+      }
+      var s3=arr3.join(''),sc3=scoreTriple(lastO2Seq,sites,s3);
+      variants.push({label:labelVariant(mutSites,s3,lastO2Seq),sites:mutSites,S:sc3.S,A:sc3.A,E:sc3.E,dS:sc3.S-wtScore.S,dA:sc3.A-wtScore.A,dE:sc3.E-wtScore.E});
+    }
+  }
+  variants.forEach(function(x){
+    x.verdict=(Math.abs(x.dA)>=8||Math.abs(x.dS)>=8)?(x.dA>0||x.dS>0?'beneficial':'deleterious'):(x.dA>0||x.dS>0?'beneficial':(x.dA<0||x.dS<0?'deleterious':'neutral'));
+    x.hot=Math.abs(x.dA)>=8||Math.abs(x.dS)>=8;
+  });
+  lastO2Results=variants;lastO2Mode=mode;
+  var best=variants.slice().sort((a,b)=>(b.S+b.A+b.E)-(a.S+a.A+a.E))[0]||null;
+  var patch={mode:mode,sites:sites.map(function(p){return p+1;}),wtScore:wtScore,variants:variants,best:best,candidates:variants.filter(function(x){return x.verdict==='beneficial';}).slice(0,5)};
+  commit('m2',patch);
+  $('o2Cards').innerHTML=cards([
+    {v:variants.length,k:t('m2_nvariants')},{v:variants.filter(function(x){return x.hot;}).length,k:t('m2_hotspots')},
+    {v:NNK_AAS2.length,k:t('m2_nnkAAs')},{v:best?fmt(best.S,0)+'/'+fmt(best.A,0)+'/'+fmt(best.E,0):'—',k:t('m2_best')}
+  ]);
+  renderO2();
+  setLog(log,t('m_ok',t('m2_run')),'ok');
+  return true;
+}
+function renderO2(){
+  var vs=lastO2Results,log=$('o2Log');
+  if(!vs.length){$('o2Out').innerHTML='';return;}
+  var hot=vs.filter(function(x){return x.hot;}).slice(0,30);
+  var h='<div class="tblwrap"><table class="rt"><thead><tr><th>'+t('r_compound')+'</th><th>'+t('r_role')+'</th><th>'+t('r_scoreS')+'</th><th>'+t('r_scoreA')+'</th><th>'+t('r_scoreE')+'</th><th>'+t('r_ds')+'</th><th>'+t('r_da')+'</th><th>'+t('r_de')+'</th><th>'+t('r_verdict2')+'</th></tr></thead><tbody>';
+  (hot.length?hot:vs.slice(0,30)).forEach(function(x){
+    h+='<tr><td>'+esc(x.label)+'</td><td>'+esc(t('role_'+(x.sites.length?siteRole2(lastO2Seq,x.sites[0]):'interface')))+'</td><td class="num">'+x.S+'</td><td class="num">'+x.A+'</td><td class="num">'+x.E+'</td><td class="num">'+(x.dS>0?'+':'')+x.dS+'</td><td class="num">'+(x.dA>0?'+':'')+x.dA+'</td><td class="num">'+(x.dE>0?'+':'')+x.dE+'</td><td>'+esc(t(x.hot?'hot':x.verdict))+'</td></tr>';
+  });
+  h+='</tbody></table></div><div class="hint">'+esc(t('m2_toolnote'))+'</div>';
+  $('o2Out').innerHTML=h;
+  lastO2Scatter=scatterSvg(vs);lastO2Dist=distSvg(vs);
+  $('o2ScatterBox').innerHTML=lastO2Scatter;$('o2DistBox').innerHTML=lastO2Dist;
+}
+function scatterSvg(vs){
+  var W=560,H=420,s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/><text x="14" y="20" font-size="12" fill="#1c4162">'+esc(t('m2_stable'))+'</text>';
+  var x0=58,y0=38,pw=460,ph=330;
+  for(var g=0;g<=4;g++){var yy=y0+g*ph/4;s+='<line x1="'+x0+'" y1="'+yy+'" x2="'+(x0+pw)+'" y2="'+yy+'" stroke="#e8edf2"/><text x="'+(x0-6)+'" y="'+(yy+4)+'" font-size="10" fill="#61707d" text-anchor="end">'+(100-g*25)+'</text>';}
+  for(var q=0;q<=4;q++){var xx=x0+q*pw/4;s+='<line x1="'+xx+'" y1="'+y0+'" x2="'+xx+'" y2="'+(y0+ph)+'" stroke="#e8edf2"/><text x="'+xx+'" y="'+(y0+ph+15)+'" font-size="10" fill="#61707d" text-anchor="middle">'+(q*25)+'</text>';}
+  s+='<line x1="'+x0+'" y1="'+(y0+ph)+'" x2="'+(x0+pw)+'" y2="'+(y0+ph)+'" stroke="#61707d"/><line x1="'+x0+'" y1="'+y0+'" x2="'+x0+'" y2="'+(y0+ph)+'" stroke="#61707d"/>';
+  s+='<text x="'+(x0+pw/2)+'" y="'+(H-10)+'" font-size="11" fill="#61707d" text-anchor="middle">'+esc(t('r_scoreS'))+'</text>';
+  vs.slice(0,500).forEach(function(x){var px=x0+x.S/100*pw,py=y0+ph-x.A/100*ph,r=2+Math.max(0,x.E-40)/30;
+    var col=x.verdict==='beneficial'?'#1c7a3d':x.verdict==='deleterious'?'#b3261e':'#8899aa';
+    s+='<circle cx="'+fmt(px,1)+'" cy="'+fmt(py,1)+'" r="'+fmt(r,1)+'" fill="'+col+'" fill-opacity="0.55"><title>'+esc(x.label)+' S='+x.S+' A='+x.A+' E='+x.E+'</title></circle>';
+  });
+  s+='<rect x="'+(x0+10)+'" y="'+(y0+8)+'" width="10" height="10" fill="#1c7a3d"/><text x="'+(x0+24)+'" y="'+(y0+17)+'" font-size="10" fill="#61707d">'+esc(t('beneficial'))+'</text>';
+  s+='<rect x="'+(x0+90)+'" y="'+(y0+8)+'" width="10" height="10" fill="#b3261e"/><text x="'+(x0+104)+'" y="'+(y0+17)+'" font-size="10" fill="#61707d">'+esc(t('deleterious'))+'</text>';
+  s+='</svg>';return s;
+}
+function distSvg(vs){
+  var W=560,H=420,s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/><text x="14" y="20" font-size="12" fill="#1c4162">'+esc(t('m2_dist'))+'</text>';
+  var bins=new Array(12).fill(0),min=-30,max=30,binw=(max-min)/12;
+  vs.forEach(function(x){var b=Math.max(0,Math.min(11,Math.floor((x.dA-min)/binw)));bins[b]++;});
+  var x0=58,y0=38,pw=460,ph=330,mx=Math.max.apply(null,bins.concat([1]));
+  bins.forEach(function(c,i){var bh=c/mx*ph,x=x0+i*(pw/12)+2,y=y0+ph-bh;
+    s+='<rect x="'+fmt(x,1)+'" y="'+fmt(y,1)+'" width="'+(pw/12-4)+'" height="'+fmt(bh,1)+'" fill="'+(min+(i+0.5)*binw<0?'#b3261e':'#1c7a3d')+'" fill-opacity="0.75"><title>'+fmt(min+i*binw,1)+' ~ '+fmt(min+(i+1)*binw,1)+' : '+c+'</title></rect>';
+  });
+  s+='<line x1="'+x0+'" y1="'+(y0+ph)+'" x2="'+(x0+pw)+'" y2="'+(y0+ph)+'" stroke="#61707d"/>';
+  s+='<text x="'+x0+'" y="'+(y0+ph+15)+'" font-size="10" fill="#61707d">-30</text><text x="'+(x0+pw/2)+'" y="'+(y0+ph+15)+'" font-size="10" fill="#61707d" text-anchor="middle">0</text><text x="'+(x0+pw-24)+'" y="'+(y0+ph+15)+'" font-size="10" fill="#61707d">+30</text>';
+  s+='<text x="14" y="'+(y0+ph/2)+'" font-size="11" fill="#61707d">'+esc(t('m2_nvariants'))+'</text></svg>';return s;
+}
+function loadCase(idx){
+  var c=O2_CASES[idx],log=$('o2Log');if(!c)return;
+  activeCase=idx;
+  $('o2Sites').value=c.sites;$('o2Fixed').value=c.fixed;$('o2Mode').value=c.mode;
+  toggleO2Fixed();
+  O.state.caseId=c.id;O.state.variantId='WT';renderCaseBar();
+  renderCaseChips();
+  $('o2CaseNote').textContent=t('m2_note'+idx);
+  setLog(log,t('m2_caseLoaded',t('m2_case'+idx)),'ok');
+}
+function renderCaseChips(){
+  var h='';O2_CASES.forEach(function(c,i){h+='<button class="case-chip'+(i===activeCase?' active':'')+'" data-case="'+i+'">'+esc(t('m2_case'+i))+'<span class="v">'+esc(c.sites)+'</span></button>';});
+  $('o2CaseChips').innerHTML=h;
+  $('o2CaseChips').querySelectorAll('[data-case]').forEach(function(b){b.addEventListener('click',function(){loadCase(Number(b.getAttribute('data-case')));});});
+}
+function toggleO2Fixed(){
+  var show=$('o2Mode').value==='fixed';
+  $('o2FixedRow').hidden=!show;
+  $('o2Lib').parentNode.hidden=$('o2Mode').value!=='nnk';
+}
+function clearO2(){
+  $('o2Seq').value='';$('o2Sites').value='187,321,324,326';$('o2Fixed').value='187I,321I,324M,326C';$('o2Mode').value='ala';
+  lastO2Seq='';lastO2Results=[];lastO2Scatter='';lastO2Dist='';activeCase=-1;
+  O.state.m2=null;O.state.variantId='WT';
+  $('o2Cards').innerHTML='';$('o2Out').innerHTML='';$('o2ScatterBox').innerHTML='';$('o2DistBox').innerHTML='';$('o2CaseNote').textContent='';
+  renderCaseChips();renderCaseBar();
+  setLog($('o2Log'),t('m2_clear'),'ok');
+}
+function exportO2Csv(){
+  if(!lastO2Results.length){setLog($('o2Log'),t('m2_nomut'),'warn');return;}
+  var rows=[[t('r_compound'),t('r_scoreS'),t('r_scoreA'),t('r_scoreE'),t('r_ds'),t('r_da'),t('r_de'),t('r_verdict2')]];
+  lastO2Results.forEach(function(x){rows.push([x.label,x.S,x.A,x.E,x.dS,x.dA,x.dE,t(x.verdict)]);});
+  if(download(csvText(rows),'O_module2_variants_V100.csv','text/csv;charset=utf-8'))setLog($('o2Log'),t('m2_export'),'ok');
+}
+function sendToM3(){
+  if(!O.state.m2){setLog($('o2Log'),t('m2_nomut'),'warn');return;}
+  var best=O.state.m2.best;
+  O.state.variantId=best?best.label.split(' ')[0]:'mutant';
+  O.state.mutations=best?O.state.m2.sites.map(function(p){return p;}).filter(function(p){return true;}):[];
+  renderCaseBar();
+  setLog($('o2Log'),t('m2_sent2'),'ok');
+}
+function renderCaseBar(){
+  var m1=O.state.m1,m2=O.state.m2;
+  $('cbCase').textContent=O.state.caseId;
+  $('cbVariant').textContent=O.state.variantId;
+  $('cbSeq').textContent=t('cb_seq')+(lastO2Seq?lastO2Seq.slice(0,10)+'…('+lastO2Seq.length+')':'—');
+  $('cbKcatKm').textContent=t('cb_kcatkm')+(m1?fmt(m1.kcatKm,3):'—');
+  $('cbLigand').textContent=t('cb_ligand')+(m2&&m2.best?m2.best.label.split(' ')[0]:'—');
+}
+
+/* ---------- binding ---------- */
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
+  document.querySelectorAll('[data-i18n="app_title2"]').forEach(function(el){
+    var v=t('app_title2'),m=String(v).match(/^([A-Z])([\s\S]*)$/);
+    if(m)el.innerHTML='<span class="ltr-badge">'+m[1]+'</span>'+m[2];
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el){el.placeholder=t(el.getAttribute('data-i18n-ph'));});
+  document.querySelectorAll('[data-i18n-html]').forEach(function(el){el.innerHTML=t(el.getAttribute('data-i18n-html'));});
+  if(lastFit0&&lastFitI){
+    $('o1Cards').innerHTML=cards([
+      {v:fmt(lastFit0.vmax,2),k:t('r_vmax')},{v:fmt(lastFit0.km,4),k:t('r_km')},
+      {v:fmt(O.state.m1.kcat,3),k:t('r_kcat')},{v:fmt(O.state.m1.kcatKm,3),k:t('r_kcatkm')},
+      {v:fmt(lastFit0.r2,4),k:t('r_r2')},{v:t(O.state.m1.type==='competitive'?'m1_comp':O.state.m1.type==='noncompetitive'?'m1_noncomp':O.state.m1.type==='uncompetitive'?'m1_uncomp':O.state.m1.type==='mixed'?'m1_mixed':'v_unknown'),k:t('r_type')}
+    ]);
+    lastO1Svg=lbSvg();$('o1SvgBox').innerHTML=lastO1Svg;
+  }
+  if(lastO2Results.length){renderCaseChips();renderO2();}
+  renderCaseBar();
+}
+function bindTab(){
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('.tab-btn').forEach(function(x){x.classList.remove('active');});b.classList.add('active');
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});$(b.getAttribute('data-tab')).classList.add('active');
+  });});
+}
+function bindAll(){
+  $('btnLang').addEventListener('click',function(){lang=(lang==='zh'?'en':'zh');$('btnLang').textContent=(lang==='zh'?'English':'中文');applyI18n();});
+  $('btnO1Gen').addEventListener('click',genExample);
+  $('btnO1Run').addEventListener('click',runFit);
+  $('btnO1Clear').addEventListener('click',resetAll);
+  $('btnO1Csv').addEventListener('click',exportCsv);
+  $('btnO1Svg').addEventListener('click',function(){svgExport(lastO1Svg,'O_module1_lineweaver_V100.svg',false,$('o1Log'));});
+  $('btnO1Send').addEventListener('click',sendToM2);
+  $('o2ExAsp').addEventListener('click',function(){$('o2Seq').value=L[lang].m2_ph;setLog($('o2Log'),t('m_ok','AspB'),'ok');});
+  $('o2ExLyso').addEventListener('click',function(){$('o2Seq').value='>lysozyme\nKVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL';setLog($('o2Log'),t('m_ok','Lysozyme'),'ok');});
+  $('o2Clear').addEventListener('click',clearO2);
+  $('o2Mode').addEventListener('change',toggleO2Fixed);
+  $('btnO2Run').addEventListener('click',runO2);
+  $('btnO2Csv').addEventListener('click',exportO2Csv);
+  $('btnO2Svg').addEventListener('click',function(){svgExport(lastO2Scatter,'O_module2_scatter_V100.svg',false,$('o2Log'));});
+  $('btnO2Send').addEventListener('click',sendToM3);
+  $('btnScope').addEventListener('click',function(){$('mdScope').hidden=false;});
+  $('btnScopeClose').addEventListener('click',function(){$('mdScope').hidden=true;});
+  $('btnHow').addEventListener('click',function(){$('mdHow').hidden=false;});
+  $('btnHowClose').addEventListener('click',function(){$('mdHow').hidden=true;});
+  $('btnTheoryFoot').addEventListener('click',function(){window.location.href=$('btnTheory').getAttribute('href');});
+}
+function initData(){
+  if(!$('o1Data0').value)$('o1Data0').value=L.zh.m1_ph0;
+  if(!$('o1DataI').value)$('o1DataI').value=L.zh.m1_phI;
+  if(!$('o2Seq').value)$('o2Seq').value=L.zh.m2_ph;
+  renderCaseChips();toggleO2Fixed();
+}
+initData();
+applyI18n();
+bindTab();
+bindAll();
+
+/* ===== 侧栏导航通用脚本 ===== */
+(function(){
+  var sb=document.getElementById('sidebar');if(!sb)return;
+  function upd(){
+    var bar=document.getElementById('tabIndicator'),act=document.querySelector('.tab-btn.active');
+    if(!bar||!act)return;
+    bar.style.transform='translateY('+act.offsetTop+'px)';
+    bar.style.height=act.offsetHeight+'px';
+  }
+  window.updateTabIndicator=upd;
+  var tog=document.getElementById('btnSidebarToggle');
+  if(tog)tog.addEventListener('click',function(){
+    var col=sb.classList.toggle('collapsed');
+    this.textContent=col?'\u203a':'\u2039';
+    setTimeout(upd,320);
+  });
+  document.addEventListener('click',function(e){
+    var el=e.target;
+    while(el&&el!==document&&!(el.classList&&el.classList.contains('tab-btn')))el=el.parentNode;
+    if(el)upd();
+  });
+  var langBtn=document.getElementById('btnLang');
+  if(langBtn)langBtn.addEventListener('click',function(){setTimeout(upd,0);});
+  window.addEventListener('resize',upd);
+  upd();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

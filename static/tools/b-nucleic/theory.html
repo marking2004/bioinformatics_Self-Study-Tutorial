@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B 核酸综合分析 · 理论背景 / Theory Background</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f8;color:#1f2933;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 48px}
+header{background:linear-gradient(135deg,#1b6b3a,#2f9160);color:#fff;margin:0 -18px 22px;padding:22px 28px;display:flex;align-items:center;gap:18px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.badge{width:54px;height:54px;border-radius:12px;background:#ffd23f;color:#173a25;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+header h1{margin:0;font-size:22px;font-weight:700}
+header p{margin:4px 0 0;font-size:13px;opacity:.92}
+#langBtn{margin-left:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px}
+.toc{background:#fff;border:1px solid #dde6e0;border-radius:8px;padding:10px 14px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px}
+.toc a{color:#1668a8;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+article{background:#fff;border:1px solid #dde6e0;border-radius:10px;padding:10px 28px 28px}
+h2{font-size:18px;margin:26px 0 10px;padding-left:10px;border-left:4px solid #2f9160;color:#1b4d2e}
+p{margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border:1px solid #d7e2da;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef5f0;color:#1b4d2e}
+code,pre{font-family:Consolas,Menlo,monospace;font-size:12.5px}
+pre{background:#f5f8f6;border:1px solid #dde6e0;border-left:3px solid #7fb894;padding:12px;border-radius:6px;overflow:auto}
+ul{padding-left:22px}
+li{margin:6px 0}
+.links a{color:#1668a8;text-decoration:none}
+.links a:hover{text-decoration:underline}
+svg{margin:10px 0;border:1px solid #e2ebe4;border-radius:8px}
+footer{margin-top:22px;border-top:1px solid #cfdcd3;padding-top:14px;font-size:12px;color:#5b6b62;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:#1668a8;text-decoration:none}
+.backlinks{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.back{display:inline-block;background:#2f9160;color:#fff;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px}
+.back.alt{background:#1668a8}
+[hidden]{display:none!important}
+@media(max-width:640px){.wrap{padding:0 10px 30px}header{margin:0 -10px 18px;padding:16px}header h1{font-size:18px}article{padding:8px 16px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="badge">B</div>
+ <div>
+  <h1><span data-lang="zh">核酸综合分析：从一段序列读出生物学含义</span><span data-lang="en" hidden>Nucleic Acid Analysis: reading biological meaning from a sequence</span></h1>
+  <p data-line="sub">理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组</p>
+ </div>
+ <a id="btnIndex" href="../../tools.html" title="工具目录 / Tools index" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;font-size:13px;text-decoration:none">工具目录</a>
+ <button id="langBtn" type="button">English</button>
+</header>
+<nav class="toc"><div data-lang="zh"><a href="#s1">一句话理解</a><a href="#s2">为什么先学</a><a href="#s3">核心概念</a><a href="#s4">具体例子</a><a href="#s5">常见误区</a><a href="#s6">延伸阅读</a></div><div data-lang="en" hidden><a href="#s1">The idea</a><a href="#s2">Why it matters</a><a href="#s3">Core concepts</a><a href="#s4">Example</a><a href="#s5">Pitfalls</a><a href="#s6">Further reading</a></div></nav>
+<article>
+ <div data-lang="zh">
+<h2 id="s1">1. 一句话理解</h2>
+<p>核酸综合分析回答的是“这段 DNA 里可能有什么”：哪里有可读的开放阅读框，GC 含量是否异常，密码子使用有什么偏好，是否存在已知 motif，以及原核生物中哪个 ORF 最可能是真正的基因。</p>
+
+<h2 id="s2">2. 分析链条</h2>
+<p>五个模块并不是彼此独立的：ORF 给出候选编码区，GC 与密码子偏好提供“像不像编码区”的证据，PWM 找出调控或结合位点，基因预测把这些证据合起来，再与 GenBank 注释对照。</p>
+<svg viewBox="0 0 900 150" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="900" height="150" fill="#fbfdfb"/>
+ <g font-family="Microsoft YaHei,Arial" font-size="12.5">
+  <rect x="8" y="45" width="120" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="68" y="76" text-anchor="middle" fill="#1b4d2e">裸序列</text>
+  <rect x="158" y="45" width="130" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="223" y="76" text-anchor="middle" fill="#1b4d2e">六框 ORF</text>
+  <rect x="318" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="388" y="76" text-anchor="middle" fill="#1b4d2e">GC / 密码子偏好</text>
+  <rect x="488" y="45" width="130" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="553" y="76" text-anchor="middle" fill="#1b4d2e">Motif / PWM</text>
+  <rect x="648" y="45" width="130" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="713" y="76" text-anchor="middle" fill="#1b4d2e">基因预测</text>
+  <rect x="808" y="45" width="84" height="52" rx="8" fill="#fdf1d9" stroke="#e0b45c"/>
+  <text x="850" y="76" text-anchor="middle" fill="#7a5610">注释对照</text>
+  <g stroke="#4f8a63" stroke-width="2" fill="none">
+   <path d="M128 71 L153 71"/><path d="M288 71 L313 71"/><path d="M458 71 L483 71"/><path d="M618 71 L643 71"/><path d="M778 71 L803 71"/>
+   <path d="M149 67 l6 4 -6 4"/><path d="M309 67 l6 4 -6 4"/><path d="M479 67 l6 4 -6 4"/><path d="M639 67 l6 4 -6 4"/><path d="M799 67 l6 4 -6 4"/>
+  </g>
+  <text x="450" y="125" text-anchor="middle" font-size="12" fill="#5b6b62">证据逐级汇合：从“可能的 ORF”到“可信的基因”</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. 核心概念速查</h2>
+<table>
+ <tr><th>概念</th><th>怎么算 / 怎么看</th><th>课堂提醒</th></tr>
+ <tr><td>ORF</td><td>两个终止密码子之间、从起始到终止的连续可读框；正链三框 + 负链三框</td><td>最长 ORF 不一定是基因；短 ORF 也可能是真基因</td></tr>
+ <tr><td>GC 含量</td><td>窗口内 (G+C)/总碱基数；滑窗曲线显示局部高低</td><td>高 GC 可能与基因、启动子或极端环境适应有关，不等于一定是基因</td></tr>
+ <tr><td>RSCU / CAI</td><td>密码子使用频率与预期值之比；CAI 衡量与参考 CDS 集的匹配程度</td><td>需要同物种参考基因集，跨物种比较要谨慎</td></tr>
+ <tr><td>IUPAC motif</td><td>用 R/Y/N 等简并码描述保守序列模式</td><td>允许有限错配，但错配越多假阳性越高</td></tr>
+ <tr><td>PWM</td><td>位置权重矩阵：每个位点、每种碱基的对数优势比得分</td><td>假设各位点独立，忽略相邻碱基关联</td></tr>
+ <tr><td>原核基因预测</td><td>ORF + SD 序列（AGGAGG）+ 编码势 + 长度信号综合打分</td><td>长度项很关键；过短 ORF 容易被误判</td></tr>
+</table>
+
+<h2 id="s4">4. 一个典型判断</h2>
+<p>给定一段大肠杆菌 DNA，工具先找出所有长度 ≥300 nt 的 ORF；在某个 ORF 上游 −24~−3 区发现 <code>AGGAGG</code>，间距接近 9 bp；该 ORF 的密码子频率与自训练编码模型相符，长度 840 nt。综合分因此明显高于邻近短 ORF，被判为候选基因。若再与 GenBank 的 CDS 坐标比对，就得到 TP / FP / FN 与起始位点一致率。</p>
+
+<h2 id="s5">5. 常见误区</h2>
+<ul>
+ <li>把 GC 峰值直接当作基因边界：GC 只是证据之一。</li>
+ <li>忽略负链：很多基因在反向互补链上，六框扫描必须包含负链。</li>
+ <li>把 PWM 得分当“真实结合概率”：它是位置独立假设下的相对打分。</li>
+ <li>拿原核规则去预测真核基因：真核有内含子、外显子和剪接信号，模型完全不同。</li>
+</ul>
+
+<h2 id="s6">6. 延伸阅读（官方 / 权威资源）</h2>
+<ul class="links">
+ <li><a href="https://www.ncbi.nlm.nih.gov/orffinder/" target="_blank" rel="noopener">NCBI ORF Finder</a>：六框 ORF 与翻译的官方服务。</li>
+ <li><a href="https://web.expasy.org/translate/" target="_blank" rel="noopener">ExPASy Translate</a>：遗传密码表与六框翻译。</li>
+ <li><a href="https://www.bioinformatics.org/sms2/codon_usage.html" target="_blank" rel="noopener">BioSMS Codon Usage</a>：密码子使用频率计算。</li>
+ <li><a href="https://meme-suite.org/meme/" target="_blank" rel="noopener">MEME Suite</a>：motif 发现与 PWM 分析的权威套件。</li>
+</ul>
+</div>
+ <div data-lang="en" hidden>
+<h2 id="s1">1. The idea in one sentence</h2>
+<p>Nucleic acid analysis asks "what might be in this DNA?"—where the open reading frames are, whether GC content is unusual, how codon usage is biased, whether known motifs occur, and in prokaryotes which ORF is most likely a real gene.</p>
+
+<h2 id="s2">2. The analysis chain</h2>
+<p>The five modules are not independent: ORFs provide coding candidates; GC content and codon bias ask whether they "look coding"; PWM finds regulatory or binding motifs; gene prediction combines these signals and compares the result with GenBank annotation.</p>
+<svg viewBox="0 0 900 150" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="900" height="150" fill="#fbfdfb"/>
+ <g font-family="Arial" font-size="12.5">
+  <rect x="8" y="45" width="120" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="68" y="76" text-anchor="middle" fill="#1b4d2e">Raw sequence</text>
+  <rect x="158" y="45" width="130" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="223" y="76" text-anchor="middle" fill="#1b4d2e">Six-frame ORFs</text>
+  <rect x="318" y="45" width="140" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="388" y="76" text-anchor="middle" fill="#1b4d2e">GC / codon bias</text>
+  <rect x="488" y="45" width="130" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="553" y="76" text-anchor="middle" fill="#1b4d2e">Motif / PWM</text>
+  <rect x="648" y="45" width="130" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="713" y="76" text-anchor="middle" fill="#1b4d2e">Gene prediction</text>
+  <rect x="808" y="45" width="84" height="52" rx="8" fill="#fdf1d9" stroke="#e0b45c"/>
+  <text x="850" y="76" text-anchor="middle" fill="#7a5610">Annotation</text>
+  <g stroke="#4f8a63" stroke-width="2" fill="none">
+   <path d="M128 71 L153 71"/><path d="M288 71 L313 71"/><path d="M458 71 L483 71"/><path d="M618 71 L643 71"/><path d="M778 71 L803 71"/>
+   <path d="M149 67 l6 4 -6 4"/><path d="M309 67 l6 4 -6 4"/><path d="M479 67 l6 4 -6 4"/><path d="M639 67 l6 4 -6 4"/><path d="M799 67 l6 4 -6 4"/>
+  </g>
+  <text x="450" y="125" text-anchor="middle" font-size="12" fill="#5b6b62">Evidence accumulates: from possible ORFs to credible genes</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. Core concepts at a glance</h2>
+<table>
+ <tr><th>Concept</th><th>How it works</th><th>Classroom note</th></tr>
+ <tr><td>ORF</td><td>A continuous reading frame from start to stop; three forward + three reverse frames</td><td>The longest ORF is not necessarily a gene; short ORFs can be real</td></tr>
+ <tr><td>GC content</td><td>(G+C)/length in a sliding window; the curve shows local shifts</td><td>High GC may reflect genes, promoters or adaptation—not proof of a gene</td></tr>
+ <tr><td>RSCU / CAI</td><td>Codon usage relative to expectation; CAI measures similarity to a reference CDS set</td><td>Use a reference set from the same species; cross-species comparison is risky</td></tr>
+ <tr><td>IUPAC motif</td><td>Consensus patterns using R/Y/N codes</td><td>Limited mismatches are allowed; more mismatches mean more false positives</td></tr>
+ <tr><td>PWM</td><td>Position weight matrix: log-odds score per position and base</td><td>Assumes positions are independent and ignores neighbouring bases</td></tr>
+ <tr><td>Prokaryotic gene prediction</td><td>Combines ORF, Shine-Dalgarno (AGGAGG), coding potential and length</td><td>The length term matters; very short ORFs are easily misclassified</td></tr>
+</table>
+
+<h2 id="s4">4. A typical judgement</h2>
+<p>Given an E. coli DNA fragment, the tool finds all ORFs ≥300 nt. One ORF has an <code>AGGAGG</code> motif 24–3 bp upstream with an optimal ~9 bp spacing; its codon frequencies match a self-trained coding model; it spans 840 nt. Its combined score therefore exceeds nearby short ORFs. Comparing the predicted coordinates with GenBank CDS yields TP / FP / FN and start-site agreement.</p>
+
+<h2 id="s5">5. Common pitfalls</h2>
+<ul>
+ <li>Treating a GC peak as a gene boundary: GC is only one piece of evidence.</li>
+ <li>Ignoring the minus strand: many genes live on the reverse complement; six-frame scanning must include it.</li>
+ <li>Reading a PWM score as a binding probability: it is a relative score under an independence assumption.</li>
+ <li>Applying prokaryotic rules to eukaryotic genes: introns, exons and splicing signals require a different model.</li>
+</ul>
+
+<h2 id="s6">6. Further reading (official / authoritative)</h2>
+<ul class="links">
+ <li><a href="https://www.ncbi.nlm.nih.gov/orffinder/" target="_blank" rel="noopener">NCBI ORF Finder</a>: official six-frame ORF and translation service.</li>
+ <li><a href="https://web.expasy.org/translate/" target="_blank" rel="noopener">ExPASy Translate</a>: genetic codes and six-frame translation.</li>
+ <li><a href="https://www.bioinformatics.org/sms2/codon_usage.html" target="_blank" rel="noopener">BioSMS Codon Usage</a>: codon frequency calculation.</li>
+ <li><a href="https://meme-suite.org/meme/" target="_blank" rel="noopener">MEME Suite</a>: authoritative motif discovery and PWM analysis.</li>
+</ul>
+</div>
+</article>
+<div id="backLinks" class="backlinks"></div>
+<footer>
+ <span data-lang="zh">红河学院 生物信息学课程组 · 课堂教学与自主练习用</span>
+ <span data-lang="en" hidden>Bioinformatics Course Group, Honghe University · For classroom teaching and self-study</span>
+ <span data-lang="zh">本页仅作原理讲解，实际实验请使用权威工具并遵循机构规范。</span>
+ <span data-lang="en" hidden>This page explains principles only; for real experiments use authoritative tools and follow institutional rules.</span>
+</footer>
+</div>
+<script>
+/* 反向链接配置：未来非 HTML 工具只需改这里，正文与其余逻辑无需改动。
+   kind: 'html'     本地 HTML 工具（默认）：中英 × Win7/Win10 双入口
+         'url'      在线工具：填 url 字段（绝对地址，不加相对前缀）
+         'download' 可下载文件（exe / 脚本等）：按语言给下载文件名
+         'none'     无网页入口（命令行 / 需环境）：反向链接自动隐藏
+   show: false 可强制隐藏。pathname 判断由 backPrefix() 完成，可单独测试。 */
+var TOOL_LINKS = {
+  kind: 'html',
+  show: true,
+  zh: { win7: 'tool-win7.html', win10: 'tool.html' },
+  en: { win7: 'tool-win7.html', win10: 'tool.html' },
+  url: ''
+};
+function backPrefix(p){
+  /* 返回链接前缀：只要本页位于任意 theory/ 子目录内就回到上一级，目录名无关 */
+  var s=String(p||'').replace(/\\/g,'/');
+  return /\/theory\/[^\/]+$/.test(s) ? '../' : '';
+}
+(function(){
+  var btn=document.getElementById('langBtn');
+  var lang='zh';
+  var blocks=document.querySelectorAll('[data-lang]');
+  var sub=document.querySelector('[data-line="sub"]');
+  var box=document.getElementById('backLinks');
+  function label(zh,en){ return lang==='zh'?zh:en; }
+  function renderBack(){
+    var cfg=TOOL_LINKS;
+    if(!box) return;
+    if(cfg.show===false || cfg.kind==='none'){ box.innerHTML=''; return; }
+    var prefix=(cfg.kind==='url')?'':backPrefix(location.pathname);
+    var cur=cfg[lang]||cfg.zh;
+    var a=[];
+    function add(href,text,title,alt,ext){
+      a.push('<a class="back'+(alt?' alt':'')+'" href="'+href+'"'+(ext?' target="_blank" rel="noopener"':'')+(title?' title="'+title+'"':'')+'>'+text+'</a>');
+    }
+    if(cfg.kind==='url'){
+      add(cfg.url, label('打开在线工具','Open online tool'), '', false, true);
+    } else if(cfg.kind==='download'){
+      add(prefix+cur.win10, label('下载配套工具','Download companion tool'), '', false, false);
+    } else {
+      add(prefix+cur.win7, label('返回工具 Win7','Tool Win7'), label('SVG 图标版，兼容 Windows 7','SVG logo, Windows 7 compatible'), false, false);
+      add(prefix+cur.win10, label('返回工具 Win10','Tool Win10'), label('Emoji 图标版，适合 Windows 10+','Emoji logo, Windows 10+'), true, false);
+    }
+    box.innerHTML=a.join('');
+  }
+  btn.addEventListener('click',function(){
+    lang=(lang==='zh')?'en':'zh';
+    blocks.forEach(function(b){b.hidden=(b.getAttribute('data-lang')!==lang);});
+    document.documentElement.lang=lang;
+    btn.textContent=(lang==='zh')?'English':'中文';
+    document.title=(lang==='zh')?'B 核酸综合分析 · 理论背景':'B Nucleic Acid Analysis · Theory Background';
+    if(sub)sub.textContent=(lang==='zh')?'理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组':'Theory background · static illustrated page · Bioinformatics Course Group, Honghe University';
+    renderBack();
+  });
+  renderBack();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

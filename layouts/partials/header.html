@@ -4,6 +4,7 @@
     <nav class="nav-links">
       <a href="{{ .Site.Home.RelPermalink }}">{{ if eq .Lang "zh" }}首页{{ else }}Home{{ end }}</a>
       <a href="{{ .Site.Home.RelPermalink }}#labs">{{ if eq .Lang "zh" }}实验指导{{ else }}Labs{{ end }}</a>
+      {{ $tools := cond (eq .Lang "zh") "tools.html" "en/tools.html" }}<a href="{{ $tools | relURL }}">{{ if eq .Lang "zh" }}教学工具{{ else }}Tools{{ end }}</a>
       {{ $about := cond (eq .Lang "zh") "about.html" "en/about.html" }}<a href="{{ $about | relURL }}">{{ if eq .Lang "zh" }}关于{{ else }}About{{ end }}</a>
       {{ $ref := cond (eq .Lang "zh") "references.html" "en/references.html" }}<a href="{{ $ref | relURL }}">{{ if eq .Lang "zh" }}参考资料{{ else }}References{{ end }}</a>
       <a href="{{ .Site.Params.github }}" target="_blank" rel="noopener">GitHub</a>

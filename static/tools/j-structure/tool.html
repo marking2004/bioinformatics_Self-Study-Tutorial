@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生物信息学小工具J：蛋白质三级结构与 AI 设计演示</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2933; --sub:#61707d;
+    --line:#dbe1e8; --pri:#2b5d8a; --pri-d:#1c4162; --ok:#1c7a3d; --warn:#a85a16;
+    --code-bg:#f0f3f6; --tab-active-bg:#e9f1f8; --hot:#b3261e; --cool:#2b5d8a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:linear-gradient(135deg,#3774a5,#183d5e);color:#fff;padding:16px 0}
+  .hdr-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:1340px;margin:0 auto;padding:0 20px}
+  header h1{margin:0 0 4px;font-size:20px}
+  .hdr-logo{font-size:32px;line-height:1;flex-shrink:0}
+  .hdr-logo svg{display:block}
+  .hdr-main{flex:1;min-width:0}
+  header p{margin:0;opacity:.85;font-size:13px}
+  .lang-btn{flex-shrink:0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:7px;padding:7px 16px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .lang-btn:hover{background:rgba(255,255,255,.28)}
+  a.lang-btn{text-decoration:none;display:inline-block}
+  .theory-btn{background:rgba(228,244,235,.22);border-color:rgba(190,238,205,.9)}
+  .wrap{max-width:1340px;margin:0 auto;padding:16px 20px 60px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 0}
+  .tab-btn{border:1px solid var(--line);background:#fff;padding:9px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;color:var(--sub);white-space:nowrap}
+  .tab-btn.active{background:var(--tab-active-bg);color:var(--pri);font-weight:bold;border-bottom-color:transparent}
+  .panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:18px 22px 24px}
+  .panel.active{display:block}
+  h2{font-size:17px;margin:2px 0 10px;color:var(--pri-d)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--pri-d);border-left:4px solid var(--pri);padding-left:8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+  .row[hidden]{display:none}
+  label.inline{display:flex;align-items:center;gap:6px;color:var(--ink)}
+  select,input[type=text],input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff;color:var(--ink)}
+  input[type=range]{vertical-align:middle}
+  input[type=file]{font-size:13px;color:var(--sub)}
+  textarea{width:100%;min-height:130px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:12.5px;resize:vertical;background:var(--code-bg);color:var(--ink);line-height:1.5}
+  button{padding:8px 18px;border:none;border-radius:7px;background:var(--pri);color:#fff;font-size:14px;cursor:pointer}
+  button:hover{background:var(--pri-d)}
+  button.sec{background:#51606e}
+  button.sec:hover{background:#3c4854}
+  button:disabled{background:#9fb0bd;cursor:not-allowed}
+  .hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin:6px 0}
+  .caution{background:#fdf3ef;border:1px solid #f3c9b8;border-radius:6px;padding:7px 11px;color:#a34a17;font-size:12.5px;line-height:1.7;margin:8px 0}
+  .log{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:56px;max-height:220px;overflow:auto;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;color:var(--ink)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+  legend{font-size:13px;color:var(--pri-d);padding:0 6px;font-weight:bold}
+  code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:12px}
+  .title-yellow{color:yellow}
+.ltr-badge{display:inline-block;width:1.5em;height:1.5em;border-radius:50%;background:#ffd23f;color:#173a25;font-weight:800;font-size:1.05em;line-height:1.5em;text-align:center;vertical-align:-0.24em;margin-right:.1em}
+  .copyright{margin-top:8px;font-weight:bold;color:var(--pri-d);text-align:center}
+  .mini{padding:3px 12px;font-size:12px;background:#7a8a99}
+  .mini:hover{background:#5d6c7b}
+  .modal{position:fixed;inset:0;background:rgba(15,35,55,.5);display:flex;align-items:center;justify-content:center;z-index:999}
+  .modal[hidden]{display:none}
+  .modal .box{background:#fff;border-radius:10px;padding:18px 22px;max-width:720px;min-width:360px;box-shadow:0 10px 34px rgba(0,0,0,.3);max-height:80vh;overflow:auto}
+  .modal h3{margin:0 0 8px;border:none;padding:0}
+  .scope h4{margin:12px 0 6px;color:var(--pri-d);font-size:14.5px}
+  .scope p{margin:4px 0;font-size:13.5px;line-height:1.7}
+  .scope ul,.scope ol{margin:4px 0 8px;padding-left:24px;font-size:13.5px;line-height:1.8}
+  .scope .warn{background:#fdf3ef;border:1px solid #f3c9b8;border-radius:6px;padding:6px 10px;color:#a34a17;margin:6px 0}
+  .scope .tip{background:#eef4fa;border:1px solid #c6dcf0;border-radius:6px;padding:6px 10px;font-size:12.5px;color:#33566f;margin-top:10px}
+  .rt{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+  .rt th,.rt td{border:1px solid var(--line);padding:4px 8px;text-align:left;line-height:1.5}
+  .rt th{background:var(--pri);color:#fff;font-weight:bold}
+  .rt td.num{font-family:Consolas,monospace;text-align:right}
+  .rt tbody tr:hover{background:#f2f7fc}
+  .svgbox{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px;overflow:auto;margin-top:6px}
+  .svgbox svg{display:block}
+  .svggrid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+  .svggrid .svgbox{flex:1 1 460px;min-width:380px}
+  .cards{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .card{background:#edf3f9;border:1px solid #c3d8ea;border-radius:8px;padding:8px 14px;min-width:138px}
+  .card .v{font-size:18px;font-weight:bold;color:var(--pri-d);font-family:Consolas,monospace}
+  .card .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .tblwrap{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .tblwrap .rt{margin:0}
+  .tblwrap .rt th{position:sticky;top:0;z-index:1}
+  .outlink{display:inline-block;margin:4px 8px 0 0;padding:8px 12px;border:1px solid #9ab8d1;border-radius:5px;color:#204d72;text-decoration:none;background:#f2f8fd;font-size:13px}
+  .outlink:hover{background:#dcecf8}
+  .seqview{font-family:Consolas,Menlo,monospace;font-size:12px;line-height:1.9;word-break:break-all;border:1px solid var(--line);border-radius:8px;background:var(--code-bg);padding:10px;margin-top:8px;max-height:190px;overflow:auto}
+  .seqview .mut{background:#ffe0b2;color:#8a3a00;font-weight:bold}
+  .seqview .label{color:var(--sub);font-family:"Microsoft YaHei",sans-serif}
+
+  /* ===== 侧栏导航：滑动指示器 + 平滑折叠（通用版） ===== */
+  .app-shell{display:flex;align-items:stretch;max-width:1340px;margin:0 auto;padding:14px 20px 60px}
+  .sidebar{width:246px;flex:0 0 246px;position:relative;background:linear-gradient(180deg,#f8fbfd,#eef4f9);border:1px solid var(--line);border-right:none;border-radius:10px 0 0 10px;padding:14px 10px 16px;transition:width .28s cubic-bezier(.4,0,.2,1),flex-basis .28s cubic-bezier(.4,0,.2,1);overflow:hidden}
+  .sidebar.collapsed{width:62px;flex-basis:62px;padding:14px 6px}
+  .sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 4px 12px;color:var(--sub);font-size:12px;white-space:nowrap}
+  .sidebar.collapsed .sidebar-head{justify-content:center}
+  .sidebar.collapsed .sidebar-head span{display:none}
+  .sb-toggle{border:1px solid var(--line);background:#fff;color:var(--pri);border-radius:6px;width:28px;height:28px;padding:0;flex-shrink:0;font-size:16px;line-height:1;cursor:pointer}
+  .sb-toggle:hover{background:var(--tab-active-bg)}
+  .sidebar .tabs{position:relative;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0}
+  .sidebar .tab-btn{position:relative;z-index:1;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:11px 12px 11px 18px;color:var(--sub);white-space:normal;line-height:1.4;transition:color .2s,background .2s}
+  .sidebar .tab-btn:hover{background:rgba(43,93,138,.06)}
+  .sidebar .tab-btn.active{background:transparent;color:var(--pri);font-weight:700;border-bottom-color:transparent}
+  .tab-indicator{position:absolute;left:0;right:0;top:0;height:0;background:var(--tab-active-bg);border-left:3px solid var(--pri);border-radius:8px;transition:transform .3s cubic-bezier(.4,0,.2,1),height .3s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:0}
+  .sidebar.collapsed .tab-indicator{left:7px;right:auto;width:48px;border-left-width:0}
+  .sidebar.collapsed .tabs{align-items:center}
+  .sidebar.collapsed .tab-btn{width:48px;height:48px;padding:0;text-align:center;font-size:0;border-radius:10px}
+  .sidebar.collapsed .tab-btn::before{content:attr(data-num);display:block;font-size:17px;font-weight:700;color:var(--pri)}
+  .sidebar.collapsed .tab-btn.active::before{color:var(--pri-d)}
+  .sidebar-foot{margin:12px 4px 0;font-size:11px;color:var(--sub);line-height:1.6;border-top:1px dashed var(--line);padding-top:8px}
+  .sidebar.collapsed .sidebar-foot{display:none}
+  .wrap{flex:1;min-width:0;max-width:none;margin:0;padding:0 0 0 16px}
+  .wrap .panel{border-radius:0 10px 10px 0}
+  @media (max-width:900px){
+    .app-shell{display:block;padding:12px}
+    .sidebar{width:auto;flex-basis:auto;border-right:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 10px}
+    .sidebar.collapsed{width:auto;flex-basis:auto;padding:8px 10px}
+    .sidebar .tabs{flex-direction:row;flex-wrap:wrap;gap:6px}
+    .sidebar .tab-btn,.sidebar.collapsed .tab-btn{width:auto;height:auto;padding:9px 12px;font-size:14px;text-align:left}
+    .sidebar.collapsed .tab-btn::before{display:none}
+    .sidebar.collapsed .sidebar-foot{display:block}
+    .sidebar-head .sb-toggle{display:none}
+    .tab-indicator{display:none}
+    .wrap{padding:0}
+    .wrap .panel{border-radius:10px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-inner">
+    <div class="hdr-logo" id="hdrLogo">🧬</div>
+    <div class="hdr-main">
+      <h1><span data-i18n="app_title1">生物信息学小工具 </span><span class="title-yellow" data-i18n="app_title2">J：蛋白质三级结构与 AI 设计演示</span></h1>
+      <p data-i18n="app_sub">—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）</p>
+    </div>
+    <a id="btnIndex" class="lang-btn" href="../../tools.html" title="工具目录 / Tools index">工具目录</a>
+    <a id="btnTheory" class="lang-btn theory-btn" href="theory.html" data-i18n="btn_theory">理论背景</a>
+    <button id="btnLang" class="lang-btn">English</button>
+  </div>
+</header>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head"><span data-i18n="sb_nav">模块导航</span><button id="btnSidebarToggle" class="sb-toggle" type="button" title="折叠 / 展开" aria-label="折叠或展开侧栏">‹</button></div>
+    <div class="tabs" id="kTabs">
+      <span class="tab-indicator" id="tabIndicator"></span>
+
+    <button class="tab-btn active" data-tab="t1" data-num="1" data-i18n="tab1">1. 序列与结构准备</button>
+    <button class="tab-btn" data-tab="t2" data-num="2" data-i18n="tab2">2. 三级结构线索（2D）</button>
+    <button class="tab-btn" data-tab="t3" data-num="3" data-i18n="tab3">3. AI 定向进化演示</button>
+    <button class="tab-btn" data-tab="t4" data-num="4" data-i18n="tab4">4. 在线服务与导出</button>
+  
+    </div>
+    <div class="sidebar-foot" data-i18n="sb_tip">点击 ‹ 折叠 / › 展开侧栏。</div>
+  </aside>
+  <div class="wrap">
+
+
+  <div class="panel active" id="t1">
+    <h2 data-i18n="t1_h2">① 序列导入与结构准备信息</h2>
+    <p class="hint" data-i18n="t1_hint">粘贴或上传 FASTA（多序列只用第一条）。统计长度、分子量、pI、GRAVY、Cys 数、Gly+Pro 比例和疏水核心比例，作为理解三级结构的线索。</p>
+    <textarea id="j1Input" data-i18n-ph="j1_ph"></textarea>
+    <div class="row"><button id="ex_j1" class="mini" data-i18n="btn_example">示例1（溶菌酶）</button><button id="ex2_j1" class="mini" data-i18n="btn_example2">示例2（胰岛素原）</button><button id="clr_j1" class="mini" data-i18n="btn_clear">清空</button>
+      <label class="inline"><span data-i18n="j1_file">或上传 FASTA：</span><input type="file" id="j1File" accept=".fa,.fasta,.faa,.txt,.seq"></label>
+    </div>
+    <div class="row"><button id="btnJ1" data-i18n="j1_run">计算结构准备信息</button><button id="btnJ1Csv" class="sec" data-i18n="j1_csv">导出指标 CSV</button></div>
+    <div class="caution" data-i18n="t1_caution">注意：这些指标只是三级结构的线索，不能据此得到三级结构。本工具 V1.0.0 不含 3Dmol.js，3D 查看请到模块④的在线服务。</div>
+    <div class="log" id="j1Log">…</div>
+    <div class="cards" id="j1Cards"></div>
+    <div class="tblwrap" id="j1Out"></div>
+  </div>
+
+  <div class="panel" id="t2">
+    <h2 data-i18n="t2_h2">② 2D 残基接触示意图</h2>
+    <p class="hint" data-i18n="t2_hint">用疏水标度、Cys 配对潜力、序列间距和电荷排斥计算确定性的残基接触得分，画成热图。相邻 4 个残基以内不计为三级接触；长序列自动采样。</p>
+    <div class="row">
+      <label class="inline"><span data-i18n="j2_thr">显示阈值：</span><input type="number" id="j2Thr" value="0.35" min="0" max="1" step="0.05" style="width:80px"></label>
+      <button id="btnJ2" data-i18n="j2_run">绘制接触图</button>
+    </div>
+    <div class="row"><button id="btnJ2Csv" class="sec" data-i18n="j2_csv">导出接触对 CSV</button><button id="btnJ2Svg" class="sec" data-i18n="j2_svg">导出 SVG</button><button id="btnJ2Png" class="sec" data-i18n="j2_png">导出 PNG</button></div>
+    <div class="caution" data-i18n="t2_caution">教学示意，不是 AlphaFold / ESMFold 结构预测。热图中的"接触"不代表已解析的真实三维距离。</div>
+    <div class="log" id="j2Log">…</div>
+    <div id="j2Out"></div>
+    <div class="svgbox" id="j2SvgBox"></div>
+  </div>
+
+  <div class="panel" id="t3">
+    <h2 data-i18n="t3_h2">③ AI 定向进化动画（教学模拟）</h2>
+    <p class="hint" data-i18n="t3_hint">设定目标位点后，每代按 NNK 简并密码子做位点饱和突变，依据简化适应度景观筛选优良变体并扩增。适应度是教学预设，不是实验测定值或机器学习模型预测。</p>
+    <fieldset>
+      <legend data-i18n="j3_cfg">运行参数</legend>
+      <div class="row">
+        <label class="inline"><span data-i18n="j3_sites">目标位点（1-based）：</span><input type="text" id="j3Sites" value="15,35,62,91" style="width:175px"></label>
+        <label class="inline"><span data-i18n="j3_obj">目标：</span><select id="j3Obj"><option value="stability" data-i18n="j3_stab">稳定性（核心疏水）</option><option value="activity" data-i18n="j3_act">活性（表面极性）</option></select></label>
+        <label class="inline"><span data-i18n="j3_seed">种子：</span><input type="number" id="j3Seed" value="20261128" min="1" style="width:110px"></label>
+      </div>
+      <div class="row">
+        <label class="inline"><span data-i18n="j3_lib">库容量：</span><input type="number" id="j3Lib" value="200" min="20" max="1000" step="20" style="width:85px"></label>
+        <label class="inline"><span data-i18n="j3_gens">迭代代数：</span><input type="number" id="j3Gens" value="12" min="1" max="100" style="width:75px"></label>
+        <label class="inline"><span data-i18n="j3_elite">保留比例：</span><input type="number" id="j3Elite" value="0.15" min="0.05" max="0.5" step="0.05" style="width:75px"></label>
+        <label class="inline"><span data-i18n="j3_speed">速度(ms)：</span><input type="range" id="j3Speed" min="120" max="1600" step="20" value="500"><span id="j3SpeedVal">500</span></label>
+      </div>
+      <div class="row"><button id="btnJ3Reset" data-i18n="j3_reset">初始化</button><button id="btnJ3Play" data-i18n="j3_play">开始进化</button><button id="btnJ3Step" class="sec" data-i18n="j3_step">单步</button><button id="btnJ3Csv" class="sec" data-i18n="j3_csv">导出逐代 CSV</button><button id="btnJ3Svg" class="sec" data-i18n="j3_svg">导出曲线 SVG</button><button id="btnJ3Png" class="sec" data-i18n="j3_png">导出曲线 PNG</button></div>
+    </fieldset>
+    <div class="log" id="j3Log">…</div>
+    <div class="cards" id="j3Cards"></div>
+    <div id="j3Out"></div>
+    <div class="svggrid"><div class="svgbox" id="j3SvgBox"></div></div>
+    <div class="seqview" id="j3Seq"></div>
+  </div>
+
+  <div class="panel" id="t4">
+    <h2 data-i18n="t4_h2">④ 在线结构服务与导出</h2>
+    <p class="hint" data-i18n="t4_hint">三级结构预测与真实设计需借助在线服务或专业软件。点击下方入口会离开本页（需要联网；机房网络可能限制访问）。本页只负责演示原理与整理输入。</p>
+    <p class="hint" data-i18n="t4_api">提示：SWISS-MODEL 提供官方 REST API（POST /automodel 提交序列、轮询 project_id 取结果，需注册账号生成 Token），适合用 Python 脚本批量提交；但需要联网与账号鉴权，无法内嵌进本离线工具，教学演示用网页入口即可（详见 api-docs 页）。</p>
+    <div class="row" id="j4Links">
+      <a class="outlink" href="https://swissmodel.expasy.org/" target="_blank" rel="noopener">SWISS-MODEL ↗</a>
+      <a class="outlink" href="https://alphafold.ebi.ac.uk/" target="_blank" rel="noopener">AlphaFold DB ↗</a>
+      <a class="outlink" href="https://colabfold.mmstacks.org/" target="_blank" rel="noopener">ColabFold ↗</a>
+      <a class="outlink" href="https://esmatlas.com/resources?xid=ESMFold" target="_blank" rel="noopener">ESMFold ↗</a>
+      <a class="outlink" href="https://dynamut.babr.uhn.ca/" target="_blank" rel="noopener">DynaMut2 ↗</a>
+      <a class="outlink" href="https://folding.biofold.org/i-mutant/i-mutant2.0.html" target="_blank" rel="noopener">I-Mutant 2.0 ↗</a>
+      <a class="outlink" href="https://www.ebi.ac.uk/interpro/" target="_blank" rel="noopener">InterPro ↗</a>
+    </div>
+    <div class="caution" data-i18n="t4_caution">跳转结果由对应服务给出，本工具不上传任何序列，也不保证链接长期有效。pLDDT 等置信度指标请按服务方说明解读。</div>
+    <div class="row"><button id="btnJ4Csv" data-i18n="j4_csv">导出本轮运行摘要 CSV</button></div>
+    <div class="log" id="j4Log">…</div>
+    <div id="j4Out"></div>
+  </div>
+
+  <div class="row" style="justify-content:center;margin-top:18px">
+    <button id="btnScope" class="sec mini" data-i18n="btn_scope">使用范围说明</button>
+    <button id="btnHow" class="sec mini" data-i18n="btn_how">实现原理</button>
+  </div>
+  <div class="copyright" data-i18n="foot_copy">红河学院 生物信息学课程组 V1.1.0 @2026</div>
+</div></div>
+
+
+<div class="modal" id="mdScope" hidden><div class="box scope">
+  <h3 data-i18n="scope_h">使用范围说明</h3>
+  <div data-i18n-html="scope_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnScopeClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+<div class="modal" id="mdHow" hidden><div class="box scope">
+  <h3 data-i18n="how_h">实现原理</h3>
+  <div data-i18n-html="how_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnHowClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+var lang='zh';
+var L={zh:{
+  app_title1:'生物信息学小工具 ',app_title2:'J：蛋白质三级结构与 AI 设计演示',app_sub:'—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）',
+  tab1:'1. 序列与结构准备',sb_nav:'模块导航',sb_tip:'点击 ‹ 折叠 / › 展开侧栏。',tab2:'2. 三级结构线索（2D）',tab3:'3. AI 定向进化演示',tab4:'4. 在线服务与导出',
+  t1_h2:'① 序列导入与结构准备信息',t1_hint:'粘贴或上传 FASTA（多序列只用第一条）。统计长度、分子量、pI、GRAVY、Cys 数、Gly+Pro 比例和疏水核心比例，作为理解三级结构的线索。',
+  t1_caution:'注意：这些指标只是三级结构的线索，不能据此得到三级结构。本工具 V1.0.0 不含 3Dmol.js，3D 查看请到模块④的在线服务。',
+  j1_ph:'>sp|P00698|LYSC_CHICK Lysozyme C\nKVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL',
+  j1_file:'或上传 FASTA：',j1_run:'计算结构准备信息',j1_csv:'导出指标 CSV',
+  t2_h2:'② 2D 残基接触示意图',t2_hint:'用疏水标度、Cys 配对潜力、序列间距和电荷排斥计算确定性的残基接触得分，画成热图。相邻 4 个残基以内不计为三级接触；长序列自动采样。',
+  t2_caution:'教学示意，不是 AlphaFold / ESMFold 结构预测。热图中的"接触"不代表已解析的真实三维距离。',
+  j2_thr:'显示阈值：',j2_run:'绘制接触图',j2_csv:'导出接触对 CSV',j2_svg:'导出 SVG',j2_png:'导出 PNG',
+  t3_h2:'③ AI 定向进化动画（教学模拟）',t3_hint:'设定目标位点后，每代按 NNK 简并密码子做位点饱和突变，依据简化适应度景观筛选优良变体并扩增。适应度是教学预设，不是实验测定值或机器学习模型预测。',
+  j3_cfg:'运行参数',j3_sites:'目标位点（1-based）：',j3_obj:'目标：',j3_stab:'稳定性（核心疏水）',j3_act:'活性（表面极性）',
+  j3_seed:'种子：',j3_lib:'库容量：',j3_gens:'迭代代数：',j3_elite:'保留比例：',j3_speed:'速度(ms)：',
+  j3_reset:'初始化',j3_play:'开始进化',j3_pause:'暂停',j3_step:'单步',j3_csv:'导出逐代 CSV',j3_svg:'导出曲线 SVG',j3_png:'导出曲线 PNG',
+  t4_h2:'④ 在线结构服务与导出',t4_hint:'三级结构预测与真实设计需借助在线服务或专业软件。点击下方入口会离开本页（需要联网；机房网络可能限制访问）。本页只负责演示原理与整理输入。',
+  t4_caution:'跳转结果由对应服务给出，本工具不上传任何序列，也不保证链接长期有效。pLDDT 等置信度指标请按服务方说明解读。',
+  j4_csv:'导出本轮运行摘要 CSV',
+  btn_example:'示例1（溶菌酶）',btn_example2:'示例2（胰岛素原）',btn_clear:'清空',btn_scope:'使用范围说明',btn_how:'实现原理',btn_close:'关闭',btn_theory:'理论背景',
+  foot_copy:'红河学院 生物信息学课程组 V1.1.0 @2026',
+  n_item:'指标',n_value:'数值',n_seq:'序列',r_len:'长度(aa)',r_mw:'平均分子量(Da)',r_pi:'等电点 pI',r_gravy:'GRAVY',r_cys:'Cys 数（二硫键潜力）',r_gpro:'Gly+Pro 比例(%)',r_core:'疏水核心比例(%)',r_charge:'pH 7 净电荷',
+  n_pair:'残基对',n_score:'接触得分',n_aa_i:'残基 i',n_aa_j:'残基 j',n_pos_i:'位点 i',n_pos_j:'位点 j',
+  s2_cards:'显示接触对',s2_sampled:'采样步长',s2_legend:'色标：蓝=弱，红=强',s2_note:'仅显示得分 ≥ 阈值的非相邻残基对。',
+  s3_gen:'世代',s3_best:'当前最优适应度',s3_mean:'当代均值',s3_improve:'累计提升',s3_nnk:'NNK 编码氨基酸',s3_hist:'当代适应度分布',s3_curve:'进化曲线（最优 / 均值）',
+  s3_top:'本代 Top 变体',s3_rank:'排名',s3_muts:'突变位点',s3_fit:'适应度',s3_seq:'最佳序列（橙色=相对野生型突变）',s3_wt:'野生型适应度',
+  m_ok:(a)=>'✓ '+a,m_noseq:'✗ 请先输入或载入 FASTA 序列。',m_fasta:(n,name)=>'（输入含 '+n+' 条序列，仅使用第一条：'+name+'）',m_cleared:'已清空。',
+  m_stats:(n)=>'✓ 完成：'+n+' aa；分子量、pI 与组成已更新。',m_con:(n)=>'✓ 接触图完成：显示 '+n+' 对非相邻残基。',
+  m_badsites:'✗ 目标位点格式错误：请用逗号分隔 1-based 整数，最多 8 个。',m_sitesout:'✗ 部分位点超出序列范围。',
+  m_evo0:(n)=>'✓ 初始化完成：'+n+' 个目标位点，野生型适应度已记录。',m_evo1:(g,b)=>'✓ 第 '+g+' 代完成：最优 '+b+'。',
+  m_evoend:(g)=>'✓ 已到第 '+g+' 代，进化停止。',m_evoplay:'▶ 已开始连续进化。',m_evopause:'⏸ 已暂停。',
+  m_export:'✓ 已导出。',m_nomap:'✗ 当前没有可导出的结果。',m_unknown:'✗ 序列含未知残基 X，指标按缺失处理。',
+  scope_h:'使用范围说明',how_h:'实现原理',
+  scope_body:'<h4>适合做什么</h4><p>讲解三级结构形成的核心线索（疏水核心、二硫键、电荷排斥），并用可复现的小动画说明"突变库 → 筛选 → 扩增"的定向进化思路。</p><h4>不适合做什么</h4><div class="warn">本工具不能预测三级结构；2D 接触图不是 AlphaFold 结果；适应度函数不是实验数据或深度模型。请勿据此给出科研结论或蛋白设计决策。</div><h4>数据</h4><p>序列只在本地浏览器内计算，不上传。在线跳转需自行联网。</p><div class="tip">课堂建议：先让学生猜哪些位点突变会提升稳定性，再用单步模式逐代观察适应度分布。</div>',
+  how_body:'<h4>模块②接触得分</h4><p>对非相邻残基（|i−j| ≥ 5）计算：疏水标度归一化均值 + Cys 配对奖励 + 间距周期奖励 − 相反电荷惩罚，夹逼到 0–1；长序列按步长采样。</p><h4>模块③定向进化</h4><p>NNK = {A,C,G,T}² × {G,T}，展开标准密码子表得到可编码氨基酸集合；用固定种子 LCG 抽样变体，按角色偏好的简化适应度评分，保留最优者作为下一代亲本。可单步复现。</p><h4>版本边界</h4><p>V1.0.0 没有 3Dmol.js 与真实结构预测；3D 查看与更完整的设计流程在后续版本或在线服务完成。</p>'
+},en:{
+  app_title1:'Bioinformatics Teaching Tool ',app_title2:'J: Protein Tertiary Structure & AI Design',app_sub:'—— Runs locally in your browser, no installation required (for class teaching and self-practice)',
+  tab1:'1. Sequence & structural clues',sb_nav:'Modules',sb_tip:'Click ‹ to collapse / › to expand the sidebar.',tab2:'2. Tertiary clues (2D)',tab3:'3. AI-directed evolution',tab4:'4. Online services & export',
+  t1_h2:'① Sequence import and structural preparation',t1_hint:'Paste or upload FASTA (only the first sequence is used). Length, molecular weight, pI, GRAVY, Cys count, Gly+Pro fraction and hydrophobic-core fraction are reported as clues for tertiary structure.',
+  t1_caution:'Note: these are only clues; they cannot determine a tertiary structure. V1.0.0 has no 3Dmol.js — use the online services in module 4 for 3D viewing.',
+  j1_ph:'>sp|P00698|LYSC_CHICK Lysozyme C\nKVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL',
+  j1_file:'Or upload FASTA:',j1_run:'Compute structural clues',j1_csv:'Export metrics CSV',
+  t2_h2:'② 2D residue contact sketch',t2_hint:'A deterministic contact score from hydropathy, Cys pairing potential, sequence separation and charge clashes is drawn as a heatmap. Residues fewer than 5 apart are not counted as tertiary contacts; long sequences are sampled.',
+  t2_caution:'Teaching sketch only, not an AlphaFold / ESMFold prediction. A "contact" here does not represent a measured 3D distance.',
+  j2_thr:'Display threshold:',j2_run:'Draw contact map',j2_csv:'Export contacts CSV',j2_svg:'Export SVG',j2_png:'Export PNG',
+  t3_h2:'③ AI-directed evolution animation (teaching simulation)',t3_hint:'Choose target sites, sample an NNK saturation library each generation, score variants with a simplified fitness landscape, and amplify the best. Fitness is a teaching preset — not experimental or model-predicted.',
+  j3_cfg:'Run parameters',j3_sites:'Target sites (1-based):',j3_obj:'Objective:',j3_stab:'Stability (core hydrophobicity)',j3_act:'Activity (surface polarity)',
+  j3_seed:'Seed:',j3_lib:'Library size:',j3_gens:'Generations:',j3_elite:'Elite fraction:',j3_speed:'Speed (ms):',
+  j3_reset:'Initialize',j3_play:'Play',j3_pause:'Pause',j3_step:'Step',j3_csv:'Export generations CSV',j3_svg:'Export curve SVG',j3_png:'Export curve PNG',
+  t4_h2:'④ Online structure services and export',t4_api:'Note: SWISS-MODEL provides an official REST API (POST /automodel to submit sequences, poll project_id for results; an account Token is required). It suits scripted batch submission in Python, but needs internet and authentication, so it cannot be embedded in this offline tool. For teaching, the web entry below is enough.',t4_hint:'Real tertiary-structure prediction and protein design require online services or specialist software. The links below leave this page (internet required; campus networks may block access). This page only demonstrates principles and prepares inputs.',
+  t4_caution:'Results come from the linked services. No sequence is uploaded by this tool and link availability is not guaranteed. Interpret pLDDT and similar confidence scores as documented by each service.',
+  j4_csv:'Export run summary CSV',
+  btn_example:'Example 1 (lysozyme)',btn_example2:'Example 2 (preproinsulin)',btn_clear:'Clear',btn_scope:'Scope',btn_how:'How it works',btn_close:'Close',btn_theory:'Theory background',
+  foot_copy:'2026 | Bioinformatics Course Group | Honghe University | V1.1.0',
+  n_item:'Metric',n_value:'Value',n_seq:'Sequence',r_len:'Length (aa)',r_mw:'Mean molecular weight (Da)',r_pi:'Isoelectric point',r_gravy:'GRAVY',r_cys:'Cys count (disulfide potential)',r_gpro:'Gly+Pro fraction (%)',r_core:'Hydrophobic core fraction (%)',r_charge:'Net charge at pH 7',
+  n_pair:'Residue pair',n_score:'Contact score',n_aa_i:'Residue i',n_aa_j:'Residue j',n_pos_i:'Position i',n_pos_j:'Position j',
+  s2_cards:'Contacts shown',s2_sampled:'Sampling step',s2_legend:'Color: blue = weak, red = strong',s2_note:'Only non-adjacent pairs with score at or above the threshold are shown.',
+  s3_gen:'Generation',s3_best:'Best fitness',s3_mean:'Generation mean',s3_improve:'Cumulative gain',s3_nnk:'Amino acids encoded by NNK',s3_hist:'Fitness distribution',s3_curve:'Evolution curve (best / mean)',
+  s3_top:'Top variants',s3_rank:'Rank',s3_muts:'Mutations',s3_fit:'Fitness',s3_seq:'Best sequence (orange = mutation vs wild type)',s3_wt:'Wild-type fitness',
+  m_ok:(a)=>'✓ '+a,m_noseq:'✗ Please enter or load a FASTA sequence first.',m_fasta:(n,name)=>'(Input has '+n+' sequences; only the first is used: '+name+')',m_cleared:'Cleared.',
+  m_stats:(n)=>'✓ Done: '+n+' aa; metrics and composition updated.',m_con:(n)=>'✓ Contact map done: '+n+' non-adjacent pairs shown.',
+  m_badsites:'✗ Invalid target sites: use comma-separated 1-based integers, at most 8.',m_sitesout:'✗ Some sites are outside the sequence.',
+  m_evo0:(n)=>'✓ Initialized: '+n+' target sites; wild-type fitness recorded.',m_evo1:(g,b)=>'✓ Generation '+g+' done: best '+b+'.',
+  m_evoend:(g)=>'✓ Generation '+g+' reached; evolution stopped.',m_evoplay:'▶ Continuous evolution started.',m_evopause:'⏸ Paused.',
+  m_export:'✓ Exported.',m_nomap:'✗ Nothing to export yet.',m_unknown:'✗ Sequence contains unknown residue X; treated as missing.',
+  scope_h:'Scope',how_h:'How it works',
+  scope_body:'<h4>Good for</h4><p>Teaching the clues that shape tertiary structure (hydrophobic core, disulfide bonds, charge clashes), and the mutate-select-amplify loop of directed evolution with a reproducible animation.</p><h4>Not for</h4><div class="warn">This tool does not predict tertiary structure; the 2D contact map is not an AlphaFold result; fitness values are neither experimental nor deep-model predictions. Do not draw research conclusions or design decisions from them.</div><h4>Data</h4><p>Sequences stay in your browser. Online links require internet access.</p><div class="tip">Classroom tip: ask students which sites they expect to improve stability, then step through generations to inspect the fitness distribution.</div>',
+  how_body:'<h4>Module 2: contact score</h4><p>For non-adjacent residues (|i−j| ≥ 5): normalized hydropathy mean + Cys-pair bonus + separation bonus − opposite-charge penalty, clipped to 0–1; long sequences are sampled.</p><h4>Module 3: directed evolution</h4><p>NNK = {A,C,G,T}² × {G,T}; expanding the standard codon table gives the encoded amino-acid set. A fixed-seed LCG samples variants, role-based simplified fitness ranks them, and the best becomes the next parent. Stepping is reproducible.</p><h4>Version boundary</h4><p>V1.0.0 has neither 3Dmol.js nor real structure prediction; 3D viewing and fuller design workflows belong to later versions or online services.</p>'
+}};
+var AA20='ACDEFGHIKLMNPQRSTVWY'.split('');
+var MWAA={G:57.0519,A:71.0788,S:87.0782,P:97.1167,V:99.1326,T:101.1051,C:103.1388,L:113.1594,I:113.1594,N:114.1038,D:115.0886,Q:128.1307,K:128.1741,E:129.1155,M:131.1926,H:137.1411,F:147.1766,R:156.1875,Y:163.1760,W:186.2132};
+var KD={A:1.8,R:-4.5,N:-3.5,D:-3.5,C:2.5,Q:-3.5,E:-3.5,G:-0.4,H:-3.2,I:4.5,L:3.8,K:-3.9,M:1.9,F:2.8,P:-1.6,S:-0.8,T:-0.7,W:-0.9,Y:-1.3,V:4.2};
+var PKA={D:3.65,E:4.25,C:8.18,Y:10.07,H:6.0,K:10.53,R:12.48};
+var HYDROPHOBIC='AVILMFWYC'.split(''),POLAR='STNQHDEKR'.split(''),SMALL='AGSCTV'.split('');
+var CODONS={TTT:'F',TTC:'F',TTA:'L',TTG:'L',CTT:'L',CTC:'L',CTA:'L',CTG:'L',ATT:'I',ATC:'I',ATA:'I',ATG:'M',GTT:'V',GTC:'V',GTA:'V',GTG:'V',TCT:'S',TCC:'S',TCA:'S',TCG:'S',CCT:'P',CCC:'P',CCA:'P',CCG:'P',ACT:'T',ACC:'T',ACA:'T',ACG:'T',GCT:'A',GCC:'A',GCA:'A',GCG:'A',TAT:'Y',TAC:'Y',TAA:'*',TAG:'*',CAT:'H',CAC:'H',CAA:'Q',CAG:'Q',AAT:'N',AAC:'N',AAA:'K',AAG:'K',GAT:'D',GAC:'D',GAA:'E',GAG:'E',TGT:'C',TGC:'C',TGA:'*',TGG:'W',CGT:'R',CGC:'R',CGA:'R',CGG:'R',AGT:'S',AGC:'S',AGA:'R',AGG:'R',GGT:'G',GGC:'G',GGA:'G',GGG:'G'};
+var NNK_AAS=(function(){var set={},out=[];for(var a of 'ACGT')for(var b of 'ACGT')for(var c of 'GT'){var aa=CODONS[a+b+c];if(aa&&aa!=='*'&&!set[aa]){set[aa]=1;out.push(aa);}}return out.sort();})();
+var lastSeq='',lastName='',lastStats=null,lastPairs=[],lastContactSvg='',lastEvoSvg='',evoState=null,evoTimer=null;
+
+/* ---------- i18n & utilities ---------- */
+function t(k,...args){const v=L[lang][k]!==undefined?L[lang][k]:L.zh[k];if(v===undefined)return k;return typeof v==='function'?(args.length?v(...args):v):v;}
+function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmt(n,d){const v=Number(n)||0,p=Math.pow(10,d===undefined?3:d);return (Math.round(v*p)/p).toLocaleString('en-US');}
+function csvCell(v){const s=String(v==null?'':v);return /[",\r\n]/.test(s)?('"'+s.replace(/"/g,'""')+'"'):s;}
+function csvText(rows){return '\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';}
+function setLog(el,msg,cls,add){if(!el)return;if(!add)el.textContent='';el.textContent+=(el.textContent?'\n':'')+msg;if(cls)el.className='log '+cls;}
+function readFile(inputEl,cb){const f=inputEl.files&&inputEl.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>cb(String(rd.result),f.name);rd.readAsText(f);}
+function download(text,fn,mime){try{const blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});return downloadBlob(blob,fn);}catch(e){return false;}}
+function downloadBlob(blob,fn){try{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1000);return true;}catch(e){return false;}}
+function svgExport(svg,fn,isPng,logEl){
+  if(!svg){setLog(logEl,t('m_nomap'),'warn');return false;}
+  const src=String(svg).replace(/<svg([^>]*)>/,'<svg$1 xmlns="http://www.w3.org/2000/svg">');
+  if(!isPng){if(download(src,fn,'image/svg+xml;charset=utf-8'))setLog(logEl,t('m_export'),'ok');return true;}
+  try{
+    const vb=src.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);const W=Math.round(Number(vb[1])*2),H=Math.round(Number(vb[2])*2);
+    const img=new Image();
+    img.onload=()=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H);cx.drawImage(img,0,0,W,H);
+      if(cv.toBlob)cv.toBlob(b=>{if(b&&downloadBlob(b,fn))setLog(logEl,t('m_export'),'ok');else setLog(logEl,t('m_export'),'warn');});else setLog(logEl,t('m_export'),'warn');};
+    img.onerror=()=>setLog(logEl,t('m_export'),'warn');
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);return true;
+  }catch(e){setLog(logEl,t('m_export'),'warn');return false;}
+}
+function cards(items){return '<div class="cards">'+items.map(x=>'<div class="card"><div class="v">'+esc(x.v)+'</div><div class="k">'+esc(x.k)+'</div></div>').join('')+'</div>';}
+function demoLysozyme(){return '>sp|P00698|LYSC_CHICK Lysozyme C\nKVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL';}
+function demoPreproinsulin(){return '>sp|P01308|INS_HUMAN Insulin preproprotein\nMALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN';}
+
+/* ---------- algorithms ---------- */
+function parseFasta(txt){
+  var lines=String(txt||'').split(/\r?\n/),out=[],name='',seq='',sawHeader=false;
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i];
+    if(/^\s*>/.test(line)){sawHeader=true;if(seq){out.push({name:name||'sequence',seq:seq});seq='';}name=line.replace(/^\s*>/,'').trim().split(/\s+/)[0]||'sequence';}
+    else seq+=line.replace(/[\s\d*\-]/g,'').toUpperCase();
+  }
+  if(seq)out.push({name:name||'sequence',seq:seq});
+  if(!seq&&sawHeader&&name)out.push({name:name,seq:''});
+  return out;
+}
+function cleanSeq(s){return String(s||'').toUpperCase().replace(/[\s\d*\-]/g,'').replace(/[^ACDEFGHIKLMNPQRSTVWYX]/g,'X');}
+function molecularWeight(seq){var mw=18.01528;for(var i=0;i<seq.length;i++)mw+=(MWAA[seq[i]]||0);return mw;}
+function netCharge(seq,pH){
+  var pos=1/(1+Math.pow(10,pH-8)),neg=1/(1+Math.pow(10,3.1-pH));
+  for(var i=0;i<seq.length;i++){var a=seq[i],p=PKA[a];if(p===undefined)continue;
+    if(a==='K'||a==='R'||a==='H')pos+=1/(1+Math.pow(10,pH-p));
+    else neg+=1/(1+Math.pow(10,p-pH));}
+  return pos-neg;
+}
+function isoelectricPoint(seq){var lo=0,hi=14;for(var i=0;i<70;i++){var mid=(lo+hi)/2;if(netCharge(seq,mid)>0)lo=mid;else hi=mid;}return (lo+hi)/2;}
+function gravy(seq){var s=0,n=0;for(var i=0;i<seq.length;i++){if(KD[seq[i]]!==undefined){s+=KD[seq[i]];n++;}}return n?s/n:0;}
+function properties(seq){
+  var c={};for(var i=0;i<AA20.length;i++)c[AA20[i]]=0;c.X=0;
+  var core=0,ncore=0;
+  for(var j=0;j<seq.length;j++){var a=seq[j];if(c[a]===undefined)c[a]=0;c[a]++;if(KD[a]!==undefined){ncore++;if(KD[a]>=1.0)core++;}}
+  return {len:seq.length,mw:molecularWeight(seq),pi:isoelectricPoint(seq),charge7:netCharge(seq,7),gravy:gravy(seq),cys:c.C||0,gpro:seq.length?((c.G||0)+(c.P||0))/seq.length*100:0,core:ncore?core/ncore*100:0,counts:c};
+}
+function contactScore(seq,i,j){
+  if(i===j||Math.abs(i-j)<5)return 0;
+  var a=seq[i],b=seq[j],ka=KD[a],kb=KD[b];
+  if(ka===undefined||kb===undefined)return 0;
+  var s=0.15+0.25*(((ka+4.5)/9)+((kb+4.5)/9))/2;
+  if(a==='C'&&b==='C')s+=0.25;
+  if(Math.abs(i-j)%7===0)s+=0.10;
+  if((a==='D'||a==='E')&&(b==='K'||b==='R')||(b==='D'||b==='E')&&(a==='K'||a==='R'))s-=0.20;
+  return Math.max(0,Math.min(1,s));
+}
+function contactPairs(seq,thr,step){
+  var st=Math.max(1,Math.round(Number(step)||1)),out=[];
+  var d=Math.ceil(5/st)*st;
+  for(var i=0;i<seq.length;i+=st)for(var j=i+d;j<seq.length;j+=st){var s=contactScore(seq,i,j);if(s>=(Number(thr)||0))out.push({i:i,j:j,score:s});}
+  return out;
+}
+function mkRand(seed){var x=(Number(seed)||1)>>>0;return function(){x=(x*1664525+1013904223)>>>0;return x/4294967296;};}
+function localKd(seq,pos){var s=0,n=0;for(var k=Math.max(0,pos-2);k<=Math.min(seq.length-1,pos+2);k++){if(KD[seq[k]]!==undefined){s+=KD[seq[k]];n++;}}return n?s/n:0;}
+function siteRole(seq,pos){return localKd(seq,pos)>=1.0?'core':'surface';}
+function fitnessOf(seq,sites,mutSeq,obj){
+  var score=obj==='stability'?45:40;
+  for(var k=0;k<sites.length;k++){
+    var p=sites[k],a=mutSeq[p],role=siteRole(seq,p),good;
+    if(obj==='stability')good=role==='core'?HYDROPHOBIC.indexOf(a)>=0:POLAR.indexOf(a)>=0;
+    else good=POLAR.indexOf(a)>=0||SMALL.indexOf(a)>=0;
+    if(good)score+=7;
+    if(role==='core'&&a==='P')score-=6;
+    if(role==='core'&&a==='G')score-=2;
+    if(a===seq[p])score+=(obj==='stability'?2:1);
+  }
+  return Math.max(0,Math.min(100,Math.round(score)));
+}
+function mutationList(wt,mut,sites){var out=[];for(var k=0;k<sites.length;k++){var p=sites[k];if(wt[p]!==mut[p])out.push((p+1)+wt[p]+'→'+mut[p]);}return out;}
+function parseSites(text,len){
+  var raw=String(text||'').split(/[,，\s]+/).filter(Boolean),out=[];
+  for(var i=0;i<raw.length;i++){var n=Number(raw[i]);if(!Number.isInteger(n)||n<1||n>len||out.indexOf(n-1)>=0)return null;out.push(n-1);}
+  if(!out.length||out.length>8)return null;
+  return out.sort((a,b)=>a-b);
+}
+function evoReset(){
+  if(!lastSeq){setLog($('j3Log'),t('m_noseq'),'warn');return false;}
+  var sites=parseSites($('j3Sites').value,lastSeq.length);
+  if(!sites){setLog($('j3Log'),t('m_badsites'),'warn');return false;}
+  evoPause();
+  var wtF=fitnessOf(lastSeq,sites,lastSeq,$('j3Obj').value);
+  evoState={seq:lastSeq,sites:sites,obj:$('j3Obj').value,seed:Number($('j3Seed').value)||1,rnd:mkRand($('j3Seed').value),lib:Math.max(20,Math.round(Number($('j3Lib').value)||200)),gens:Math.max(1,Math.round(Number($('j3Gens').value)||12)),elite:Math.max(0.05,Math.min(0.5,Number($('j3Elite').value)||0.15)),gen:0,variants:[],history:[{gen:0,best:wtF,mean:wtF}],best:{seq:lastSeq,fitness:wtF,muts:[]},wtF:wtF};
+  renderEvo();setLog($('j3Log'),t('m_evo0',sites.length),'ok');return true;
+}
+function evoStep(){
+  if(!evoState){if(!evoReset())return false;}
+  if(evoState.gen>=evoState.gens){evoPause();setLog($('j3Log'),t('m_evoend',evoState.gen),'ok');return false;}
+  var st=evoState,arr=[],parent=st.best.seq.split('');
+  for(var v=0;v<st.lib;v++){
+    var cur=parent.slice();
+    for(var k=0;k<st.sites.length;k++){
+      if(st.rnd()<0.7||(k===st.sites.length-1&&cur.join('')===parent.join(''))){cur[st.sites[k]]=NNK_AAS[Math.floor(st.rnd()*NNK_AAS.length)];}
+    }
+    var s=cur.join(''),f=fitnessOf(st.seq,st.sites,s,st.obj);
+    arr.push({seq:s,fitness:f,muts:mutationList(st.seq,s,st.sites)});
+  }
+  arr.sort((a,b)=>b.fitness-a.fitness);
+  st.variants=arr;st.gen++;
+  if(arr[0].fitness>st.best.fitness)st.best=arr[0];
+  var mean=arr.reduce((a,b)=>a+b.fitness,0)/arr.length;
+  st.history.push({gen:st.gen,best:st.best.fitness,mean:mean});
+  renderEvo();setLog($('j3Log'),t('m_evo1',st.gen,arr[0].fitness),'ok');
+  if(st.gen>=st.gens){evoPause();setLog($('j3Log'),t('m_evoend',st.gen),'ok',true);}
+  return true;
+}
+function evoPlay(){
+  if(!evoState&&!evoReset())return;
+  if(evoTimer)return;
+  var ms=Number($('j3Speed').value)||500;
+  evoTimer=setInterval(evoStep,ms);setLog($('j3Log'),t('m_evoplay'),'ok',true);
+}
+function evoPause(){if(evoTimer){clearInterval(evoTimer);evoTimer=null;setLog($('j3Log'),t('m_evopause'),'ok',true);}}
+
+/* ---------- SVG rendering ---------- */
+function contactSvg(pairs,thr){
+  var n=lastSeq.length,step=Math.max(1,Math.ceil(n/120)),m=Math.ceil(n/step);
+  var cw=Math.max(2.2,Math.min(9,560/m)),W=Math.round(cw*m+118),H=Math.round(cw*m+52);
+  var x0=88,y0=34,s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  s+='<text x="8" y="18" font-size="12" fill="#1c4162">'+esc(t('t2_h2'))+'</text>';
+  for(var k=0;k<m;k++){
+    if(k%10===0){s+='<line x1="'+(x0+k*cw)+'" y1="'+y0+'" x2="'+(x0+k*cw)+'" y2="'+(y0+m*cw)+'" stroke="#e8edf2"/><line x1="'+x0+'" y1="'+(y0+k*cw)+'" x2="'+(x0+m*cw)+'" y2="'+(y0+k*cw)+'" stroke="#e8edf2"/>';
+      s+='<text x="'+(x0+k*cw)+'" y="'+(y0-4)+'" font-size="9" fill="#61707d">'+(k*step+1)+'</text><text x="'+(x0-5)+'" y="'+(y0+k*cw+3)+'" font-size="9" fill="#61707d" text-anchor="end">'+(k*step+1)+'</text>';}
+  }
+  s+='<rect x="'+x0+'" y="'+y0+'" width="'+(m*cw)+'" height="'+(m*cw)+'" fill="none" stroke="#9fb0bd"/>';
+  var maxScore=pairs.reduce(function(a,p){return Math.max(a,p.score);},Number(thr));
+  pairs.forEach(function(p){
+    if(p.i%step!==0||p.j%step!==0)return;
+    var q=Math.max(0,Math.min(1,(p.score-Number(thr))/((maxScore-Number(thr))||1)));
+    var r=Math.round(43+212*q),g=Math.round(93-46*q),b=Math.round(138-106*q);
+    s+='<rect x="'+(x0+Math.floor(p.i/step)*cw)+'" y="'+(y0+Math.floor(p.j/step)*cw)+'" width="'+Math.max(1.4,cw-0.4)+'" height="'+Math.max(1.4,cw-0.4)+'" fill="rgb('+r+','+g+','+b+')"><title>'+(p.i+1)+lastSeq[p.i]+' - '+(p.j+1)+lastSeq[p.j]+' : '+fmt(p.score,3)+'</title></rect>';
+  });
+  var lx=x0+m*cw+16;
+  s+='<text x="'+lx+'" y="'+(y0+12)+'" font-size="11" fill="#61707d">'+esc(t('s2_legend'))+'</text>';
+  for(var z=0;z<10;z++){var q2=z/9;s+='<rect x="'+lx+'" y="'+(y0+22+z*12)+'" width="14" height="11" fill="rgb('+Math.round(43+212*q2)+','+Math.round(93-46*q2)+','+Math.round(138-106*q2)+')"/>';}
+  s+='<text x="'+(lx+20)+'" y="'+(y0+30)+'" font-size="10" fill="#61707d">'+fmt(maxScore,2)+'</text><text x="'+(lx+20)+'" y="'+(y0+135)+'" font-size="10" fill="#61707d">'+fmt(thr,2)+'</text>';
+  s+='<text x="'+lx+'" y="'+(y0+160)+'" font-size="10" fill="#61707d">'+esc(t('s2_note'))+'</text>';
+  s+='</svg>';return s;
+}
+function evoSvg(){
+  var st=evoState;if(!st)return '';
+  var W=1020,H=350,s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  s+='<text x="16" y="22" font-size="12" fill="#1c4162">'+esc(t('s3_hist'))+'</text>';
+  var hx=36,hy=52,hw=400,hh=240,bins=10,counts=new Array(bins).fill(0),min=100,max=0;
+  st.variants.forEach(function(v){min=Math.min(min,v.fitness);max=Math.max(max,v.fitness);});
+  if(!st.variants){min=0;max=100;}
+  if(max===min){max=min+1;}
+  st.variants.forEach(function(v){var b=Math.min(bins-1,Math.floor((v.fitness-min)/(max-min)*bins));counts[b]++;});
+  var mx=Math.max.apply(null,counts.concat([1]));
+  counts.forEach(function(c,i){
+    var bh=c/mx*hh,x=hx+i*(hw/bins)+2,y=hy+hh-bh;
+    s+='<rect x="'+x+'" y="'+y+'" width="'+(hw/bins-4)+'" height="'+bh+'" fill="#6a9ac4"/>';
+    if(c)s+='<text x="'+(x+(hw/bins-4)/2)+'" y="'+(y-4)+'" font-size="10" fill="#61707d" text-anchor="middle">'+c+'</text>';
+  });
+  s+='<line x1="'+hx+'" y1="'+(hy+hh)+'" x2="'+(hx+hw)+'" y2="'+(hy+hh)+'" stroke="#61707d"/>';
+  s+='<text x="'+hx+'" y="'+(hy+hh+16)+'" font-size="10" fill="#61707d">'+Math.round(min)+'</text><text x="'+(hx+hw-24)+'" y="'+(hy+hh+16)+'" font-size="10" fill="#61707d">'+Math.round(max)+'</text>';
+  var cx=500,cy=52,cw=460,ch=240;
+  s+='<text x="'+cx+'" y="22" font-size="12" fill="#1c4162">'+esc(t('s3_curve'))+'</text>';
+  for(var g=0;g<=4;g++){var yy=cy+g*ch/4;s+='<line x1="'+cx+'" y1="'+yy+'" x2="'+(cx+cw)+'" y2="'+yy+'" stroke="#e8edf2"/><text x="'+(cx-28)+'" y="'+(yy+4)+'" font-size="10" fill="#61707d">'+(100-g*25)+'</text>';}
+  var hist=st.history,n=Math.max(1,hist.length-1);
+  function path(key){return hist.map(function(h,i){var x=cx+i/n*cw,y=cy+ch-(h[key]/100)*ch;return (i?'L':'M')+fmt(x,1)+' '+fmt(y,1);}).join(' ');}
+  s+='<path d="'+path('best')+'" fill="none" stroke="#b3261e" stroke-width="2.5"/>';
+  s+='<path d="'+path('mean')+'" fill="none" stroke="#2b5d8a" stroke-width="2" stroke-dasharray="5 4"/>';
+  hist.forEach(function(h,i){var x=cx+i/n*cw,y=cy+ch-(h.best/100)*ch;s+='<circle cx="'+fmt(x,1)+'" cy="'+fmt(y,1)+'" r="2.4" fill="#b3261e"/>';});
+  s+='<line x1="'+cx+'" y1="'+(cy+ch)+'" x2="'+(cx+cw)+'" y2="'+(cy+ch)+'" stroke="#61707d"/>';
+  s+='<text x="'+cx+'" y="'+(cy+ch+16)+'" font-size="10" fill="#61707d">0</text><text x="'+(cx+cw-40)+'" y="'+(cy+ch+16)+'" font-size="10" fill="#61707d">'+st.gens+'</text>';
+  s+='<rect x="'+(cx+8)+'" y="'+(cy+10)+'" width="12" height="3" fill="#b3261e"/><text x="'+(cx+24)+'" y="'+(cy+15)+'" font-size="10" fill="#61707d">'+esc(t('s3_best'))+'</text>';
+  s+='<rect x="'+(cx+8)+'" y="'+(cy+26)+'" width="12" height="3" fill="#2b5d8a"/><text x="'+(cx+24)+'" y="'+(cy+31)+'" font-size="10" fill="#61707d">'+esc(t('s3_mean'))+'</text>';
+  s+='</svg>';return s;
+}
+
+/* ---------- rendering ---------- */
+function renderStats(){
+  if(!lastStats)return;
+  $('j1Cards').innerHTML=cards([{v:lastStats.len,k:t('r_len')},{v:fmt(lastStats.mw,2),k:t('r_mw')},{v:fmt(lastStats.pi,3),k:t('r_pi')},{v:fmt(lastStats.gravy,4),k:t('r_gravy')},{v:lastStats.cys,k:t('r_cys')},{v:fmt(lastStats.gpro,2)+'%',k:t('r_gpro')},{v:fmt(lastStats.core,2)+'%',k:t('r_core')},{v:fmt(lastStats.charge7,2),k:t('r_charge')}]);
+  var h='<table class="rt"><thead><tr><th>'+t('n_item')+'</th><th>'+t('n_value')+'</th></tr></thead><tbody>';
+  [['r_len',lastStats.len],['r_mw',fmt(lastStats.mw,2)],['r_pi',fmt(lastStats.pi,3)],['r_charge',fmt(lastStats.charge7,3)],['r_gravy',fmt(lastStats.gravy,4)],['r_cys',lastStats.cys],['r_gpro',fmt(lastStats.gpro,2)],['r_core',fmt(lastStats.core,2)]].forEach(function(x){h+='<tr><td>'+t(x[0])+'</td><td class="num">'+x[1]+'</td></tr>';});
+  h+='</tbody></table>';$('j1Out').innerHTML=h;
+}
+function renderContact(){
+  var thr=Number($('j2Thr').value)||0;
+  lastContactSvg=contactSvg(lastPairs,thr);$('j2SvgBox').innerHTML=lastContactSvg;
+  $('j2Out').innerHTML='<div class="hint">'+cards([{v:lastPairs.length,k:t('s2_cards')},{v:Math.max(1,Math.ceil(lastSeq.length/120)),k:t('s2_sampled')}])+'</div>';
+}
+function renderEvo(){
+  var st=evoState;if(!st)return;
+  $('j3Cards').innerHTML=cards([{v:st.gen,k:t('s3_gen')},{v:st.best.fitness,k:t('s3_best')},{v:st.history[st.history.length-1].mean.toFixed(1),k:t('s3_mean')},{v:(st.best.fitness-st.wtF),k:t('s3_improve')},{v:NNK_AAS.length,k:t('s3_nnk')}]);
+  lastEvoSvg=evoSvg();$('j3SvgBox').innerHTML=lastEvoSvg;
+  var top=st.variants.slice(0,10),h='<div class="hint"><b>'+t('s3_top')+'</b> · '+t('s3_wt')+' '+st.wtF+' · NNK '+NNK_AAS.join('')+'</div>';
+  if(top.length){
+    h+='<div class="tblwrap"><table class="rt"><thead><tr><th>'+t('s3_rank')+'</th><th>'+t('s3_muts')+'</th><th>'+t('s3_fit')+'</th></tr></thead><tbody>';
+    top.forEach(function(v,i){h+='<tr><td class="num">'+(i+1)+'</td><td>'+esc(v.muts.join(' ')||'—')+'</td><td class="num">'+v.fitness+'</td></tr>';});
+    h+='</tbody></table></div>';
+  }
+  $('j3Out').innerHTML=h;
+  var s='<span class="label">'+esc(t('s3_seq'))+'：</span>';
+  var muts={};mutationList(st.seq,st.best.seq,st.sites).forEach(function(m){var mm=/^(\d+)/.exec(m);if(mm)muts[Number(mm[1])-1]=1;});
+  for(var i=0;i<st.best.seq.length;i++)s+=muts[i]?'<span class="mut">'+st.best.seq[i]+'</span>':st.best.seq[i];
+  $('j3Seq').innerHTML=s;
+}
+function ensureSeq(logEl){
+  var recs=parseFasta($('j1Input').value);
+  if(!recs.length){setLog(logEl,t('m_noseq'),'warn');return null;}
+  if(recs.length>1)setLog(logEl,t('m_fasta',recs.length,recs[0].name),'warn',true);
+  return cleanSeq(recs[0].seq);
+}
+function runStats(){
+  var seq=ensureSeq($('j1Log'));if(!seq)return;
+  lastSeq=seq;lastName=(parseFasta($('j1Input').value)[0]||{}).name||'sequence';lastStats=properties(seq);
+  renderStats();setLog($('j1Log'),t('m_stats',seq.length),'ok',true);
+  if(seq.indexOf('X')>=0)setLog($('j1Log'),t('m_unknown'),'warn',true);
+}
+function runContact(){
+  var log=$('j2Log'),seq=ensureSeq(log);if(!seq)return;
+  lastSeq=seq;if(!lastStats)lastStats=properties(seq);
+  var thr=Number($('j2Thr').value)||0;lastPairs=contactPairs(seq,thr,Math.max(1,Math.ceil(seq.length/120)));
+  renderContact();setLog(log,t('m_con',lastPairs.length),'ok');
+}
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
+  document.querySelectorAll('[data-i18n="app_title2"]').forEach(function(el){var v=(typeof t==='function')?t('app_title2'):(L[lang]||L.zh).app_title2;var m=String(v).match(/^([A-Z])([\s\S]*)$/);if(m){el.innerHTML='<span class="ltr-badge">'+m[1]+'</span>'+m[2];}});
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el){el.placeholder=t(el.getAttribute('data-i18n-ph'));});
+  document.querySelectorAll('[data-i18n-html]').forEach(function(el){el.innerHTML=t(el.getAttribute('data-i18n-html'));});
+  $('j3SpeedVal').textContent=$('j3Speed').value;
+  var play=$('btnJ3Play');if(play)play.textContent=evoTimer?t('j3_pause'):(evoState&&evoState.gen>0?t('j3_play'):t('j3_play'));
+  if(lastStats)renderStats();
+  if(lastSeq&&lastPairs.length)renderContact();
+  if(evoState)renderEvo();
+}
+function bindTab(){
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('.tab-btn').forEach(function(x){x.classList.remove('active');});b.classList.add('active');
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});$(b.getAttribute('data-tab')).classList.add('active');
+  });});
+}
+function clearAll(){
+  $('j1Input').value='';lastSeq='';lastName='';lastStats=null;lastPairs=[];lastContactSvg='';lastEvoSvg='';evoState=null;evoPause();
+  $('j1Cards').innerHTML='';$('j1Out').innerHTML='';$('j2Out').innerHTML='';$('j2SvgBox').innerHTML='';$('j3Cards').innerHTML='';$('j3Out').innerHTML='';$('j3SvgBox').innerHTML='';$('j3Seq').innerHTML='';$('j4Out').innerHTML='';
+  ['j1Log','j2Log','j3Log','j4Log'].forEach(function(id){$(id).textContent='';});
+  setLog($('j1Log'),t('m_cleared'),'ok');
+}
+function bindAll(){
+  $('btnLang').addEventListener('click',function(){lang=(lang==='zh'?'en':'zh');$('btnLang').textContent=(lang==='zh'?'English':'中文');applyI18n();});
+  $('ex_j1').addEventListener('click',function(){$('j1Input').value=demoLysozyme();setLog($('j1Log'),t('m_ok','Lysozyme'),'ok');});
+  $('ex2_j1').addEventListener('click',function(){$('j1Input').value=demoPreproinsulin();setLog($('j1Log'),t('m_ok','Preproinsulin'),'ok');});
+  $('clr_j1').addEventListener('click',clearAll);
+  readFile($('j1File'),function(txt,name){$('j1Input').value=txt;setLog($('j1Log'),t('m_ok',name),'ok');});
+  $('btnJ1').addEventListener('click',runStats);
+  $('btnJ1Csv').addEventListener('click',function(){
+    var seq=ensureSeq($('j1Log'));if(!seq)return;lastSeq=seq;if(!lastStats)lastStats=properties(seq);
+    var rows=[[t('n_item'),t('n_value')]];
+    [['r_len',lastStats.len],['r_mw',fmt(lastStats.mw,2)],['r_pi',fmt(lastStats.pi,3)],['r_charge',fmt(lastStats.charge7,3)],['r_gravy',fmt(lastStats.gravy,4)],['r_cys',lastStats.cys],['r_gpro',fmt(lastStats.gpro,2)],['r_core',fmt(lastStats.core,2)]].forEach(function(x){rows.push([t(x[0]),x[1]]);});
+    rows.push([]);[['n_seq',lastSeq]].forEach(function(x){rows.push([t(x[0]),x[1]]);});
+    if(download(csvText(rows),'protein_structure_clues_J100.csv','text/csv;charset=utf-8'))setLog($('j1Log'),t('m_export'),'ok');
+  });
+  $('btnJ2').addEventListener('click',runContact);
+  $('j2Thr').addEventListener('change',function(){if(lastSeq&&lastPairs.length)renderContact();});
+  $('btnJ2Csv').addEventListener('click',function(){
+    if(!lastPairs.length){setLog($('j2Log'),t('m_nomap'),'warn');return;}
+    var rows=[[t('n_pos_i'),t('n_pos_j'),t('n_aa_i'),t('n_aa_j'),t('n_score')]];
+    lastPairs.forEach(function(p){rows.push([p.i+1,p.j+1,lastSeq[p.i],lastSeq[p.j],fmt(p.score,4)]);});
+    if(download(csvText(rows),'residue_contacts_J100.csv','text/csv;charset=utf-8'))setLog($('j2Log'),t('m_export'),'ok');
+  });
+  $('btnJ2Svg').addEventListener('click',function(){svgExport(lastContactSvg,'residue_contacts_J100.svg',false,$('j2Log'));});
+  $('btnJ2Png').addEventListener('click',function(){svgExport(lastContactSvg,'residue_contacts_J100.png',true,$('j2Log'));});
+  $('btnJ3Reset').addEventListener('click',evoReset);
+  $('btnJ3Step').addEventListener('click',evoStep);
+  $('btnJ3Play').addEventListener('click',function(){if(evoTimer){evoPause();$('btnJ3Play').textContent=t('j3_play');}else{evoPlay();$('btnJ3Play').textContent=t('j3_pause');}});
+  $('j3Speed').addEventListener('input',function(){$('j3SpeedVal').textContent=$('j3Speed').value;});
+  $('btnJ3Csv').addEventListener('click',function(){
+    if(!evoState){setLog($('j3Log'),t('m_nomap'),'warn');return;}
+    var rows=[[t('s3_gen'),t('s3_best'),t('s3_mean'),t('s3_muts')]];
+    evoState.history.forEach(function(h,i){rows.push([h.gen,h.best,fmt(h.mean,2),i===0?'':(evoState.variants[0]||{muts:[]}).muts.join(' ')]);});
+    rows.push([]);rows.push([t('s3_seq'),evoState.best.seq]);
+    if(download(csvText(rows),'directed_evolution_J100.csv','text/csv;charset=utf-8'))setLog($('j3Log'),t('m_export'),'ok');
+  });
+  $('btnJ3Svg').addEventListener('click',function(){svgExport(lastEvoSvg,'evolution_curve_J100.svg',false,$('j3Log'));});
+  $('btnJ3Png').addEventListener('click',function(){svgExport(lastEvoSvg,'evolution_curve_J100.png',true,$('j3Log'));});
+  $('btnJ4Csv').addEventListener('click',function(){
+    var rows=[[t('n_item'),t('n_value')]];
+    rows.push([t('n_seq'),lastSeq||'']);
+    if(lastStats)[['r_len',lastStats.len],['r_mw',fmt(lastStats.mw,2)],['r_pi',fmt(lastStats.pi,3)],['r_gravy',fmt(lastStats.gravy,4)]].forEach(function(x){rows.push([t(x[0]),x[1]]);});
+    if(evoState){rows.push([t('s3_gen'),evoState.gen]);rows.push([t('s3_best'),evoState.best.fitness]);rows.push([t('s3_muts'),evoState.best.muts.join(' ')||'—']);rows.push([t('s3_seq'),evoState.best.seq]);}
+    $('j4Out').innerHTML='<div class="hint">'+esc(t('m_ok','summary'))+'</div>';
+    if(download(csvText(rows),'J100_run_summary.csv','text/csv;charset=utf-8'))setLog($('j4Log'),t('m_export'),'ok');
+  });
+  $('btnScope').addEventListener('click',function(){$('mdScope').hidden=false;});
+  $('btnScopeClose').addEventListener('click',function(){$('mdScope').hidden=true;});
+  $('btnHow').addEventListener('click',function(){$('mdHow').hidden=false;});
+  $('btnHowClose').addEventListener('click',function(){$('mdHow').hidden=true;});
+}
+applyI18n();
+bindTab();
+bindAll();
+
+/* ===== 侧栏导航通用脚本（独立追加，不改原绑定） ===== */
+(function(){
+  var sb=document.getElementById('sidebar');if(!sb)return;
+  function upd(){
+    var bar=document.getElementById('tabIndicator'),act=document.querySelector('.tab-btn.active');
+    if(!bar||!act)return;
+    bar.style.transform='translateY('+act.offsetTop+'px)';
+    bar.style.height=act.offsetHeight+'px';
+  }
+  window.updateTabIndicator=upd;
+  var tog=document.getElementById('btnSidebarToggle');
+  if(tog)tog.addEventListener('click',function(){
+    var col=sb.classList.toggle('collapsed');
+    this.textContent=col?'\u203a':'\u2039';
+    setTimeout(upd,320);
+  });
+  document.addEventListener('click',function(e){
+    var el=e.target;
+    while(el&&el!==document&&!(el.classList&&el.classList.contains('tab-btn')))el=el.parentNode;
+    if(el)upd();
+  });
+  var langBtn=document.getElementById('btnLang');
+  if(langBtn)langBtn.addEventListener('click',function(){setTimeout(upd,0);});
+  window.addEventListener('resize',upd);
+  upd();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

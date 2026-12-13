@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H 基因编辑演示 · 理论背景 / Theory Background</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f8;color:#1f2933;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 48px}
+header{background:linear-gradient(135deg,#1b6b3a,#2f9160);color:#fff;margin:0 -18px 22px;padding:22px 28px;display:flex;align-items:center;gap:18px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.badge{width:54px;height:54px;border-radius:12px;background:#ffd23f;color:#173a25;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+header h1{margin:0;font-size:22px;font-weight:700}
+header p{margin:4px 0 0;font-size:13px;opacity:.92}
+#langBtn{margin-left:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px}
+.toc{background:#fff;border:1px solid #dde6e0;border-radius:8px;padding:10px 14px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px}
+.toc a{color:#1668a8;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+article{background:#fff;border:1px solid #dde6e0;border-radius:10px;padding:10px 28px 28px}
+h2{font-size:18px;margin:26px 0 10px;padding-left:10px;border-left:4px solid #2f9160;color:#1b4d2e}
+p{margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border:1px solid #d7e2da;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef5f0;color:#1b4d2e}
+code,pre{font-family:Consolas,Menlo,monospace;font-size:12.5px}
+pre{background:#f5f8f6;border:1px solid #dde6e0;border-left:3px solid #7fb894;padding:12px;border-radius:6px;overflow:auto}
+ul{padding-left:22px}
+li{margin:6px 0}
+.links a{color:#1668a8;text-decoration:none}
+.links a:hover{text-decoration:underline}
+svg{margin:10px 0;border:1px solid #e2ebe4;border-radius:8px}
+footer{margin-top:22px;border-top:1px solid #cfdcd3;padding-top:14px;font-size:12px;color:#5b6b62;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:#1668a8;text-decoration:none}
+.backlinks{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.back{display:inline-block;background:#2f9160;color:#fff;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px}
+.back.alt{background:#1668a8}
+[hidden]{display:none!important}
+@media(max-width:640px){.wrap{padding:0 10px 30px}header{margin:0 -10px 18px;padding:16px}header h1{font-size:18px}article{padding:8px 16px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="badge">H</div>
+ <div>
+  <h1><span data-lang="zh">基因编辑演示：从 PAM 到移码后果</span><span data-lang="en" hidden>Gene Editing Demo: from PAM to frameshift consequences</span></h1>
+  <p data-line="sub">理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组</p>
+ </div>
+ <a id="btnIndex" href="../../tools.html" title="工具目录 / Tools index" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;font-size:13px;text-decoration:none">工具目录</a>
+ <button id="langBtn" type="button">English</button>
+</header>
+<nav class="toc"><div data-lang="zh"><a href="#s1">一句话理解</a><a href="#s2">为什么先学</a><a href="#s3">核心概念</a><a href="#s4">具体例子</a><a href="#s5">常见误区</a><a href="#s6">延伸阅读</a></div><div data-lang="en" hidden><a href="#s1">The idea</a><a href="#s2">Why it matters</a><a href="#s3">Core concepts</a><a href="#s4">Example</a><a href="#s5">Pitfalls</a><a href="#s6">Further reading</a></div></nav>
+<article>
+ <div data-lang="zh">
+<h2 id="s1">1. 一句话理解</h2>
+<p>基因编辑演示回答三个相连的问题：<b>在哪里能切</b>（PAM 是否相邻）、<b>切的是哪条链</b>（spacer 与靶链互补）、<b>切完蛋白会怎样</b>（修复产生整码改变还是移码）。本页只讲原理，不提供任何湿实验操作指导。</p>
+
+<h2 id="s2">2. 为什么先学这个</h2>
+<p>CRISPR-Cas9 的易错点几乎都在"方向"上：负链靶点在正链序列上看起来是 CCN，切点在 PAM 上游 3 bp 而不是 PAM 正中间，gRNA 的序列与靶链互补而非相同。把这些位置画出来，比背规则更有效。</p>
+<svg viewBox="0 0 860 176" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="176" fill="#fbfdfb"/>
+ <g font-family="Microsoft YaHei,Arial" font-size="13" fill="#1b4d2e">
+  <text x="20" y="30" font-size="15" font-weight="bold">正链 5′→3′</text>
+  <line x1="150" y1="46" x2="780" y2="46" stroke="#9fb0bd" stroke-width="5"/>
+  <rect x="360" y="34" width="240" height="24" rx="4" fill="#e8f1f9" stroke="#1668a8"/>
+  <text x="480" y="51" text-anchor="middle" fill="#0f548a">spacer 20 nt（gRNA 同序）</text>
+  <rect x="604" y="34" width="54" height="24" rx="4" fill="#c7d9e8" stroke="#0f548a"/>
+  <text x="631" y="51" text-anchor="middle" fill="#173a25">NGG</text>
+  <text x="670" y="51" font-size="12" fill="#61707d">PAM</text>
+  <path d="M578 70 l-7 -14 l14 0 z" fill="#b3261e"/>
+  <text x="594" y="76" font-size="12" fill="#b3261e">切点：PAM 上游 3 bp（spacer 第 17/18 位间）</text>
+  <text x="20" y="112" font-size="15" font-weight="bold">负链 5′→3′</text>
+  <line x1="150" y1="128" x2="780" y2="128" stroke="#9fb0bd" stroke-width="5"/>
+  <rect x="604" y="116" width="54" height="24" rx="4" fill="#fde5cf" stroke="#e08a1e"/>
+  <text x="631" y="133" text-anchor="middle" fill="#7a4b12">NGG</text>
+  <rect x="360" y="116" width="240" height="24" rx="4" fill="#fff2e2" stroke="#e08a1e"/>
+  <text x="480" y="133" text-anchor="middle" fill="#a85a16">spacer = 右侧 20 nt 的反向互补</text>
+  <text x="150" y="166" font-size="12" fill="#5b6b62">同一条正链上，负链 PAM 写成 CCN；两条链都要扫。</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. 核心概念速查</h2>
+<table>
+ <tr><th>概念</th><th>要点</th><th>课堂提醒</th></tr>
+ <tr><td>PAM</td><td>SpCas9 识别 NGG；负链 PAM 在正链上写 CCN</td><td>没有相邻 PAM，spacer 再匹配也不会被 Cas9 切</td></tr>
+ <tr><td>spacer / gRNA</td><td>20 nt，与靶链互补、与非靶链同序</td><td>写 gRNA 时按 5′→3′，负链靶点要先反向互补</td></tr>
+ <tr><td>种子区</td><td>靠近 PAM 的约 12 nt（第 9–20 位）</td><td>这里的错配对结合影响更大，5′ 端错配更宽容</td></tr>
+ <tr><td>脱靶</td><td>基因组其他位置的相似序列也可能被切</td><td>局部近似位点不是全基因组脱靶扫描</td></tr>
+ <tr><td>NHEJ / HDR</td><td>非同源末端连接常产生 indel；HDR 用供体模板精确修复</td><td>本工具只演示指定 indel，不预测发生概率</td></tr>
+ <tr><td>移码 / 整码</td><td>indel 长度不是 3 的倍数会移码，常出现提前终止</td><td>缩短蛋白 ≠ 一定失活，但常是敲除的原因</td></tr>
+ <tr><td>伦理红线</td><td>教学演示与实际操作有本质区别</td><td>真实应用须机构伦理审批与专业人员执行</td></tr>
+</table>
+
+<h2 id="s4">4. 一个可以手算的例子</h2>
+<pre>……GACTACCTGCAGGATCCG……</pre>
+<p>在这段正链上，<code>AGG</code> 是一个正链 PAM：它上游紧邻 20 nt 作为 spacer，切点在 spacer 第 17/18 位之间。<code>CCT</code> 则对应负链 PAM（负链方向读作 AGG）：负链 spacer 取 CCT 右侧 20 nt 再反向互补，切点落在正链 CCT 之后第 5/6 位之间。两条链的切点相差几个碱基，但都属于"PAM 上游 3 bp"这一条规则——方向不同，坐标计算就不同。</p>
+<p>若在某个切点删除 1 bp，读框从该处改变，通常很快遇到 TAA / TAG / TGA；若删除 3 bp，只少一个氨基酸，读框保持。这就是模块③要画出的因果链。</p>
+
+<h2 id="s5">5. 常见误区</h2>
+<ul>
+ <li>把负链靶点写成正链上的 20 nt 原序列：必须先反向互补，否则 gRNA 方向错误。</li>
+ <li>把切点画在 PAM 中间：Cas9 切在 PAM 上游 3 bp，是平末端双链断裂。</li>
+ <li>混用 0-based 与 1-based：程序内部半开区间，界面显示 1-based，差一位就会认错碱基。</li>
+ <li>只看错配数量：同样 1 处错配，落在种子区与落在 5′ 端，风险完全不同。</li>
+ <li>把候选评分当效率：启发式扣分只用于排序，不预测编辑效率百分比。</li>
+ <li>把局部近似位点当全基因组脱靶：真正的脱靶要用 CHOPCHOP / CRISPOR / Cas-OFFinder 复核。</li>
+</ul>
+
+<h2 id="s6">6. 延伸阅读（官方 / 权威资源）</h2>
+<ul class="links">
+ <li><a href="https://chopchop.cbu.uib.no/" target="_blank" rel="noopener">CHOPCHOP</a>：多系统 gRNA 设计与效率 / 脱靶评分服务。</li>
+ <li><a href="http://crispor.tefor.net/" target="_blank" rel="noopener">CRISPOR</a>：gRNA 设计与特异性评估。</li>
+ <li><a href="https://portals.broadinstitute.org/gppx/crispick/public" target="_blank" rel="noopener">CRISPick (Broad)</a>：科研级 gRNA 挑选流程。</li>
+ <li><a href="http://www.rgenome.net/cas-offinder/" target="_blank" rel="noopener">Cas-OFFinder</a>：允许错配与多种 PAM 的脱靶搜索。</li>
+</ul>
+</div>
+ <div data-lang="en" hidden>
+<h2 id="s1">1. The idea in one sentence</h2>
+<p>A gene-editing demo connects three questions: <b>where can Cas9 cut</b> (is a PAM adjacent?), <b>which strand is targeted</b> (the spacer is complementary to the target strand), and <b>what happens to the protein</b> (in-frame change or frameshift). This page explains principles only and gives no wet-lab instructions.</p>
+
+<h2 id="s2">2. Why it matters</h2>
+<p>Most CRISPR-Cas9 mistakes are about direction: a minus-strand target appears as CCN on the plus strand, the cut sits 3 bp upstream of the PAM rather than in its middle, and the gRNA is complementary to the target strand, not identical to it. Drawing these positions is more effective than memorising rules.</p>
+<svg viewBox="0 0 860 176" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="176" fill="#fbfdfb"/>
+ <g font-family="Arial" font-size="13" fill="#1b4d2e">
+  <text x="20" y="30" font-size="15" font-weight="bold">Plus strand 5′→3′</text>
+  <line x1="150" y1="46" x2="780" y2="46" stroke="#9fb0bd" stroke-width="5"/>
+  <rect x="360" y="34" width="240" height="24" rx="4" fill="#e8f1f9" stroke="#1668a8"/>
+  <text x="480" y="51" text-anchor="middle" fill="#0f548a">spacer 20 nt (same as gRNA)</text>
+  <rect x="604" y="34" width="54" height="24" rx="4" fill="#c7d9e8" stroke="#0f548a"/>
+  <text x="631" y="51" text-anchor="middle" fill="#173a25">NGG</text>
+  <text x="670" y="51" font-size="12" fill="#61707d">PAM</text>
+  <path d="M578 70 l-7 -14 l14 0 z" fill="#b3261e"/>
+  <text x="594" y="76" font-size="12" fill="#b3261e">Cut: 3 bp upstream of PAM (between spacer 17/18)</text>
+  <text x="20" y="112" font-size="15" font-weight="bold">Minus strand 5′→3′</text>
+  <line x1="150" y1="128" x2="780" y2="128" stroke="#9fb0bd" stroke-width="5"/>
+  <rect x="604" y="116" width="54" height="24" rx="4" fill="#fde5cf" stroke="#e08a1e"/>
+  <text x="631" y="133" text-anchor="middle" fill="#7a4b12">NGG</text>
+  <rect x="360" y="116" width="240" height="24" rx="4" fill="#fff2e2" stroke="#e08a1e"/>
+  <text x="480" y="133" text-anchor="middle" fill="#a85a16">spacer = reverse complement of the 20 nt to the right</text>
+  <text x="150" y="166" font-size="12" fill="#5b6b62">On the plus strand the minus-strand PAM reads CCN; scan both strands.</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. Core concepts at a glance</h2>
+<table>
+ <tr><th>Concept</th><th>Key point</th><th>Classroom note</th></tr>
+ <tr><td>PAM</td><td>SpCas9 recognises NGG; a minus-strand PAM appears as CCN on the plus strand</td><td>No adjacent PAM means no cutting, however good the spacer match</td></tr>
+ <tr><td>spacer / gRNA</td><td>20 nt, complementary to the target strand and identical to the non-target strand</td><td>Write gRNA 5′→3′; reverse-complement minus-strand targets</td></tr>
+ <tr><td>Seed region</td><td>~12 nt closest to the PAM (positions 9–20)</td><td>Mismatches here matter more; 5′ mismatches are more tolerated</td></tr>
+ <tr><td>Off-target</td><td>A similar sequence elsewhere in the genome may also be cut</td><td>Local near-sites are not a genome-wide off-target scan</td></tr>
+ <tr><td>NHEJ / HDR</td><td>NHEJ often creates indels; HDR uses a donor template for precise repair</td><td>This tool only demonstrates a specified indel, not its probability</td></tr>
+ <tr><td>Frameshift / in-frame</td><td>Indels whose length is not a multiple of 3 shift the frame, often creating an early stop</td><td>A shorter protein is not automatically non-functional, but is a common knockout cause</td></tr>
+ <tr><td>Ethics</td><td>A teaching demo is fundamentally different from a real experiment</td><td>Real applications require institutional ethical approval and trained professionals</td></tr>
+</table>
+
+<h2 id="s4">4. An example you can verify by hand</h2>
+<pre>……GACTACCTGCAGGATCCG……</pre>
+<p>On this plus strand, <code>AGG</code> is a plus-strand PAM: the 20 nt immediately upstream form the spacer, and the cut falls between spacer positions 17 and 18. <code>CCT</code> corresponds to a minus-strand PAM (read as AGG in the minus direction): its spacer is the reverse complement of the 20 nt to the right, and the cut lies between plus-strand positions 5 and 6 after CCT. The two cuts differ by a few bases, yet both follow the same rule—3 bp upstream of the PAM—because the directions differ.</p>
+<p>Deleting 1 bp at a cut changes the reading frame and usually reaches TAA / TAG / TGA soon; deleting 3 bp removes one amino acid while preserving the frame. That causal chain is what module 3 visualises.</p>
+
+<h2 id="s5">5. Common pitfalls</h2>
+<ul>
+ <li>Writing a minus-strand target as the original 20 nt on the plus strand: reverse-complement it first.</li>
+ <li>Drawing the cut in the middle of the PAM: Cas9 cuts 3 bp upstream, producing a blunt double-strand break.</li>
+ <li>Mixing 0-based and 1-based coordinates: code uses half-open intervals while the UI shows 1-based positions.</li>
+ <li>Counting mismatches without looking at positions: one seed mismatch and one 5′ mismatch carry very different risks.</li>
+ <li>Reading a candidate score as efficiency: the heuristic penalty is for ranking only and predicts no editing percentage.</li>
+ <li>Treating local near-sites as genome-wide off-targets: use CHOPCHOP / CRISPOR / Cas-OFFinder for that.</li>
+</ul>
+
+<h2 id="s6">6. Further reading (official / authoritative)</h2>
+<ul class="links">
+ <li><a href="https://chopchop.cbu.uib.no/" target="_blank" rel="noopener">CHOPCHOP</a>: multi-system gRNA design with efficiency and off-target scores.</li>
+ <li><a href="http://crispor.tefor.net/" target="_blank" rel="noopener">CRISPOR</a>: gRNA design and specificity assessment.</li>
+ <li><a href="https://portals.broadinstitute.org/gppx/crispick/public" target="_blank" rel="noopener">CRISPick (Broad)</a>: research-grade gRNA selection.</li>
+ <li><a href="http://www.rgenome.net/cas-offinder/" target="_blank" rel="noopener">Cas-OFFinder</a>: off-target search with mismatches and diverse PAMs.</li>
+</ul>
+</div>
+</article>
+<div id="backLinks" class="backlinks"></div>
+<footer>
+ <span data-lang="zh">红河学院 生物信息学课程组 · 课堂教学与自主练习用</span>
+ <span data-lang="en" hidden>Bioinformatics Course Group, Honghe University · For classroom teaching and self-study</span>
+ <span data-lang="zh">本页仅作原理讲解，实际实验请使用权威工具并遵循机构规范。</span>
+ <span data-lang="en" hidden>This page explains principles only; for real experiments use authoritative tools and follow institutional rules.</span>
+</footer>
+</div>
+<script>
+/* 反向链接配置：未来非 HTML 工具只需改这里，正文与其余逻辑无需改动。
+   kind: 'html'     本地 HTML 工具（默认）：中英 × Win7/Win10 双入口
+         'url'      在线工具：填 url 字段（绝对地址，不加相对前缀）
+         'download' 可下载文件（exe / 脚本等）：按语言给下载文件名
+         'none'     无网页入口（命令行 / 需环境）：反向链接自动隐藏
+   show: false 可强制隐藏。pathname 判断由 backPrefix() 完成，可单独测试。 */
+var TOOL_LINKS = {
+  kind: 'html',
+  show: true,
+  zh: { win7: 'tool-win7.html', win10: 'tool.html' },
+  en: { win7: 'tool-win7.html', win10: 'tool.html' },
+  url: ''
+};
+function backPrefix(p){
+  /* 返回链接前缀：只要本页位于任意 theory/ 子目录内就回到上一级，目录名无关 */
+  var s=String(p||'').replace(/\\/g,'/');
+  return /\/theory\/[^\/]+$/.test(s) ? '../' : '';
+}
+(function(){
+  var btn=document.getElementById('langBtn');
+  var lang='zh';
+  var blocks=document.querySelectorAll('[data-lang]');
+  var sub=document.querySelector('[data-line="sub"]');
+  var box=document.getElementById('backLinks');
+  function label(zh,en){ return lang==='zh'?zh:en; }
+  function renderBack(){
+    var cfg=TOOL_LINKS;
+    if(!box) return;
+    if(cfg.show===false || cfg.kind==='none'){ box.innerHTML=''; return; }
+    var prefix=(cfg.kind==='url')?'':backPrefix(location.pathname);
+    var cur=cfg[lang]||cfg.zh;
+    var a=[];
+    function add(href,text,title,alt,ext){
+      a.push('<a class="back'+(alt?' alt':'')+'" href="'+href+'"'+(ext?' target="_blank" rel="noopener"':'')+(title?' title="'+title+'"':'')+'>'+text+'</a>');
+    }
+    if(cfg.kind==='url'){
+      add(cfg.url, label('打开在线工具','Open online tool'), '', false, true);
+    } else if(cfg.kind==='download'){
+      add(prefix+cur.win10, label('下载配套工具','Download companion tool'), '', false, false);
+    } else {
+      add(prefix+cur.win7, label('返回工具 Win7','Tool Win7'), label('SVG 图标版，兼容 Windows 7','SVG logo, Windows 7 compatible'), false, false);
+      add(prefix+cur.win10, label('返回工具 Win10','Tool Win10'), label('Emoji 图标版，适合 Windows 10+','Emoji logo, Windows 10+'), true, false);
+    }
+    box.innerHTML=a.join('');
+  }
+  btn.addEventListener('click',function(){
+    lang=(lang==='zh')?'en':'zh';
+    blocks.forEach(function(b){b.hidden=(b.getAttribute('data-lang')!==lang);});
+    document.documentElement.lang=lang;
+    btn.textContent=(lang==='zh')?'English':'中文';
+    document.title=(lang==='zh')?'H 基因编辑演示 · 理论背景':'H Gene Editing Demo · Theory Background';
+    if(sub)sub.textContent=(lang==='zh')?'理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组':'Theory background · static illustrated page · Bioinformatics Course Group, Honghe University';
+    renderBack();
+  });
+  renderBack();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

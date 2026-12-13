@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生物信息学小工具B：核酸综合分析</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2933; --sub:#61707d;
+    --line:#dbe1e8; --pri:#1668a8; --pri-d:#0f548a; --ok:#1c7a3d; --warn:#a85a16;
+    --code-bg:#f0f3f6; --tab-active-bg:#e8f1f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:linear-gradient(135deg,#1a7a4c,#0e5232);color:#fff;padding:16px 0}
+  .hdr-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:1340px;margin:0 auto;padding:0 20px}
+  header h1{margin:0 0 4px;font-size:20px}
+  .hdr-logo{font-size:32px;line-height:1;flex-shrink:0}
+  .hdr-logo svg{display:block}
+  .hdr-main{flex:1;min-width:0}
+  header p{margin:0;opacity:.85;font-size:13px}
+  .lang-btn{flex-shrink:0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:7px;padding:7px 16px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .lang-btn:hover{background:rgba(255,255,255,.28)}
+  a.lang-btn{text-decoration:none;display:inline-block}
+  .theory-btn{background:rgba(228,244,235,.22);border-color:rgba(190,238,205,.9)}
+  .wrap{max-width:1340px;margin:0 auto;padding:16px 20px 60px}
+  .tabs{display:flex;gap:6px;flex-wrap:nowrap;margin:14px 0 0}
+  .tab-btn{border:1px solid var(--line);background:#fff;padding:9px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;color:var(--sub);white-space:nowrap}
+  .tab-btn.active{background:var(--tab-active-bg);color:var(--pri);font-weight:bold;border-bottom-color:transparent}
+  .panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:18px 22px 24px}
+  .panel.active{display:block}
+  h2{font-size:17px;margin:2px 0 10px;color:var(--pri-d)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--pri-d);border-left:4px solid var(--pri);padding-left:8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+  .row[hidden]{display:none}
+  label.inline{display:flex;align-items:center;gap:6px;color:var(--ink)}
+  select,input[type=text],input[type=number]{
+    padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff;color:var(--ink)}
+  input[type=file]{font-size:13px;color:var(--sub)}
+  textarea{width:100%;min-height:130px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:12.5px;resize:vertical;background:var(--code-bg);color:var(--ink);line-height:1.5}
+  button{padding:8px 18px;border:none;border-radius:7px;background:var(--pri);color:#fff;font-size:14px;cursor:pointer}
+  button:hover{background:var(--pri-d)}
+  button.sec{background:#51606e}
+  button.sec:hover{background:#3c4854}
+  button:disabled{background:#9fb0bd;cursor:not-allowed}
+  .hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin:6px 0}
+  .log{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:60px;max-height:240px;overflow:auto;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;color:var(--ink)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+  legend{font-size:13px;color:var(--pri-d);padding:0 6px;font-weight:bold}
+  code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:12px}
+  .title-yellow{color:yellow}
+.ltr-badge{display:inline-block;width:1.5em;height:1.5em;border-radius:50%;background:#ffd23f;color:#173a25;font-weight:800;font-size:1.05em;line-height:1.5em;text-align:center;vertical-align:-0.24em;margin-right:.1em}
+  .copyright{margin-top:8px;font-weight:bold;color:var(--pri-d);text-align:center}
+  .mini{padding:3px 12px;font-size:12px;background:#7a8a99}
+  .mini:hover{background:#5d6c7b}
+  .modal{position:fixed;inset:0;background:rgba(15,35,55,.5);display:flex;align-items:center;justify-content:center;z-index:999}
+  .modal[hidden]{display:none}
+  .modal .box{background:#fff;border-radius:10px;padding:18px 22px;max-width:560px;min-width:360px;box-shadow:0 10px 34px rgba(0,0,0,.3);max-height:80vh;overflow:auto}
+  .modal h3{margin:0 0 8px;border:none;padding:0}
+  .scope h4{margin:12px 0 6px;color:var(--pri-d);font-size:14.5px}
+  .scope p{margin:4px 0;font-size:13.5px;line-height:1.7}
+  .scope ul,.scope ol{margin:4px 0 8px;padding-left:24px;font-size:13.5px;line-height:1.8}
+  .scope .warn{background:#fdf3ef;border:1px solid #f3c9b8;border-radius:6px;padding:6px 10px;color:#a34a17;margin:6px 0}
+  .scope .tip{background:#eef4fa;border:1px solid #c6dcf0;border-radius:6px;padding:6px 10px;font-size:12.5px;color:#33566f;margin-top:10px}
+  .rt{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+  .rt th,.rt td{border:1px solid var(--line);padding:4px 8px;text-align:left;line-height:1.5}
+  .rt th{background:var(--pri);color:#fff;font-weight:bold}
+  .rt td.num{font-family:Consolas,monospace;text-align:right}
+  .rt tbody tr:hover{background:#f2f7fc}
+  .cdsT{border-collapse:collapse;font-size:11px;font-family:Consolas,monospace;margin-top:6px}
+  .cdsT th,.cdsT td{border:1px solid var(--line);padding:2px 5px;text-align:center}
+  .cdsT th{background:var(--pri);color:#fff}
+  .svgbox{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px;overflow:auto;margin-top:6px}
+  details.gp-adv{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0;background:#fbfcfd}
+  details.gp-adv summary{cursor:pointer;color:var(--pri-d);font-size:13px;font-weight:bold}
+  details.gp-adv[open] summary{margin-bottom:4px}
+  .gp-cards{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .gp-card{background:#f2f7fc;border:1px solid #c6dcf0;border-radius:8px;padding:8px 14px;min-width:132px}
+  .gp-card .v{font-size:18px;font-weight:bold;color:var(--pri-d);font-family:Consolas,monospace}
+  .gp-card .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .gp-hi{color:#0f548a;font-weight:bold}
+
+  /* ===== 侧栏导航：滑动指示器 + 平滑折叠（通用版） ===== */
+  .app-shell{display:flex;align-items:stretch;max-width:1340px;margin:0 auto;padding:14px 20px 60px}
+  .sidebar{width:246px;flex:0 0 246px;position:relative;background:linear-gradient(180deg,#f8fbfd,#eef4f9);border:1px solid var(--line);border-right:none;border-radius:10px 0 0 10px;padding:14px 10px 16px;transition:width .28s cubic-bezier(.4,0,.2,1),flex-basis .28s cubic-bezier(.4,0,.2,1);overflow:hidden}
+  .sidebar.collapsed{width:62px;flex-basis:62px;padding:14px 6px}
+  .sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 4px 12px;color:var(--sub);font-size:12px;white-space:nowrap}
+  .sidebar.collapsed .sidebar-head{justify-content:center}
+  .sidebar.collapsed .sidebar-head span{display:none}
+  .sb-toggle{border:1px solid var(--line);background:#fff;color:var(--pri);border-radius:6px;width:28px;height:28px;padding:0;flex-shrink:0;font-size:16px;line-height:1;cursor:pointer}
+  .sb-toggle:hover{background:var(--tab-active-bg)}
+  .sidebar .tabs{position:relative;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0}
+  .sidebar .tab-btn{position:relative;z-index:1;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:11px 12px 11px 18px;color:var(--sub);white-space:normal;line-height:1.4;transition:color .2s,background .2s}
+  .sidebar .tab-btn:hover{background:rgba(43,93,138,.06)}
+  .sidebar .tab-btn.active{background:transparent;color:var(--pri);font-weight:700;border-bottom-color:transparent}
+  .tab-indicator{position:absolute;left:0;right:0;top:0;height:0;background:var(--tab-active-bg);border-left:3px solid var(--pri);border-radius:8px;transition:transform .3s cubic-bezier(.4,0,.2,1),height .3s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:0}
+  .sidebar.collapsed .tab-indicator{left:7px;right:auto;width:48px;border-left-width:0}
+  .sidebar.collapsed .tabs{align-items:center}
+  .sidebar.collapsed .tab-btn{width:48px;height:48px;padding:0;text-align:center;font-size:0;border-radius:10px}
+  .sidebar.collapsed .tab-btn::before{content:attr(data-num);display:block;font-size:17px;font-weight:700;color:var(--pri)}
+  .sidebar.collapsed .tab-btn.active::before{color:var(--pri-d)}
+  .sidebar-foot{margin:12px 4px 0;font-size:11px;color:var(--sub);line-height:1.6;border-top:1px dashed var(--line);padding-top:8px}
+  .sidebar.collapsed .sidebar-foot{display:none}
+  .wrap{flex:1;min-width:0;max-width:none;margin:0;padding:0 0 0 16px}
+  .wrap .panel{border-radius:0 10px 10px 0}
+  @media (max-width:900px){
+    .app-shell{display:block;padding:12px}
+    .sidebar{width:auto;flex-basis:auto;border-right:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 10px}
+    .sidebar.collapsed{width:auto;flex-basis:auto;padding:8px 10px}
+    .sidebar .tabs{flex-direction:row;flex-wrap:wrap;gap:6px}
+    .sidebar .tab-btn,.sidebar.collapsed .tab-btn{width:auto;height:auto;padding:9px 12px;font-size:14px;text-align:left}
+    .sidebar.collapsed .tab-btn::before{display:none}
+    .sidebar.collapsed .sidebar-foot{display:block}
+    .sidebar-head .sb-toggle{display:none}
+    .tab-indicator{display:none}
+    .wrap{padding:0}
+    .wrap .panel{border-radius:10px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-inner">
+    <div class="hdr-logo" id="hdrLogo">🧬</div>
+    <div class="hdr-main">
+      <h1><span data-i18n="app_title1">生物信息学小工具 </span><span class="title-yellow" data-i18n="app_title2">B：核酸综合分析</span></h1>
+      <p data-i18n="app_sub">—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）</p>
+    </div>
+    <a id="btnIndex" class="lang-btn" href="../../tools.html" title="工具目录 / Tools index">工具目录</a>
+    <a id="btnTheory" class="lang-btn theory-btn" href="theory.html" data-i18n="btn_theory">理论背景</a>
+    <button id="btnLang" class="lang-btn">English</button>
+  </div>
+</header>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head"><span data-i18n="sb_nav">模块导航</span><button id="btnSidebarToggle" class="sb-toggle" type="button" title="折叠 / 展开" aria-label="折叠或展开侧栏">‹</button></div>
+    <div class="tabs" id="kTabs">
+      <span class="tab-indicator" id="tabIndicator"></span>
+
+    <button class="tab-btn active" data-tab="t1" data-num="1" data-i18n="tab1">1. ORF 预测</button>
+    <button class="tab-btn" data-tab="t2" data-num="2" data-i18n="tab2">2. GC 含量与 GC 岛</button>
+    <button class="tab-btn" data-tab="t3" data-num="3" data-i18n="tab3">3. 密码子偏好</button>
+    <button class="tab-btn" data-tab="t4" data-num="4" data-i18n="tab4">4. Motif / PWM 扫描</button>
+    <button class="tab-btn" data-tab="t5" data-num="5" data-i18n="tab5">5. 基因预测</button>
+  
+    </div>
+    <div class="sidebar-foot" data-i18n="sb_tip">点击 ‹ 折叠 / › 展开侧栏。</div>
+  </aside>
+  <div class="wrap">
+
+
+  <!-- ============ Tab 1 ORF ============ -->
+  <div class="panel active" id="t1">
+    <h2 data-i18n="t1_h2">① ORF 预测（六框扫描）</h2>
+    <p class="hint" data-i18n="t1_hint">粘贴 FASTA 或纯核酸序列（DNA/RNA 均可，U 自动转 T），对正负两条链共 6 个阅读框进行扫描，按终止密码子划分 ORF，报告起止坐标、长度、GC 含量与翻译产物。坐标为 1-based 闭区间，负链 ORF 的坐标已换算回正链。</p>
+    <textarea id="orfInput" data-i18n-ph="orfInput" placeholder="&gt;demo&#10;ATGAAAGCT…（FASTA 或裸序列）"></textarea>
+    <div class="row"><button id="ex_orf" class="mini" data-i18n="btn_example">示例</button><button id="clr_orf" class="mini" data-i18n="btn_clear">清空</button>
+      <label class="inline"><span data-i18n="t1_file">或上传序列文件（txt / fasta）：</span><input type="file" id="orfFile" accept=".txt,.fa,.fas,.fasta,.fna"></label>
+    </div>
+    <fieldset><legend data-i18n="t1_legend">预测参数</legend>
+      <div class="row">
+        <label class="inline"><span data-i18n="t1_min">最短 ORF（氨基酸数）：</span><input type="number" id="orfMin" value="30" min="1" style="width:80px"></label>
+        <label class="inline"><span data-i18n="t1_start">起始密码子：</span><select id="orfStart">
+          <option value="atg" data-i18n="t1_start_atg">仅 ATG（真核常规）</option>
+          <option value="alt" data-i18n="t1_start_alt">ATG + TTG/GTG/CTG（含原核替代）</option>
+        </select></label>
+        <label class="inline"><input type="checkbox" id="orfBoth" checked> <span data-i18n="t1_both">扫描负链</span></label>
+      </div>
+    </fieldset>
+    <div class="row">
+      <button id="btnOrf" data-i18n="t1_run">开始预测</button>
+      <button id="btnOrfFa" class="sec" data-i18n="t1_fasta">导出 ORF 核酸 FASTA</button>
+      <button id="btnOrfPep" class="sec" data-i18n="t1_pep">导出 ORF 翻译蛋白 FASTA</button>
+    </div>
+    <div class="log" id="orfLog">…</div>
+    <div id="orfOut"></div>
+  </div>
+
+  <!-- ============ Tab 2 GC ============ -->
+  <div class="panel" id="t2">
+    <h2 data-i18n="t2_h2">② GC 含量与 GC 岛（滑窗分析）</h2>
+    <p class="hint" data-i18n="t2_hint">计算全序列 GC 含量，并按滑动窗口绘制 GC 含量曲线；高于阈值的连续窗口合并为候选 GC 岛（绿色条带）。输入 FASTA 或裸核酸序列；多条序列时逐条计算总 GC，曲线只画第一条。</p>
+    <textarea id="gcInput" data-i18n-ph="gcInput" placeholder="&gt;chr_demo&#10;ATGGCCGATT…"></textarea>
+    <div class="row"><button id="ex_gc" class="mini" data-i18n="btn_example">示例</button><button id="clr_gc" class="mini" data-i18n="btn_clear">清空</button>
+      <label class="inline"><span data-i18n="t2_file">或上传序列文件：</span><input type="file" id="gcFile" accept=".txt,.fa,.fas,.fasta,.fna"></label>
+    </div>
+    <fieldset><legend data-i18n="t2_legend">滑窗参数</legend>
+      <div class="row">
+        <label class="inline"><span data-i18n="t2_win">窗口长度（bp）：</span><input type="number" id="gcWin" value="100" min="10" style="width:90px"></label>
+        <label class="inline"><span data-i18n="t2_step">步长（bp）：</span><input type="number" id="gcStep" value="10" min="1" style="width:80px"></label>
+        <label class="inline"><span data-i18n="t2_thr">GC 岛阈值（%）：</span><input type="number" id="gcThr" value="50" min="1" max="100" style="width:80px"></label>
+        <label class="inline"><span data-i18n="t2_minlen">最短岛长（bp）：</span><input type="number" id="gcMinIsle" value="200" min="0" style="width:90px"></label>
+      </div>
+    </fieldset>
+    <div class="row">
+      <button id="btnGc" data-i18n="t2_run">开始分析</button>
+      <button id="btnGcSvg" class="sec" data-i18n="t2_svg">导出 SVG</button>
+      <button id="btnGcPng" class="sec" data-i18n="t2_png">导出 PNG</button>
+    </div>
+    <div class="log" id="gcLog">…</div>
+    <div id="gcTable"></div>
+    <div class="row"><b data-i18n="t2_chart">GC 含量曲线：</b><span class="hint" data-i18n="t2_note">（绿色条带为候选 GC 岛；虚线为阈值；悬停曲线可读窗口坐标）</span></div>
+    <div class="svgbox" id="gcPreview"></div>
+  </div>
+
+  <!-- ============ Tab 3 密码子偏好 ============ -->
+  <div class="panel" id="t3">
+    <h2 data-i18n="t3_h2">③ 密码子偏好分析（RSCU / ENC / CAI）</h2>
+    <p class="hint" data-i18n="t3_hint">输入 CDS 序列（FASTA 多条或裸序列，长度需为 3 的倍数、以起始/终止密码子框内），计算 64 个密码子的使用频数与 RSCU（相对同义密码子使用度）、GC3s 与 ENC（有效密码子数，Wright 1990）；粘贴参考 CDS 集后还可计算 CAI（密码子适应指数）。表格颜色越蓝表示该密码子使用越偏。</p>
+    <h3 data-i18n="t3_h3a">待分析 CDS 序列</h3>
+    <textarea id="cdsInput" data-i18n-ph="cdsInput" placeholder="&gt;gene1&#10;ATGAAAGGCTAA&#10;&gt;gene2&#10;ATGTTTGCTTGA"></textarea>
+    <div class="row"><button id="ex_cds" class="mini" data-i18n="btn_example">示例</button><button id="clr_cds" class="mini" data-i18n="btn_clear">清空</button>
+      <label class="inline"><span data-i18n="t3_file">或上传 CDS 文件：</span><input type="file" id="cdsFile" accept=".txt,.fa,.fas,.fasta,.ffn"></label>
+    </div>
+    <h3 data-i18n="t3_h3b">参考 CDS 集（可选，用于 CAI）</h3>
+    <p class="hint" data-i18n="t3_ref_hint">粘贴高表达基因的 CDS 序列（FASTA 多条），工具将据此计算各密码子的相对适应度权重 w。留空则跳过 CAI。</p>
+    <textarea id="refInput" data-i18n-ph="refInput" placeholder="&gt;ref1&#10;ATG…（高表达基因 CDS，多条）"></textarea>
+    <div class="row"><button id="ex_ref" class="mini" data-i18n="btn_example_ref">示例参考集</button><button id="clr_ref" class="mini" data-i18n="btn_clear">清空</button></div>
+    <div class="row"><button id="btnCds" data-i18n="t3_run">开始分析</button></div>
+    <div class="log" id="cdsLog">…</div>
+    <div id="cdsStats"></div>
+    <div id="cdsTable"></div>
+  </div>
+
+  <!-- ============ Tab 4 Motif ============ -->
+  <div class="panel" id="t4">
+    <h2 data-i18n="t4_h2">④ Motif / PWM 扫描</h2>
+    <p class="hint"><span data-i18n="t4_hint_a">在目标序列中扫描保守基序，支持两种写法（可混用，每行一个）：</span><b data-i18n="t4_hint_b">IUPAC 共有序列</b><span data-i18n="t4_hint_c">（如 </span><code>TATAAT</code><span>、</span><code>TTGACA</code><span data-i18n="t4_hint_d">），或 </span><b data-i18n="t4_hint_e">PWM 矩阵</b><span data-i18n="t4_hint_f">（以 A/C/G/T 开头的 4 行等宽数字，行间以 &gt; 行给出名称，可写频数或频率）。扫描正负两条链，PWM 报告归一化得分（0–100），低于阈值的位点不显示。</span></p>
+    <h3 data-i18n="t4_h3a">目标序列</h3>
+    <textarea id="moInput" data-i18n-ph="moInput" placeholder="&gt;upstream_demo&#10;CTTTATAGGT…"></textarea>
+    <div class="row"><button id="ex_mo" class="mini" data-i18n="btn_example">示例</button><button id="clr_mo" class="mini" data-i18n="btn_clear">清空</button>
+      <label class="inline"><span data-i18n="t4_file">或上传序列文件：</span><input type="file" id="moFile" accept=".txt,.fa,.fas,.fasta"></label>
+    </div>
+    <h3 data-i18n="t4_h3b">Motif / PWM 列表</h3>
+    <textarea id="moDef" data-i18n-ph="moDef" placeholder="TATAAT&#10;TTGACA&#10;&gt;myPWM&#10;A 0.3 0.6 0.1&#10;C 0.2 0.2 0.1&#10;G 0.2 0.1 0.7&#10;T 0.3 0.1 0.1"></textarea>
+    <div class="row">
+      <label class="inline"><span data-i18n="t4_thr">得分阈值（% 最大可能得分）：</span><input type="number" id="moThr" value="70" min="0" max="100" style="width:80px"></label>
+      <label class="inline"><input type="checkbox" id="moBoth" checked> <span data-i18n="t4_both">扫描负链</span></label>
+    </div>
+    <div class="row"><button id="btnMo" data-i18n="t4_run">开始扫描</button></div>
+    <div class="log" id="moLog">…</div>
+    <div id="moOut"></div>
+  </div>
+
+  <!-- ============ Tab 5 基因预测 ============ -->
+  <div class="panel" id="t5">
+    <h2 data-i18n="t5_h2">⑤ 基因预测（原核简化教学版）</h2>
+    <p class="hint" data-i18n="t5_hint">输入细菌 / 古菌 / 病毒 / 质粒的核酸序列（FASTA 或 GenBank），按「六框 ORF → 起始候选 → SD 打分 → 编码势自训练 → 重叠消解 → 置信分级」流程预测蛋白编码基因。粘贴含 CDS 注释的 GenBank 时自动进入对照模式，给出灵敏度 / 特异度与起始位点精确一致率。本模块为教学简化版（借鉴 Prodigal 的自训练思路），精度不等同于专业注释工具，不可直接替代正式注释。</p>
+    <textarea id="gpInput" data-i18n-ph="gpInput" placeholder="&gt;genome&#10;ATGCGTAAAG…（FASTA 或 GenBank 文本）"></textarea>
+    <div class="row"><button id="ex_gp" class="mini" data-i18n="btn_example">示例</button><button id="clr_gp" class="mini" data-i18n="btn_clear">清空</button>
+      <label class="inline"><span data-i18n="t5_file">或上传序列 / GenBank 文件：</span><input type="file" id="gpFile" accept=".txt,.fa,.fas,.fasta,.fna,.gb,.gbk,.genbank"></label>
+    </div>
+    <details class="gp-adv" id="gpAdv">
+      <summary data-i18n="t5_adv">高级参数（默认即可，点开可调）</summary>
+      <div class="row">
+        <label class="inline"><span data-i18n="t5_min">最短基因长度（nt）：</span><input type="number" id="gpMin" value="300" min="90" max="1200" step="30" style="width:86px"></label>
+        <label class="inline"><span data-i18n="t5_start">允许的起始密码子：</span></label>
+        <label class="inline"><input type="checkbox" id="gpATG" checked> ATG</label>
+        <label class="inline"><input type="checkbox" id="gpGTG" checked> GTG</label>
+        <label class="inline"><input type="checkbox" id="gpTTG" checked> TTG</label>
+      </div>
+      <div class="row">
+        <label class="inline"><span data-i18n="t5_table">遗传密码表：</span><select id="gpTable">
+          <option value="11" selected data-i18n="t5_tb11">11 细菌 / 古菌 / 质粒（标准）</option>
+          <option value="4" data-i18n="t5_tb4">4 支原体（UGA = Trp）</option>
+          <option value="1" data-i18n="t5_tb1">1 标准密码表</option>
+        </select></label>
+        <label class="inline"><span data-i18n="t5_sd">SD 允许错配：</span><select id="gpSD">
+          <option value="0">0</option><option value="1" selected>1</option><option value="2">2</option>
+        </select></label>
+        <label class="inline"><span data-i18n="t5_ov">重叠消解上限（nt）：</span><input type="number" id="gpOv" value="60" min="0" max="300" step="10" style="width:80px"></label>
+        <label class="inline"><span data-i18n="t5_conf">显示：</span><select id="gpConf">
+          <option value="all" selected data-i18n="t5_conf_all">全部置信级</option>
+          <option value="high" data-i18n="t5_conf_high">仅高置信</option>
+        </select></label>
+      </div>
+      <div class="row">
+        <label class="inline"><input type="checkbox" id="gpFrame"> <span data-i18n="t5_frame">附加三框编码势曲线</span></label>
+        <span class="hint" data-i18n="t5_frame_hint">（三框滑窗平均编码势；峰值所在阅读框即预测的主要编码框，可直观看出阅读框偏好）</span>
+      </div>
+    </details>
+    <div class="row">
+      <button id="btnGp" data-i18n="t5_run">开始预测</button>
+      <button id="btnGpCsv" class="sec" data-i18n="t5_csv">导出基因表 CSV</button>
+      <button id="btnGpSvg" class="sec" data-i18n="t5_svg">导出简图 SVG</button>
+      <button id="btnGpPng" class="sec" data-i18n="t5_png">导出简图 PNG</button>
+    </div>
+    <div class="log" id="gpLog">…</div>
+    <div id="gpOut"></div>
+  </div>
+
+  <div class="footnote" style="text-align:center;margin-top:22px">
+    <button class="mini" id="btnScope" data-i18n="btn_scope">使用范围说明</button>
+    <button class="mini" id="btnHow" data-i18n="btn_how">实现原理</button>
+  </div>
+  <div class="copyright" data-i18n="foot_copy">红河学院 生物信息学课程组 V1.2.0 @2026</div>
+</div></div>
+
+
+<div class="modal" id="scopeModal" hidden><div class="box scope">
+  <h3 data-i18n="scope_h">适用范围说明</h3>
+  <h4 data-i18n="scope_a">适用</h4>
+  <ul>
+    <li data-i18n="scope_a1">本科生物信息学课程的核酸序列课堂演示与课后自主练习：ORF 扫描、GC 含量与 GC 岛滑窗分析、密码子使用偏好（RSCU/ENC/CAI）、保守基序与 PWM 扫描、原核基因预测（含与 GenBank 注释的对照统计）；</li>
+    <li data-i18n="scope_a2">教学规模的序列（数 kb 至数十 kb）全在浏览器本地完成，数据不出机器，无需安装任何软件；</li>
+    <li data-i18n="scope_a3">与《生物信息学小工具 A：序列处理》配合使用：A 负责序列获取与格式处理，B 负责下游分析。</li>
+  </ul>
+  <h4 data-i18n="scope_b">不适用</h4>
+  <ul>
+    <li data-i18n="scope_b1">基因组规模的正式科研分析（如全基因组 GC 岛预测、全转录组 CAI），请使用专业工具（EMBOSS、ORFfinder、codonW、FIMO 等）；</li>
+    <li data-i18n="scope_b2">启动子/增强子预测：模块④只做已知 motif 的扫描定位，不做从头预测；</li>
+    <li data-i18n="scope_b3">确需发表级的密码子偏好指标请用 codonW / DAMBE 复核 ENC 与 CAI。</li>
+    <li data-i18n="scope_b4">真核基因预测：本模块只做原核（细菌 / 古菌 / 病毒 / 质粒）的简化预测；真核剪接位点与外显子结构需要 HMM 级模型与物种训练集，不在本工具范围内。</li>
+  </ul>
+  <div class="tip" data-i18n="scope_tip">提示：所有结果均由浏览器本地计算，可在课堂放心粘贴真实教学序列。</div>
+  <div class="row" style="justify-content:flex-end"><button id="btnScopeClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+
+<div class="modal" id="howModal" hidden><div class="box scope">
+  <h3 data-i18n="how_h">实现原理</h3>
+  <h4 data-i18n="how_a">① ORF 预测</h4>
+  <p data-i18n="how_a1">对序列及其反向互补链各 3 个阅读框逐密码子扫描：读到起始密码子后开始记录，遇终止密码子结束并结算一个 ORF（坐标换算回正链 1-based 闭区间），再继续扫描；按最短氨基酸数过滤，产物用标准遗传密码翻译。</p>
+  <h4 data-i18n="how_b">② GC 含量与 GC 岛</h4>
+  <p data-i18n="how_b1">GC 含量 =（G+C）/（A+T+G+C），忽略 N 等模糊碱基；滑窗按设定的窗口与步长逐窗计算并绘制 SVG 折线；GC 岛采用简化滑窗阈值法：GC% 高于阈值的相邻窗口合并成段，再按最短岛长过滤（正式研究建议 Gardner-Frommer 标准）。</p>
+  <h4 data-i18n="how_c">③ 密码子偏好</h4>
+  <p data-i18n="how_c1">RSCU = 某密码子实际频数 ÷ 其同义家族平均频数；ENC 按 Wright（1990）F 系数法计算（范围 20–61，越小偏好越强）；GC3s 为三联体第三位 GC 占比；CAI = 各密码子相对适应度 w 的几何平均，w 由参考 CDS 集的同义家族内 RSCU 归一化得到。整个流程与 codonW 的经典定义一致，仅做教学化简化。</p>
+  <h4 data-i18n="how_d">④ Motif / PWM 扫描</h4>
+  <p data-i18n="how_d1">IUPAC 共有序列逐位匹配（模糊码展开为碱基集合）；PWM 逐位求和得分并除以最大可能得分归一化到 0–100；正负两条链均扫描，负链坐标同样换算回正链报告。</p>
+  <h4 data-i18n="how_e">⑤ 基因预测</h4>
+  <p data-i18n="how_e1">六框扫描以终止子界定 ORF；每个 ORF 内的 ATG / GTG / TTG 作为候选起始，分别计算①起始上游 -3 ~ -24 nt 的 SD（AGGAGG）匹配分、②该区段的平均编码势（用全序列最长的 30 个 ORF 自训练密码子频率，再与整体碱基组成的期望频率做 log2 优势比）、③起始密码子先验，三者加权取最优起始。重叠 ORF 按综合分从高到低贪心消解，同链重叠超过上限者丢弃。置信级由「长度 ≥ 300 nt / SD 分 ≥ 2.5 / 编码势 ≥ 0.18」三项信号计数分级。粘贴 GenBank 时以 CDS 注释为金标准，计算 TP / FP / FN、灵敏度、特异度与起始位点精确一致率。</p>
+  <div class="tip" data-i18n="how_tip">本工具为纯静态单文件 HTML，全部计算在浏览器内完成；绘图用原生 SVG 拼接，无任何外部依赖。</div>
+  <div class="row" style="justify-content:flex-end"><button id="btnHowClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+'use strict';
+function t(k){const v=L[lang][k]!==undefined?L[lang][k]:L.zh[k];return typeof v==='function'?v:v;}
+
+/* ================= i18n ================= */
+let lang='zh';
+const L={
+zh:{
+  app_title1:'生物信息学小工具 ',app_title2:'B：核酸综合分析',
+  app_sub:'—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）',
+  tab1:'1. ORF 预测',sb_nav:'模块导航',sb_tip:'点击 ‹ 折叠 / › 展开侧栏。',tab2:'2. GC 含量与 GC 岛',tab3:'3. 密码子偏好',tab4:'4. Motif / PWM 扫描',tab5:'5. 基因预测',
+  btn_example:'示例',btn_clear:'清空',btn_close:'关闭',btn_scope:'使用范围说明',btn_how:'实现原理',btn_theory:'理论背景',
+  foot_copy:'红河学院 生物信息学课程组 V1.2.0 @2026',
+  t1_h2:'① ORF 预测（六框扫描）',
+  t1_hint:'粘贴 FASTA 或纯核酸序列（DNA/RNA 均可，U 自动转 T），对正负两条链共 6 个阅读框进行扫描，按终止密码子划分 ORF，报告起止坐标、长度、GC 含量与翻译产物。坐标为 1-based 闭区间，负链 ORF 的坐标已换算回正链。',
+  t1_file:'或上传序列文件（txt / fasta）：',
+  t1_legend:'预测参数',t1_min:'最短 ORF（氨基酸数）：',t1_start:'起始密码子：',
+  t1_start_atg:'仅 ATG（真核常规）',t1_start_alt:'ATG + TTG/GTG/CTG（含原核替代）',t1_both:'扫描负链',
+  t1_run:'开始预测',t1_fasta:'导出 ORF 核酸 FASTA',t1_pep:'导出 ORF 翻译蛋白 FASTA',
+  orfInput:'>demo\nATGAAAGCT…（FASTA 或裸序列）',
+  t2_h2:'② GC 含量与 GC 岛（滑窗分析）',
+  t2_hint:'计算全序列 GC 含量，并按滑动窗口绘制 GC 含量曲线；高于阈值的连续窗口合并为候选 GC 岛（绿色条带）。输入 FASTA 或裸核酸序列；多条序列时逐条计算总 GC，曲线只画第一条。',
+  t2_file:'或上传序列文件：',
+  t2_legend:'滑窗参数',t2_win:'窗口长度（bp）：',t2_step:'步长（bp）：',t2_thr:'GC 岛阈值（%）：',t2_minlen:'最短岛长（bp）：',
+  t2_run:'开始分析',t2_svg:'导出 SVG',t2_png:'导出 PNG',
+  t2_chart:'GC 含量曲线：',t2_note:'（绿色条带为候选 GC 岛；虚线为阈值；悬停曲线可读窗口坐标）',
+  gcInput:'>chr_demo\nATGGCCGATT…',
+  t3_h2:'③ 密码子偏好分析（RSCU / ENC / CAI）',
+  t3_hint:'输入 CDS 序列（FASTA 多条或裸序列，长度需为 3 的倍数、以起始/终止密码子框内），计算 64 个密码子的使用频数与 RSCU（相对同义密码子使用度）、GC3s 与 ENC（有效密码子数，Wright 1990）；粘贴参考 CDS 集后还可计算 CAI（密码子适应指数）。表格颜色越蓝表示该密码子使用越偏。',
+  t3_h3a:'待分析 CDS 序列',t3_h3b:'参考 CDS 集（可选，用于 CAI）',
+  t3_ref_hint:'粘贴高表达基因的 CDS 序列（FASTA 多条），工具将据此计算各密码子的相对适应度权重 w。留空则跳过 CAI。',
+  t3_file:'或上传 CDS 文件：',btn_example_ref:'示例参考集',t3_run:'开始分析',
+  cdsInput:'>gene1\nATGAAAGGCTAA\n>gene2\nATGTTTGCTTGA',
+  refInput:'>ref1\nATG…（高表达基因 CDS，多条）',
+  t4_h2:'④ Motif / PWM 扫描',
+  t4_hint_a:'在目标序列中扫描保守基序，支持两种写法（可混用，每行一个）：',
+  t4_hint_b:'IUPAC 共有序列',t4_hint_c:'（如 ',t4_hint_d:'），或 ',t4_hint_e:'PWM 矩阵',
+  t4_hint_f:'（以 A/C/G/T 开头的 4 行等宽数字，行间以 > 行给出名称，可写频数或频率）。扫描正负两条链，PWM 报告归一化得分（0–100），低于阈值的位点不显示。',
+  t4_h3a:'目标序列',t4_h3b:'Motif / PWM 列表',
+  t4_file:'或上传序列文件：',t4_thr:'得分阈值（% 最大可能得分）：',t4_both:'扫描负链',t4_run:'开始扫描',
+  moInput:'>upstream_demo\nCTTTATAGGT…',
+  moDef:'TATAAT\nTTGACA\n>testPWM\nA 0.1 0.9 0.1\nC 0.1 0.1 0.9\nG 0.8 0.1 0.1\nT 0.1 0.1 0.1',
+  /* ---- 模块⑤ 基因预测 ---- */
+  t5_h2:'⑤ 基因预测（原核简化教学版）',
+  t5_hint:'输入细菌 / 古菌 / 病毒 / 质粒的核酸序列（FASTA 或 GenBank），按「六框 ORF → 起始候选 → SD 打分 → 编码势自训练 → 重叠消解 → 置信分级」流程预测蛋白编码基因。粘贴含 CDS 注释的 GenBank 时自动进入对照模式，给出灵敏度 / 特异度与起始位点精确一致率。本模块为教学简化版（借鉴 Prodigal 的自训练思路），精度不等同于专业注释工具，不可直接替代正式注释。',
+  t5_file:'或上传序列 / GenBank 文件：',
+  t5_adv:'高级参数（默认即可，点开可调）',
+  t5_min:'最短基因长度（nt）：',t5_start:'允许的起始密码子：',
+  t5_table:'遗传密码表：',t5_tb11:'11 细菌 / 古菌 / 质粒（标准）',t5_tb4:'4 支原体（UGA = Trp）',t5_tb1:'1 标准密码表',
+  t5_sd:'SD 允许错配：',t5_ov:'重叠消解上限（nt）：',t5_conf:'显示：',t5_conf_all:'全部置信级',t5_conf_high:'仅高置信',
+  t5_frame:'附加三框编码势曲线',t5_frame_hint:'（三框滑窗平均编码势；峰值所在阅读框即预测的主要编码框，可直观看出阅读框偏好）',
+  t5_run:'开始预测',t5_csv:'导出基因表 CSV',t5_svg:'导出简图 SVG',t5_png:'导出简图 PNG',
+  gpInput:'>genome\nATGCGTAAAG…（FASTA 或 GenBank 文本）',
+  th_gp_id:'基因编号',th_gp_conf:'置信级',th_gp_sd:'SD 分',th_gp_cod:'编码势',th_gp_total:'综合分',th_gp_cons:'与注释一致性',
+  th_gp_sc:'起始密码子',th_gp_stc:'终止密码子',
+  conf_high:'高',conf_mid:'中',conf_low:'低',
+  gp_cons_exact:'起始精确一致',gp_cons_ov:'区间重叠（起始不同）',gp_cons_fp:'未匹配（多预测）',
+  gp_stat_n:'预测基因数',gp_stat_den:'编码密度',gp_stat_avg:'平均长度',gp_stat_len:'序列长度',
+  gp_map_title:'预测基因简图',gp_map_leg:'箭头方向 = 转录方向；颜色深浅 = 置信级（深色为高置信）',
+  gp_cmp_h:'与 GenBank 注释对照',gp_cmp_miss:'漏检的注释基因（FN）',gp_cmp_extra:'多预测的条目（FP）',
+  gp_frame_title:'三框编码势曲线',gp_frame_leg:'框 1 / 框 2 / 框 3',
+  m_gp_none:'未预测到满足条件的基因：可调低最短基因长度，或勾选 GTG / TTG 起始。',
+  m_gp_param:'✗ 请至少勾选一种起始密码子。',
+  m_gp_ok:(n,p,m,len,pct,avg)=>'✓ 预测完成：'+n+' 个基因（+ 链 '+p+' / - 链 '+m+'），总长 '+len+' nt（编码密度 '+pct+'%），平均 '+avg+' nt。',
+  m_gp_train:(nr,nc,tb,mis)=>'  训练集：'+nr+' 个最长 ORF、'+nc+' 个密码子；密码表 '+tb+'；SD 允许 '+mis+' 处错配。',
+  m_gp_conf:(h,mi,lo)=>'  置信分级：高 '+h+' / 中 '+mi+' / 低 '+lo+'。',
+  m_gp_cmp:(tp,fp,fn,sn,sp,ex,pct)=>'✓ 对照模式：注释 CDS '+ (tp+fn) +' 个 → TP '+tp+' / FP '+fp+' / FN '+fn+'；灵敏度 Sn = '+sn+'%，特异度 Sp = '+sp+'%，起始位点精确一致 '+ex+' 个（'+pct+'%）。',
+  m_gp_nocds:'（GenBank 中未找到 CDS 注释，已按普通序列预测；如需对照请使用带 CDS 的注释文件）',
+  m_gp_multi:(n,first)=>'输入含 '+n+' 条序列，仅预测第一条（'+first+'）。',
+  m_gp_skip:(k)=>'  已按重叠上限消解 '+k+' 个重叠 ORF。',
+  gp_frame_note:'（曲线为三框滑窗平均编码势，纵轴越高越像编码区）',
+  gp_th_sample:'示例序列','m_read_file':'已读入文件：',
+  scope_h:'适用范围说明',
+  scope_a:'适用',
+  scope_a1:'本科生物信息学课程的核酸序列课堂演示与课后自主练习：ORF 扫描、GC 含量与 GC 岛滑窗分析、密码子使用偏好（RSCU/ENC/CAI）、保守基序与 PWM 扫描；',
+  scope_a2:'教学规模的序列（数 kb 至数十 kb）全在浏览器本地完成，数据不出机器，无需安装任何软件；',
+  scope_a3:'与《生物信息学小工具 A：序列处理》配合使用：A 负责序列获取与格式处理，B 负责下游分析。',
+  scope_b:'不适用',
+  scope_b1:'基因组规模的正式科研分析（如全基因组 GC 岛预测、全转录组 CAI），请使用专业工具（EMBOSS、ORFfinder、codonW、FIMO 等）；',
+  scope_b2:'启动子/增强子预测：模块④只做已知 motif 的扫描定位，不做从头预测；',
+  scope_b3:'确需发表级的密码子偏好指标请用 codonW / DAMBE 复核 ENC 与 CAI。',
+  scope_b4:'真核基因预测：本模块只做原核（细菌 / 古菌 / 病毒 / 质粒）的简化预测；真核剪接位点与外显子结构需要 HMM 级模型与物种训练集，不在本工具范围内。',
+  scope_tip:'提示：所有结果均由浏览器本地计算，可在课堂放心粘贴真实教学序列。',
+  how_h:'实现原理',
+  how_a:'① ORF 预测',
+  how_a1:'对序列及其反向互补链各 3 个阅读框逐密码子扫描：读到起始密码子后开始记录，遇终止密码子结束并结算一个 ORF（坐标换算回正链 1-based 闭区间），再继续扫描；按最短氨基酸数过滤，产物用标准遗传密码翻译。',
+  how_b:'② GC 含量与 GC 岛',
+  how_b1:'GC 含量 =（G+C）/（A+T+G+C），忽略 N 等模糊碱基；滑窗按设定的窗口与步长逐窗计算并绘制 SVG 折线；GC 岛采用简化滑窗阈值法：GC% 高于阈值的相邻窗口合并成段，再按最短岛长过滤（正式研究建议 Gardner-Frommer 标准）。',
+  how_c:'③ 密码子偏好',
+  how_c1:'RSCU = 某密码子实际频数 ÷ 其同义家族平均频数；ENC 按 Wright（1990）F 系数法计算（范围 20–61，越小偏好越强）；GC3s 为三联体第三位 GC 占比；CAI = 各密码子相对适应度 w 的几何平均，w 由参考 CDS 集的同义家族内 RSCU 归一化得到。整个流程与 codonW 的经典定义一致，仅做教学化简化。',
+  how_d:'④ Motif / PWM 扫描',
+  how_d1:'IUPAC 共有序列逐位匹配（模糊码展开为碱基集合）；PWM 逐位求和得分并除以最大可能得分归一化到 0–100；正负两条链均扫描，负链坐标同样换算回正链报告。',
+  how_e:'⑤ 基因预测',
+  how_e1:'六框扫描以终止子界定 ORF；每个 ORF 内的 ATG / GTG / TTG 作为候选起始，分别计算①起始上游 -3 ~ -24 nt 的 SD（AGGAGG）匹配分、②该区段的平均编码势（用全序列最长的 30 个 ORF 自训练密码子频率，再与整体碱基组成的期望频率做 log2 优势比）、③起始密码子先验，三者加权取最优起始。重叠 ORF 按综合分从高到低贪心消解，同链重叠超过上限者丢弃。置信级由「长度 ≥ 300 nt / SD 分 ≥ 2.5 / 编码势 ≥ 0.18」三项信号计数分级。粘贴 GenBank 时以 CDS 注释为金标准，计算 TP / FP / FN、灵敏度、特异度与起始位点精确一致率。',
+  how_tip:'本工具为纯静态单文件 HTML，全部计算在浏览器内完成；绘图用原生 SVG 拼接，无任何外部依赖。',
+  m_empty:'✗ 未能识别核酸序列：请粘贴 FASTA 或纯核酸序列（A/C/G/T/U…）。',
+  m_orf_ok:(n,x,y)=>'✓ 六框扫描完成：共 '+n+' 个 ORF（+链 '+x+' 个，-链 '+y+' 个），已按长度降序排列。',
+  m_orf_none:'未找到满足条件的 ORF：可尝试调低最短氨基酸数，或选择更宽松的起始密码子。',
+  m_gc_ok:(name,gclen,gc,nwin,nisle)=>'✓ '+name+'：全长 '+gclen+' bp，总 GC = '+gc+'%；滑窗 '+nwin+' 个，候选 GC 岛 '+nisle+' 条。',
+  m_gc_multi:(n,first)=>'（共 '+n+' 条序列，曲线仅绘制第一条：'+first+'；各序列总 GC 见上表）',
+  m_gc_isle:(a,b)=>'  GC 岛：'+a+'–'+b,
+  m_cds_ok:(n,ng,gc3,enc)=>'✓ 已分析 '+n+' 条 CDS（共 '+ng+' 个密码子）：GC3s = '+gc3+'%，ENC = '+enc+'。',
+  m_cds_bad:(names)=>'以下序列长度不是 3 的倍数或含非法字符，已跳过：'+names,
+  m_cai_ok:v=>'参考集权重已计算，CAI 见统计表。',
+  m_cai_skip:'未提供参考 CDS 集，已跳过 CAI（粘贴高表达基因 CDS 后重试）。',
+  m_mo_ok:(n)=>'✓ 扫描完成：共报告 '+n+' 个位点。',
+  m_mo_bad:'✗ 未识别到任何 motif：请输入 IUPAC 共有序列（如 TATAAT）或 4 行 PWM 矩阵。',
+  m_export_svg:'✓ 已导出 SVG 文件（矢量，可插入课件缩放不糊）。',
+  m_export_png:'✓ 已导出 PNG 文件。',
+  m_export_fail:'✗ 当前环境不支持文件导出，请改用真实浏览器打开。',
+  m_cleared:'已清空。',
+  th_rank:'排序',th_seq:'序列',th_frame:'阅读框',th_strand:'链',th_start:'起点',th_end:'终点',th_len_nt:'长度(bp)',th_len_aa:'长度(aa)',th_gc:'GC%',th_protein:'翻译产物（悬停查看完整）',
+  th_len:'长度(bp)',th_gc_total:'总 GC%',th_a:'A%',th_t:'T%',th_g:'G%',th_c:'C%',
+  th_aa:'氨基酸',th_count:'频数',th_rscu:'RSCU',th_freq:'占比‰',
+  th_motif:'Motif',th_pos:'位置',th_score:'得分',th_match:'匹配序列',
+  stat_seq:'CDS 条数',stat_codons:'密码子总数',stat_gc:'GC%',stat_gc3:'GC3s',stat_enc:'ENC',stat_cai:'CAI',
+  aa_table_title:'密码子使用表（频数 / RSCU / 占比）',
+  mo_type_iupac:'共有序列',mo_type_pwm:'PWM',
+  score_max:'满分',
+},
+en:{
+  app_title1:'Bioinformatics Toolkit ',app_title2:'B: Nucleic Acid Analysis',
+  app_sub:'-- Runs locally in your browser, no installation (for classroom teaching and self-study)',
+  tab1:'1. ORF Prediction',sb_nav:'Modules',sb_tip:'Click ‹ to collapse / › to expand the sidebar.',tab2:'2. GC Content & Islands',tab3:'3. Codon Usage',tab4:'4. Motif / PWM Scan',tab5:'5. Gene Prediction',
+  btn_example:'Example',btn_clear:'Clear',btn_close:'Close',btn_scope:'Scope notes',btn_how:'How it works',btn_theory:'Theory background',
+  foot_copy:'2026 | Bioinformatics Course Group | Honghe University | V 1.2.0',
+  t1_h2:'1. ORF Prediction (six-frame scan)',
+  t1_hint:'Paste a FASTA or raw nucleotide sequence (DNA/RNA, U is converted to T). All 6 reading frames of both strands are scanned; ORFs are delimited by stop codons. Coordinates are 1-based inclusive; minus-strand ORFs are mapped back to the plus strand.',
+  t1_file:'or upload a sequence file (txt / fasta):',
+  t1_legend:'Parameters',t1_min:'Min ORF length (aa):',t1_start:'Start codon:',
+  t1_start_atg:'ATG only (eukaryotic)',t1_start_alt:'ATG + TTG/GTG/CTG (with bacterial alternatives)',t1_both:'Scan minus strand',
+  t1_run:'Predict',t1_fasta:'Export ORF nucleotide FASTA',t1_pep:'Export ORF protein FASTA',
+  orfInput:'>demo\nATGAAAGCT... (FASTA or raw sequence)',
+  t2_h2:'2. GC Content & GC Islands (sliding window)',
+  t2_hint:'Computes overall GC content and draws a sliding-window GC curve; consecutive windows above the threshold are merged into candidate GC islands (green bands). Multiple records: overall GC is tabulated for each, the curve shows the first one.',
+  t2_file:'or upload a sequence file:',
+  t2_legend:'Window parameters',t2_win:'Window size (bp):',t2_step:'Step (bp):',t2_thr:'Island threshold (%):',t2_minlen:'Min island length (bp):',
+  t2_run:'Analyze',t2_svg:'Export SVG',t2_png:'Export PNG',
+  t2_chart:'GC content curve:',t2_note:'(green bands = candidate islands; dashed line = threshold; hover the curve for window coordinates)',
+  gcInput:'>chr_demo\nATGGCCGATT...',
+  t3_h2:'3. Codon Usage Analysis (RSCU / ENC / CAI)',
+  t3_hint:'Input CDS sequence(s) (multi-FASTA or raw; length must be a multiple of 3 and in frame). Computes counts and RSCU of all 64 codons, GC3s and ENC (effective number of codons, Wright 1990); CAI is computed when a reference CDS set is pasted. Darker blue cells indicate stronger codon bias.',
+  t3_h3a:'CDS sequences to analyze',t3_h3b:'Reference CDS set (optional, for CAI)',
+  t3_ref_hint:'Paste highly expressed CDS sequences (multi-FASTA); codon adaptiveness weights are derived from them. Leave empty to skip CAI.',
+  t3_file:'or upload a CDS file:',btn_example_ref:'Example reference',t3_run:'Analyze',
+  cdsInput:'>gene1\nATGAAAGGCTAA\n>gene2\nATGTTTGCTTGA',
+  refInput:'>ref1\nATG... (highly expressed CDS, multiple records)',
+  t4_h2:'4. Motif / PWM Scan',
+  t4_hint_a:'Scan conserved motifs in a target sequence. Two notations can be mixed, one per line: ',
+  t4_hint_b:'IUPAC consensus strings',t4_hint_c:' (e.g. ',t4_hint_d:'), or ',t4_hint_e:'PWM matrices',
+  t4_hint_f:' (4 rows starting with A/C/G/T of equal width, counts or frequencies; a > line names the matrix). Both strands are scanned; PWM scores are normalized to 0-100 and sites below the threshold are hidden.',
+  t4_h3a:'Target sequence',t4_h3b:'Motif / PWM list',
+  t4_file:'or upload a sequence file:',t4_thr:'Score threshold (% of maximum):',t4_both:'Scan minus strand',t4_run:'Scan',
+  moInput:'>upstream_demo\nCTTTATAGGT...',
+  moDef:'TATAAT\nTTGACA\n>testPWM\nA 0.1 0.9 0.1\nC 0.1 0.1 0.9\nG 0.8 0.1 0.1\nT 0.1 0.1 0.1',
+  /* ---- module 5 gene prediction ---- */
+  t5_h2:'5. Gene Prediction (simplified prokaryotic teaching version)',
+  t5_hint:'Input a bacterial / archaeal / viral / plasmid nucleotide sequence (FASTA or GenBank). Genes are predicted with the pipeline "six-frame ORFs - start candidates - SD scoring - self-trained coding potential - overlap resolution - confidence grading". A GenBank file with CDS annotations automatically enables comparison mode (sensitivity, specificity and exact start-site agreement). This is a simplified teaching implementation inspired by Prodigal; it is not a substitute for production annotation.',
+  t5_file:'or upload a sequence / GenBank file:',
+  t5_adv:'Advanced parameters (defaults are fine; click to adjust)',
+  t5_min:'Minimum gene length (nt):',t5_start:'Allowed start codons:',
+  t5_table:'Genetic code:',t5_tb11:'11 Bacterial / archaeal / plasmid (standard)',t5_tb4:'4 Mycoplasma (UGA = Trp)',t5_tb1:'1 Standard code',
+  t5_sd:'SD mismatches allowed:',t5_ov:'Overlap tolerance (nt):',t5_conf:'Show:',t5_conf_all:'All confidence levels',t5_conf_high:'High confidence only',
+  t5_frame:'Append three-frame coding potential curve',t5_frame_hint:'(sliding-window mean coding potential of the three frames; the peak frame is the dominant coding frame)',
+  t5_run:'Predict genes',t5_csv:'Export gene table CSV',t5_svg:'Export map SVG',t5_png:'Export map PNG',
+  gpInput:'>genome\nATGCGTAAAG... (FASTA or GenBank text)',
+  th_gp_id:'Gene ID',th_gp_conf:'Confidence',th_gp_sd:'SD score',th_gp_cod:'Coding',th_gp_total:'Total',th_gp_cons:'vs. annotation',
+  th_gp_sc:'Start codon',th_gp_stc:'Stop codon',
+  conf_high:'high',conf_mid:'mid',conf_low:'low',
+  gp_cons_exact:'exact start match',gp_cons_ov:'overlap (start differs)',gp_cons_fp:'unmatched (extra prediction)',
+  gp_stat_n:'Predicted genes',gp_stat_den:'Coding density',gp_stat_avg:'Mean length',gp_stat_len:'Sequence length',
+  gp_map_title:'Predicted gene map',gp_map_leg:'Arrow direction = transcription direction; shade = confidence (dark = high)',
+  gp_cmp_h:'Comparison with the GenBank annotation',gp_cmp_miss:'Missed annotated genes (FN)',gp_cmp_extra:'Extra predictions (FP)',
+  gp_frame_title:'Three-frame coding potential',gp_frame_leg:'frame 1 / frame 2 / frame 3',
+  m_gp_none:'No gene passed the filters: lower the minimum length or enable GTG / TTG starts.',
+  m_gp_param:'\u2717 Select at least one start codon.',
+  m_gp_ok:(n,p,m,len,pct,avg)=>'\u2713 Done: '+n+' gene(s) (+ strand '+p+' / - strand '+m+'), '+len+' nt total (coding density '+pct+'%), mean '+avg+' nt.',
+  m_gp_train:(nr,nc,tb,mis)=>'  Training set: '+nr+' longest ORFs, '+nc+' codons; genetic code '+tb+'; SD mismatches allowed: '+mis+'.',
+  m_gp_conf:(h,mi,lo)=>'  Confidence: high '+h+' / mid '+mi+' / low '+lo+'.',
+  m_gp_cmp:(tp,fp,fn,sn,sp,ex,pct)=>'\u2713 Comparison mode: '+(tp+fn)+' annotated CDS -> TP '+tp+' / FP '+fp+' / FN '+fn+'; Sn = '+sn+'%, Sp = '+sp+'%, exact start matches '+ex+' ('+pct+'%).',
+  m_gp_nocds:'(No CDS features found in the GenBank record; the sequence was predicted without comparison.)',
+  m_gp_multi:(n,first)=>'Input has '+n+' records; only the first ('+first+') is predicted.',
+  m_gp_skip:(k)=>'  '+k+' overlapping ORF(s) resolved by the overlap rule.',
+  gp_frame_note:'(sliding-window mean coding potential of the three frames; higher = more coding-like)',
+  gp_th_sample:'example sequence','m_read_file':'File loaded: ',
+  scope_h:'Scope notes',
+  scope_a:'Suitable for',
+  scope_a1:'Undergraduate classroom demos and self-study: ORF scanning, GC content and island sliding-window analysis, codon usage (RSCU/ENC/CAI), motif and PWM scanning, and prokaryotic gene prediction with comparison against GenBank annotation;',
+  scope_a2:'Teaching-scale sequences (kb to tens of kb) are processed entirely in the browser; no data leaves the machine and nothing is installed;',
+  scope_a3:'Use together with Toolkit A (sequence handling): A fetches and cleans sequences, B analyzes them.',
+  scope_b:'Not suitable for',
+  scope_b1:'Production-scale research (genome-wide island prediction, transcriptome-wide CAI); use EMBOSS, ORFfinder, codonW, FIMO and similar professional tools;',
+  scope_b2:'Promoter/enhancer de novo prediction: module 4 only locates known motifs;',
+  scope_b3:'Publication-grade codon usage metrics should be cross-checked with codonW or DAMBE.',
+  scope_b4:'Eukaryotic gene prediction: module 5 only covers prokaryotic (bacterial / archaeal / viral / plasmid) simplified prediction; splice-site and exon modelling needs HMM-level models and species training sets, outside the scope of this tool.',
+  scope_tip:'All computations run locally in your browser, so real teaching sequences can be pasted safely in class.',
+  how_h:'How it works',
+  how_a:'1. ORF prediction',
+  how_a1:'Each of the 3 frames of the sequence and its reverse complement is scanned codon by codon: an ORF opens at a start codon and closes at a stop codon (coordinates mapped back to the plus strand, 1-based inclusive); ORFs are filtered by minimum amino-acid length and translated with the standard genetic code.',
+  how_b:'2. GC content & islands',
+  how_b1:'GC content = (G+C)/(A+T+G+C), ambiguous bases ignored; the sliding window draws an SVG polyline; islands use a simplified window-threshold rule: adjacent windows above the threshold are merged and filtered by minimum length (for research use the Gardner-Frommer criteria).',
+  how_c:'3. Codon usage',
+  how_c1:'RSCU = count of a codon divided by the mean count of its synonymous family; ENC follows the F-statistic method of Wright (1990) (range 20-61, lower = stronger bias); GC3s is the GC fraction at third codon positions; CAI is the geometric mean of codon adaptiveness weights derived from a reference CDS set. Definitions match the classic codonW pipeline with teaching simplifications.',
+  how_d:'4. Motif / PWM scan',
+  how_d1:'IUPAC consensuses are matched position by position (ambiguous codes expand to base sets); PWM scores are summed and normalized by the maximum possible score; both strands are scanned and minus-strand hits are mapped back to the plus strand.',
+  how_e:'5. Gene prediction',
+  how_e1:'Six-frame scanning delimits ORFs by stop codons. Every in-frame ATG / GTG / TTG inside an ORF is a start candidate, scored by (a) the Shine-Dalgarno match of the -3 to -24 nt upstream window against AGGAGG, (b) the mean coding potential of the region (codon frequencies self-trained on the 30 longest ORFs, log2 odds against the expected frequency from the overall base composition) and (c) a start-codon prior; the best weighted start is kept. Overlapping ORFs are resolved greedily from the highest total score, discarding same-strand overlaps beyond the tolerance. Confidence is graded by counting three signals: length >= 300 nt, SD score >= 2.5 and coding potential >= 0.18. With a GenBank record, the CDS annotation is used as the gold standard to compute TP / FP / FN, sensitivity, specificity and exact start-site agreement.',
+  how_tip:'A single static HTML file: all computation is local; figures are raw SVG strings with no external dependencies.',
+  m_empty:'\u2717 No nucleotide sequence recognized: paste a FASTA or raw sequence (A/C/G/T/U...).',
+  m_orf_ok:(n,x,y)=>'\u2713 Six-frame scan done: '+n+' ORF(s) (+'+x+' / -'+y+'), sorted by length.',
+  m_orf_none:'No ORF passes the filter: try a shorter minimum or looser start codons.',
+  m_gc_ok:(name,gclen,gc,nwin,nisle)=>'\u2713 '+name+': length '+gclen+' bp, overall GC = '+gc+'%; '+nwin+' windows, '+nisle+' candidate island(s).',
+  m_gc_multi:(n,first)=>' ('+n+' records; curve shows the first: '+first+'; per-record GC in the table above)',
+  m_gc_isle:(a,b)=>'  Island: '+a+'-'+b,
+  m_cds_ok:(n,ng,gc3,enc)=>'\u2713 Analyzed '+n+' CDS record(s) ('+ng+' codons): GC3s = '+gc3+'%, ENC = '+enc+'.',
+  m_cds_bad:(names)=>'Skipped (length not multiple of 3 or invalid characters): '+names,
+  m_cai_ok:()=>'Reference weights computed; see CAI in the stats table.',
+  m_cai_skip:'No reference CDS set given; CAI skipped (paste highly expressed CDS and retry).',
+  m_mo_ok:(n)=>'\u2713 Scan done: '+n+' site(s) reported.',
+  m_mo_bad:'\u2717 No motif recognized: enter IUPAC consensuses (e.g. TATAAT) or a 4-row PWM matrix.',
+  m_export_svg:'\u2713 SVG exported (vector, crisp in slides).',
+  m_export_png:'\u2713 PNG exported.',
+  m_export_fail:'\u2717 Export is not supported in this environment; open in a real browser.',
+  m_cleared:'Cleared.',
+  th_rank:'Rank',th_seq:'Sequence',th_frame:'Frame',th_strand:'Strand',th_start:'Start',th_end:'End',th_len_nt:'Length(bp)',th_len_aa:'Length(aa)',th_gc:'GC%',th_protein:'Protein (hover for full)',
+  th_len:'Length(bp)',th_gc_total:'GC%',th_a:'A%',th_t:'T%',th_g:'G%',th_c:'C%',
+  th_aa:'AA',th_count:'Count',th_rscu:'RSCU',th_freq:'Freq\u2030',
+  th_motif:'Motif',th_pos:'Position',th_score:'Score',th_match:'Matched',
+  stat_seq:'CDS records',stat_codons:'Total codons',stat_gc:'GC%',stat_gc3:'GC3s',stat_enc:'ENC',stat_cai:'CAI',
+  aa_table_title:'Codon usage table (count / RSCU / frequency)',
+  mo_type_iupac:'consensus',mo_type_pwm:'PWM',
+  score_max:'max score',
+}};
+
+/* ================= 基础工具 ================= */
+function parseFasta(txt){
+  if(!txt||!txt.trim())return [];
+  if(!/>/.test(txt)){const s=txt.replace(/\s+/g,'');return s?[{name:'seq',seq:s}]:[];}
+  const recs=[];let cur=null;
+  txt.split(/\r?\n/).forEach(line=>{
+    if(/^>/.test(line)){cur={name:line.slice(1).trim()||('seq'+(recs.length+1)),seq:''};recs.push(cur);}
+    else if(cur){cur.seq+=line.replace(/\s+/g,'');}
+  });
+  return recs.filter(r=>r.seq);
+}
+function normNa(s){return s.toUpperCase().replace(/U/g,'T').replace(/[^ACGTN]/g,'');}
+function revcomp(s){
+  const map={A:'T',T:'A',G:'C',C:'G',N:'N'};
+  let o='';for(let i=s.length-1;i>=0;i--)o+=map[s[i]]||'N';return o;
+}
+const CODON={TTT:'F',TTC:'F',TTA:'L',TTG:'L',CTT:'L',CTC:'L',CTA:'L',CTG:'L',ATT:'I',ATC:'I',ATA:'I',ATG:'M',GTT:'V',GTC:'V',GTA:'V',GTG:'V',TCT:'S',TCC:'S',TCA:'S',TCG:'S',CCT:'P',CCC:'P',CCA:'P',CCG:'P',ACT:'T',ACC:'T',ACA:'T',ACG:'T',GCT:'A',GCC:'A',GCA:'A',GCG:'A',TAT:'Y',TAC:'Y',TAA:'*',TAG:'*',CAT:'H',CAC:'H',CAA:'Q',CAG:'Q',AAT:'N',AAC:'N',AAA:'K',AAG:'K',GAT:'D',GAC:'D',GAA:'E',GAG:'E',TGT:'C',TGC:'C',TGA:'*',TGG:'W',CGT:'R',CGC:'R',CGA:'R',CGG:'R',AGT:'S',AGC:'S',AGA:'R',AGG:'R',GGT:'G',GGC:'G',GGA:'G',GGG:'G'};
+const AA3={A:'Ala',R:'Arg',N:'Asn',D:'Asp',C:'Cys',Q:'Gln',E:'Glu',G:'Gly',H:'His',I:'Ile',L:'Leu',K:'Lys',M:'Met',F:'Phe',P:'Pro',S:'Ser',T:'Thr',W:'Trp',Y:'Tyr',V:'Val','*':'*'};
+function translate(cds){let p='';for(let i=0;i+2<cds.length;i+=3)p+=CODON[cds.substr(i,3)]||'X';return p;}
+function gcPct(s){
+  let g=0,c=0,n=0;
+  for(const ch of s){if(ch==='G')g++;else if(ch==='C')c++;else if(ch==='A'||ch==='T')n++;}
+  const tot=g+c+n;return tot?100*(g+c)/tot:null;
+}
+function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmt(n){return n.toLocaleString('en-US');}
+function setLog(el,msg,cls,add){
+  if(add){
+    const line=document.createElement('div');
+    if(cls)line.className=cls;
+    line.textContent=msg;
+    el.appendChild(line);
+    el.scrollTop=el.scrollHeight;
+    return;
+  }
+  el.innerHTML='';
+  const line=document.createElement('div');
+  if(cls)line.className=cls;
+  line.textContent=msg;
+  el.appendChild(line);
+}
+function escAttr(s){return esc(s).replace(/"/g,'&quot;');}
+function readFile(inputEl,cb){
+  const f=inputEl.files&&inputEl.files[0];
+  if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{cb(String(rd.result),f.name);};
+  rd.readAsText(f);
+}
+
+/* ================= 示例数据 ================= */
+const EXAMPLES={
+  orf:'>demo_dna\n'
+    +'TTGACCTGCTAAAGGC'.repeat(3)
+    +'ATG'+'AAAGCTTTGGCTACC'.repeat(12)+'TAA'
+    +'CGGATCCATG'.repeat(2)
+    +'GGGATATG'+'CTGAAAGGTTTC'.repeat(9)+'TAG'
+    +'AGGCCTTAAG'.repeat(4),
+  gc:(()=>{
+    let s='ACGTACGGCCTATTATGCGCGCAATATGCCGGATATAATGGCCGCTATTAA';
+    s+='ATATGCGCGGCCATTAATGCGCGCCATTATATGGCCGGCATATT'.repeat(9);
+    s+='GGCCGGCCGGCCATATGCGCGCGCGCATATGGCCGGCCATAT'.repeat(9);
+    s+='TTATATATTAGCCGATAATGGCCTATTAA';
+    return '>chr_demo ('+s.length+' bp)\n'+s;})(),
+  cds:'>geneA\nATGAAAGCTTTGGCTACCTTCGAAGGCTAA\n>geneB\nATGTTTGCTACCAACTTCTGCAAGTGA\n>geneC\nATGGCTAAGAACTACTTCGCCGTCTAA',
+  ref:'>ref1\nATGAAAGCTTTGGCTACCTTCGAAGGCTAA\n>ref2\nATGAAAGCTTTGGCTACCTTCGAAGGCTAA\n>ref3\nATGAAAGCTTTGGCTACCTTCGAAGGCTAA',
+  mo:'>upstream_demo\n'
+    +'TTGACATATAAGGTACCCGGATCCCTATAATGGCGCGCTATAATTTTGACAAGCTTGCATGCCGGATCCCCTATAATACGCGTGTAA',
+  moDef:'TATAAT\nTTGACA\n>testPWM\nA 0.1 0.9 0.1\nC 0.1 0.1 0.9\nG 0.8 0.1 0.1\nT 0.1 0.1 0.1',
+  /* 基因预测示例：固定 LCG 生成（可复现）；5 个模拟基因（含 SD、ATG/GTG、正负链），
+     间隔区按密码子构建、避开终止子，保证演示时 5 个都落在各自 ORF 内 */
+  gp:(()=>{
+    let seed=20261127;
+    const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+    const pick=a=>a[Math.floor(rnd()*a.length)];
+    const hot=['GCT','GAA','AAA','GTT','CTG','ATC','GGT','CGT','TTC','TAT','CAG','AAC','CCG','GCA','TGG','GAT','AAA','GCC','AAG','GGC'];
+    const cold=['CTA','GTC','ACG','TGC','AAG','CCC','TTA','GGG','CAC','TCC','GCA','TCT'];
+    const nstop=['GCT','GCC','GCA','GCG','AAA','AAG','GAA','GAG','CAA','CAG','TTC','TTT','GGT','GGC','ATC','ATT','GTT','GTC','TCT','TCC','ACT','ACC','CCT','CCC','TAT','TAC','CAT','CAC','TGG','CGT','CGC','AGA','AGG'];
+    const cdons=(n,pool)=>{let s='';for(let i=0;i<n;i++)s+=pick(pool||(rnd()<0.75?hot:cold));return s;};
+    const rcS=s=>s.split('').reverse().map(c=>({A:'T',T:'A',G:'C',C:'G'})[c]).join('');
+    const blk=(sd,sp,g,stop,start)=>cdons(sp,nstop)+sd+'AAAAAA'+(start||'ATG')+cdons(g)+stop;
+    const b1=blk('AGGAGG',20,150,'TAA');
+    const b2=blk('AAGGAG',22,120,'TGA','GTG');
+    const b3=blk('AGGAGG',18,105,'TAG');
+    const b4=rcS(blk('AGGAGG',20,130,'TAA'));
+    const b5=rcS(blk('AAGGAG',18,100,'TGA','GTG'));
+    const s=b1+cdons(22,nstop)+b2+cdons(24,nstop)+b3+cdons(20,nstop)+b4+cdons(26,nstop)+b5+cdons(24,nstop);
+    const lines=[];for(let i=0;i<s.length;i+=60)lines.push(s.substr(i,60));
+    return '>gp_demo (5 simulated genes, '+s.length+' bp)\n'+lines.join('\n');
+  })()
+};
+
+/* ================= 模块① ORF ================= */
+let orfResults=[];
+function bOrfScan(seq,opts){
+  const res=[];
+  function scan(str,strand){
+    const L=str.length;
+    for(let off=0;off<3;off++){
+      let start=-1;
+      for(let i=off;i+2<L;i+=3){
+        const c=str.substr(i,3);
+        if(start<0){
+          if(opts.starts.indexOf(c)>=0)start=i;
+        }else if(CODON[c]==='*'){
+          const nt=i+3-start;
+          const aa=(nt-3)/3;
+          if(aa>=opts.minAA){
+            let g1,g2;
+            if(strand==='+'){g1=start;g2=i+2;}
+            else{g1=L-1-(i+2);g2=L-1-start;}
+            const prot=translate(str.slice(start,i));
+            res.push({strand:strand,frame:(strand==='+'?off+1:-(off+1)),
+              s1:g1+1,s2:g2+1,nt:nt,aa:aa,prot:prot,startCodon:str.slice(start,start+3)});
+          }
+          start=-1;
+        }
+      }
+    }
+  }
+  scan(seq,'+');
+  if(opts.both)scan(revcomp(seq),'-');
+  res.sort((a,b)=>b.aa-a.aa);
+  return res;
+}
+function orfRun(){
+  const recs=parseFasta($('orfInput').value);
+  if(!recs.length){setLog($('orfLog'),t('m_empty'),'warn');$('orfOut').innerHTML='';orfResults=[];return;}
+  const minAA=Math.max(1,parseInt($('orfMin').value,10)||30);
+  const mode=$('orfStart').value;
+  const starts=(mode==='alt')?['ATG','TTG','GTG','CTG']:['ATG'];
+  let all=[];
+  recs.forEach(r=>{
+    const seq=normNa(r.seq);
+    if(!seq)return;
+    const o=bOrfScan(seq,{minAA:minAA,starts:starts,both:$('orfBoth').checked});
+    o.forEach(x=>{x.name=r.name;all.push(x);});
+  });
+  orfResults=all;
+  if(!all.length){setLog($('orfLog'),t('m_orf_none'),'warn');$('orfOut').innerHTML='';return;}
+  const plus=all.filter(x=>x.strand==='+').length;
+  setLog($('orfLog'),t('m_orf_ok')(all.length,plus,all.length-plus),'ok');
+  let h='<table class="rt"><thead><tr><th>'+t('th_rank')+'</th><th>'+t('th_seq')+'</th><th>'+t('th_frame')+'</th><th>'+t('th_strand')+'</th><th>'+t('th_start')+'</th><th>'+t('th_end')+'</th><th>'+t('th_len_nt')+'</th><th>'+t('th_len_aa')+'</th><th>'+t('th_gc')+'</th><th>'+t('th_protein')+'</th></tr></thead><tbody>';
+  const recMap={};recs.forEach(r=>{recMap[r.name]=normNa(r.seq);});
+  all.slice(0,200).forEach((x,i)=>{
+    const seqPart=recMap[x.name]?recMap[x.name].slice(x.s1-1,x.s2):'';
+    const g=gcPct(seqPart);
+    h+='<tr><td class="num">'+(i+1)+'</td><td>'+esc(x.name)+'</td><td class="num">'+x.frame+'</td><td>'+(x.strand==='+'?'+':'-')+'</td>'
+      +'<td class="num">'+fmt(x.s1)+'</td><td class="num">'+fmt(x.s2)+'</td><td class="num">'+fmt(x.nt)+'</td><td class="num">'+x.aa+'</td>'
+      +'<td class="num">'+(g===null?'-':g.toFixed(1))+'</td>'
+      +'<td title="'+escAttr(x.prot)+'" style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.prot.slice(0,30))+(x.prot.length>30?'…':'')+'</td></tr>';
+  });
+  h+='</tbody></table>';
+  if(all.length>200)h+='<p class="hint">… ('+all.length+')</p>';
+  $('orfOut').innerHTML=h;
+}
+function orfExport(kind){
+  if(!orfResults.length){setLog($('orfLog'),t('m_empty'),'warn');return;}
+  const recs=parseFasta($('orfInput').value);
+  const recMap={};recs.forEach(r=>{recMap[r.name]=normNa(r.seq);});
+  const lines=[];
+  orfResults.forEach((x)=>{
+    const s=recMap[x.name]?recMap[x.name].slice(x.s1-1,x.s2):'';
+    const tag=x.name+'|'+(x.strand==='+'?'plus':'minus')+'|'+x.s1+'-'+x.s2+'|'+x.aa+'aa';
+    lines.push('>'+tag);
+    lines.push(kind==='pep'?x.prot:s);
+  });
+  const txt=lines.join('\n');
+  const fn=kind==='pep'?'orf_proteins.fasta':'orf_nucleotides.fasta';
+  try{
+    const blob=new Blob([txt],{type:'text/plain'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    setLog($('orfLog'),'✓ '+fn,'ok');
+  }catch(e){setLog($('orfLog'),t('m_export_fail'),'warn');}
+}
+
+/* ================= 模块② GC ================= */
+let gcLastSvg='';
+function gcRun(){
+  const recs=parseFasta($('gcInput').value);
+  if(!recs.length){setLog($('gcLog'),t('m_empty'),'warn');$('gcTable').innerHTML='';$('gcPreview').innerHTML='';gcLastSvg='';return;}
+  let th='<table class="rt" style="max-width:640px"><thead><tr><th>'+t('th_seq')+'</th><th>'+t('th_len')+'</th><th>'+t('th_gc_total')+'</th><th>'+t('th_a')+'</th><th>'+t('th_t')+'</th><th>'+t('th_g')+'</th><th>'+t('th_c')+'</th></tr></thead><tbody>';
+  recs.forEach(r=>{
+    const s=normNa(r.seq);
+    let a=0,tt=0,g=0,c=0;
+    for(const ch of s){if(ch==='A')a++;else if(ch==='T')tt++;else if(ch==='G')g++;else if(ch==='C')c++;}
+    const tot=(a+tt+g+c)||1;
+    th+='<tr><td>'+esc(r.name)+'</td><td class="num">'+fmt(s.length)+'</td><td class="num">'+(100*(g+c)/tot).toFixed(1)+'</td>'
+      +'<td class="num">'+(100*a/tot).toFixed(1)+'</td><td class="num">'+(100*tt/tot).toFixed(1)+'</td>'
+      +'<td class="num">'+(100*g/tot).toFixed(1)+'</td><td class="num">'+(100*c/tot).toFixed(1)+'</td></tr>';
+  });
+  th+='</tbody></table>';
+  $('gcTable').innerHTML=th;
+
+  const first=recs[0],seq=normNa(first.seq);
+  const win=Math.max(10,parseInt($('gcWin').value,10)||100);
+  const step=Math.max(1,parseInt($('gcStep').value,10)||10);
+  const thr=parseInt($('gcThr').value,10)||50;
+  const minIsle=parseInt($('gcMinIsle').value,10)||0;
+  const pts=[],raw=[];
+  let curIsle=null;
+  for(let i=0;i+win<=seq.length;i+=step){
+    const w=seq.substr(i,win);
+    const g=gcPct(w);
+    if(g===null)continue;
+    pts.push({p:i+win/2,v:g});
+    if(g>=thr){
+      if(!curIsle)curIsle={a:i,b:i+win-1};
+      else curIsle.b=i+win-1;
+    }else if(curIsle){raw.push(curIsle);curIsle=null;}
+  }
+  if(curIsle)raw.push(curIsle);
+  const islands=raw.filter(x=>x.b-x.a+1>=minIsle);
+  setLog($('gcLog'),t('m_gc_ok')(first.name,fmt(seq.length),(gcPct(seq)||0).toFixed(1),pts.length,islands.length)+(recs.length>1?t('m_gc_multi')(recs.length,recs[1].name):''),'ok');
+  islands.forEach(x=>setLog($('gcLog'),t('m_gc_isle')(fmt(x.a+1),fmt(x.b+1)),null,true));
+  gcLastSvg=gcSvg(pts,islands,thr,first.name,win,step,seq.length);
+  $('gcPreview').innerHTML=gcLastSvg;
+}
+function gcSvg(pts,islands,thr,name,win,step,seqlen){
+  const W=880,H=300,l=54,r=16,tp=18,bt=40,pw=W-l-r,ph=H-tp-bt;
+  const X=i=>l+(pts.length<2?pw/2:i*(pw/(pts.length-1)));
+  const Y=v=>tp+ph-(v/100)*ph;
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Consolas,monospace">';
+  s+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  islands.forEach(x=>{
+    const p1=Math.max(0,(x.a+win/2)/seqlen),p2=Math.min(1,(x.b+win/2)/seqlen);
+    const xa=l+p1*pw,xb=l+p2*pw;
+    s+='<rect x="'+xa.toFixed(1)+'" y="'+tp+'" width="'+Math.max(2,xb-xa).toFixed(1)+'" height="'+ph+'" fill="#2E8B57" opacity="0.18"><title>island '+fmt(x.a+1)+'-'+fmt(x.b+1)+' ('+fmt(x.b-x.a+1)+' bp)</title></rect>';
+  });
+  s+='<line x1="'+l+'" y1="'+Y(thr).toFixed(1)+'" x2="'+(l+pw)+'" y2="'+Y(thr).toFixed(1)+'" stroke="#a85a16" stroke-dasharray="6 4" stroke-width="1.2"><title>threshold '+thr+'%</title></line>';
+  s+='<line x1="'+l+'" y1="'+(tp+ph)+'" x2="'+(l+pw)+'" y2="'+(tp+ph)+'" stroke="#dbe1e8"/>';
+  [0,25,50,75,100].forEach(v=>{
+    s+='<text x="'+(l-8)+'" y="'+(Y(v)+4).toFixed(1)+'" font-size="11" fill="#61707d" text-anchor="end">'+v+'</text>';
+    s+='<line x1="'+(l-4)+'" y1="'+Y(v).toFixed(1)+'" x2="'+l+'" y2="'+Y(v).toFixed(1)+'" stroke="#dbe1e8"/>';
+  });
+  const pl=pts.map((p,i)=>X(i).toFixed(1)+','+Y(p.v).toFixed(1)).join(' ');
+  s+='<polyline points="'+pl+'" fill="none" stroke="#1668a8" stroke-width="1.6"/>';
+  const dotEvery=pts.length>120?Math.ceil(pts.length/120):1;
+  pts.forEach((p,i)=>{
+    if(i%dotEvery===0)
+      s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="2" fill="#1668a8"><title>'+esc(name)+' · '+fmt(Math.round(p.p-win/2)+1)+'-'+fmt(Math.round(p.p+win/2))+' : '+p.v.toFixed(1)+'%</title></circle>';
+  });
+  s+='<text x="'+l+'" y="'+(H-8)+'" font-size="11" fill="#61707d">1</text>';
+  s+='<text x="'+(l+pw)+'" y="'+(H-8)+'" font-size="11" fill="#61707d" text-anchor="end">'+fmt(seqlen)+' bp</text>';
+  s+='<text x="12" y="'+(tp+8)+'" font-size="12" fill="#1f2933">GC% · '+esc(name)+' (window '+win+' / step '+step+')</text>';
+  s+='</svg>';
+  return s;
+}
+function svgExport(svg,fn,isPng,logEl){
+  try{
+    if(!isPng){
+      const blob=new Blob([svg],{type:'image/svg+xml'});
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+      setLog(logEl,t('m_export_svg'),'ok');
+    }else{
+      const blob=new Blob([svg],{type:'image/svg+xml'});
+      const url=URL.createObjectURL(blob);
+      const img=new Image();
+      img.onload=()=>{
+        const cv=document.createElement('canvas');
+        const vb=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+        cv.width=vb?Math.round(+vb[1]*2):1760;
+        cv.height=vb?Math.round(+vb[2]*2):600;
+        const ctx=cv.getContext('2d');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+        ctx.drawImage(img,0,0,cv.width,cv.height);
+        URL.revokeObjectURL(url);
+        cv.toBlob(b=>{
+          if(!b){setLog(logEl,t('m_export_fail'),'warn');return;}
+          const a=document.createElement('a');
+          a.href=URL.createObjectURL(b);a.download=fn;a.click();
+          setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+          setLog(logEl,t('m_export_png'),'ok');
+        });
+      };
+      img.onerror=()=>setLog(logEl,t('m_export_fail'),'warn');
+      img.src=url;
+    }
+  }catch(e){setLog(logEl,t('m_export_fail'),'warn');}
+}
+
+/* ================= 模块③ 密码子 ================= */
+function aaFamily(){
+  const fam={};
+  Object.keys(CODON).forEach(c=>{const a=CODON[c];(fam[a]=fam[a]||[]).push(c);});
+  return fam;
+}
+function codonCounts(recs){
+  const cnt={};Object.keys(CODON).forEach(c=>cnt[c]=0);
+  let ngood=0,nbad=0,badNames=[];
+  recs.forEach(r=>{
+    const s=normNa(r.seq);
+    if(s.length%3!==0||/[^ACGT]/.test(s)){nbad++;badNames.push(r.name);return;}
+    for(let i=0;i+2<s.length;i+=3)cnt[s.substr(i,3)]++;
+    ngood++;
+  });
+  return {cnt:cnt,ngood:ngood,nbad:nbad,badNames:badNames};
+}
+function rscuOf(cnt){
+  const fam=aaFamily(),rscu={};
+  Object.keys(fam).forEach(a=>{
+    if(a==='*')return;
+    const cs=fam[a];
+    const tot=cs.reduce((s,c)=>s+cnt[c],0);
+    const mean=tot/cs.length;
+    cs.forEach(c=>rscu[c]=mean>0?cnt[c]/mean:0);
+  });
+  return rscu;
+}
+function encOf(cnt){
+  const fam=aaFamily();
+  const Fs={2:[],3:[],4:[]};
+  Object.keys(fam).forEach(a=>{
+    const cs=fam[a];
+    if(cs.length<2||cs.length>4)return;
+    const n=cs.reduce((s,c)=>s+cnt[c],0);
+    if(n<=1)return;
+    const s2=cs.reduce((s,c)=>s+Math.pow(cnt[c]/n,2),0);
+    let F=(n*s2-1)/(n-1);
+    if(!(F>0))F=1;
+    Fs[cs.length].push(Math.min(1,F));
+  });
+  const mean=k=>{
+    if(!Fs[k].length)return 1;
+    return Fs[k].reduce((s,x)=>s+x,0)/Fs[k].length;
+  };
+  const F2=mean(2),F3=mean(3),F4=mean(4);
+  return 2+(F2>0?9/F2:9)+(F3>0?1/F3:1)+(F4>0?3/F4:3);
+}
+function gc3sOf(cnt){
+  let gc=0,tot=0;
+  Object.keys(cnt).forEach(c=>{if(c[2]==='G'||c[2]==='C')gc+=cnt[c];tot+=cnt[c];});
+  return tot?100*gc/tot:0;
+}
+function weightsFrom(refRecs){
+  const cc=codonCounts(refRecs);
+  if(!cc.ngood)return null;
+  const rs=rscuOf(cc.cnt);
+  const fam=aaFamily(),w={};
+  Object.keys(fam).forEach(a=>{
+    if(a==='*')return;
+    const cs=fam[a];
+    let mx=0;cs.forEach(c=>{if(rs[c]>mx)mx=rs[c];});
+    cs.forEach(c=>w[c]=mx>0?(rs[c]||0)/mx:0);
+  });
+  return w;
+}
+function caiOf(cnt,w){
+  let s=0,n=0;
+  Object.keys(cnt).forEach(c=>{
+    if(cnt[c]>0&&w[c]!==undefined){s+=cnt[c]*Math.log(Math.max(w[c],0.001));n+=cnt[c];}
+  });
+  return n?Math.exp(s/n):null;
+}
+function cdsRun(){
+  const recs=parseFasta($('cdsInput').value);
+  if(!recs.length){setLog($('cdsLog'),t('m_empty'),'warn');$('cdsStats').innerHTML='';$('cdsTable').innerHTML='';return;}
+  const cc=codonCounts(recs);
+  if(cc.nbad)setLog($('cdsLog'),t('m_cds_bad')(cc.badNames.join(', ')),'warn');
+  if(!cc.ngood){setLog($('cdsLog'),cc.nbad?t('m_cds_bad')(cc.badNames.join(', ')):t('m_empty'),'warn');return;}
+  const rs=rscuOf(cc.cnt);
+  let tot=0;Object.keys(cc.cnt).forEach(c=>tot+=cc.cnt[c]);
+  const gc3=gc3sOf(cc.cnt);
+  const enc=encOf(cc.cnt);
+  const refRecs=parseFasta($('refInput').value);
+  let cai=null;
+  let logMsg=t('m_cds_ok')(cc.ngood,fmt(tot),gc3.toFixed(1),enc.toFixed(1));
+  if(refRecs.length){
+    const w=weightsFrom(refRecs);
+    if(w){
+      cai=caiOf(cc.cnt,w);
+      logMsg+=' '+t('m_cai_ok')();
+    }else logMsg+=' '+t('m_cai_skip');
+  }else logMsg+=' '+t('m_cai_skip');
+  setLog($('cdsLog'),logMsg,'ok');
+  const stat=(k,v)=>'<tr><td>'+t(k)+'</td><td class="num">'+v+'</td></tr>';
+  const seqAll=normNa(recs.map(r=>r.seq).join(''));
+  $('cdsStats').innerHTML='<table class="rt" style="max-width:420px"><tbody>'
+    +stat('stat_seq',cc.ngood)+stat('stat_codons',fmt(tot))+stat('stat_gc',(gcPct(seqAll)||0).toFixed(1))
+    +stat('stat_gc3',gc3.toFixed(1))+stat('stat_enc',enc.toFixed(1))
+    +(cai!==null?stat('stat_cai',cai.toFixed(3)):'')
+    +'</tbody></table>';
+  const fam=aaFamily();
+  const aaOrder=['F','L','I','M','V','S','P','T','A','Y','*','H','Q','N','K','D','E','C','W','R','G'];
+  let h='<h3>'+t('aa_table_title')+'</h3><table class="cdsT"><tr><th>'+t('th_aa')+'</th><th>'+t('th_codon')+'</th><th>'+t('th_count')+'</th><th>'+t('th_rscu')+'</th><th>'+t('th_freq')+'</th></tr>';
+  aaOrder.forEach(a=>{
+    const cs=fam[a]||[];
+    cs.forEach((c,ci)=>{
+      const freq=tot?1000*cc.cnt[c]/tot:0;
+      const r=rs[c]||0;
+      const alpha=Math.min(0.85,r/3);
+      h+='<tr'+(ci===0?' style="border-top:2px solid #1668a8"':'')+'><td'+(ci===0?' rowspan="'+cs.length+'" style="font-weight:bold"':'')+'>'+AA3[a]+'</td>'
+        +'<td style="background:rgba(22,104,168,'+alpha.toFixed(2)+');color:'+(alpha>0.5?'#fff':'#1f2933')+'">'+c+'</td>'
+        +'<td class="num">'+cc.cnt[c]+'</td><td class="num">'+r.toFixed(2)+'</td><td class="num">'+freq.toFixed(1)+'</td></tr>';
+    });
+  });
+  h+='</table>';
+  $('cdsTable').innerHTML=h;
+}
+
+/* ================= 模块④ Motif ================= */
+const IUPAC={A:['A'],C:['C'],G:['G'],T:['T'],U:['T'],R:['A','G'],Y:['C','T'],W:['A','T'],S:['G','C'],K:['G','T'],M:['A','C'],B:['C','G','T'],D:['A','G','T'],H:['A','C','T'],V:['A','C','G'],N:['A','C','G','T']};
+function parseMotifs(txt){
+  const out=[];let cur=null;
+  txt.split(/\r?\n/).forEach(raw=>{
+    const line=raw.trim();
+    if(!line)return;
+    if(/^>/.test(line)){
+      if(cur&&cur.type==='pwm'&&cur.rows.length===4)out.push(cur);
+      cur={type:'pwm',name:line.slice(1).trim()||('PWM'+(out.length+1)),rows:[]};
+      return;
+    }
+    const isPwmRow=/^[ACGT]\s+[\d.eE+-]/.test(line);
+    if(isPwmRow){
+      if(!cur||cur.type!=='pwm')cur={type:'pwm',name:'PWM'+(out.length+1),rows:[]};
+      const parts=line.split(/\s+/);
+      cur.rows.push({b:parts[0],v:parts.slice(1).map(Number)});
+      if(cur.rows.length===4){out.push(cur);cur=null;}
+      return;
+    }
+    if(cur&&cur.type==='pwm'){if(cur.rows.length===4)out.push(cur);cur=null;}
+    const m=line.toUpperCase().replace(/[^ACGTURYSWKMBDHVN]/g,'');
+    if(m)out.push({type:'iupac',name:m,motif:m});
+  });
+  if(cur&&cur.type==='pwm'&&cur.rows.length===4)out.push(cur);
+  return out;
+}
+function moRun(){
+  const recs=parseFasta($('moInput').value);
+  const motifs=parseMotifs($('moDef').value);
+  if(!recs.length||!motifs.length){
+    setLog($('moLog'),recs.length?t('m_mo_bad'):t('m_empty'),'warn');
+    $('moOut').innerHTML='';return;
+  }
+  const thr=Math.max(0,Math.min(100,parseInt($('moThr').value,10)||70));
+  const both=$('moBoth').checked;
+  const hits=[];
+  motifs.forEach(m=>{
+    if(m.type==='iupac'){
+      const sets=m.motif.split('').map(ch=>IUPAC[ch]||IUPAC.N);
+      recs.forEach(r=>{
+        const s=normNa(r.seq);
+        for(let i=0;i+sets.length<=s.length;i++){
+          let ok=true;
+          for(let j=0;j<sets.length;j++){if(sets[j].indexOf(s[i+j])<0){ok=false;break;}}
+          if(ok){
+            hits.push({motif:m.name,type:'iupac',seqName:r.name,strand:'+',pos:i+1,len:sets.length,score:t('mo_iupac_hit'),match:s.substr(i,sets.length)});
+          }
+        }
+        if(both){
+          const rc=revcomp(s);
+          for(let i=0;i+sets.length<=rc.length;i++){
+            let ok=true;
+            for(let j=0;j<sets.length;j++){if(sets[j].indexOf(rc[i+j])<0){ok=false;break;}}
+            if(ok){
+              const gp=s.length-1-i;
+              hits.push({motif:m.name,type:'iupac',seqName:r.name,strand:'-',pos:gp+1,len:sets.length,score:t('mo_iupac_hit'),match:revcomp(rc.substr(i,sets.length))});
+            }
+          }
+        }
+      });
+    }else{
+      const wd=m.rows[0].v.length;
+      const maxS=m.rows.reduce((s,row)=>s+Math.max.apply(null,row.v),0);
+      recs.forEach(r=>{
+        const s=normNa(r.seq);
+        [['+',s],['-',revcomp(s)]].forEach(pair=>{
+          if(pair[0]==='-'&&!both)return;
+          const str=pair[1];
+          for(let i=0;i+wd<=str.length;i++){
+            let sc=0,ok=true;
+            for(let j=0;j<wd;j++){
+              const col=m.rows.map(row=>({b:row.b,v:row.v[j]}));
+              let p=null;
+              col.forEach(x=>{if(x.b===str[i+j])p=x.v;});
+              if(p===null||isNaN(p)){ok=false;break;}
+              sc+=p;
+            }
+            if(!ok)continue;
+            const norm=maxS>0?100*sc/maxS:0;
+            if(norm>=thr){
+              let gp=i+1;
+              if(pair[0]==='-')gp=s.length-(i+wd)+1;
+              hits.push({motif:m.name,type:'pwm',seqName:r.name,strand:pair[0],pos:gp,len:wd,score:norm.toFixed(0)+'% ('+sc.toFixed(2)+'/'+maxS.toFixed(2)+')',match:str.substr(i,wd)});
+            }
+          }
+        });
+      });
+    }
+  });
+  hits.sort((a,b)=>a.motif===b.motif?a.pos-b.pos:(a.motif<b.motif?-1:1));
+  moHits=hits;
+  if(!hits.length){setLog($('moLog'),t('m_mo_ok')(0),'ok');$('moOut').innerHTML='<p class="hint">…</p>';return;}
+  setLog($('moLog'),t('m_mo_ok')(hits.length),'ok');
+  let h='<table class="rt"><thead><tr><th>'+t('th_motif')+'</th><th>'+t('th_seq')+'</th><th>'+t('th_strand')+'</th><th>'+t('th_pos')+'</th><th>'+t('th_len_nt')+'</th><th>'+t('th_score')+'</th><th>'+t('th_match')+'</th></tr></thead><tbody>';
+  hits.slice(0,300).forEach(x=>{
+    h+='<tr><td>'+esc(x.motif)+'</td><td>'+esc(x.seqName)+'</td><td>'+x.strand+'</td><td class="num">'+fmt(x.pos)+'</td><td class="num">'+x.len+'</td><td class="num">'+esc(x.score)+'</td><td><code>'+esc(x.match)+'</code></td></tr>';
+  });
+  h+='</tbody></table>';
+  if(hits.length>300)h+='<p class="hint">… ('+hits.length+')</p>';
+  $('moOut').innerHTML=h;
+}
+
+/* ================= 模块⑤ 基因预测 ================= */
+let gpGenes=[],gpModel=null,gpLastSvg='',gpLastFrame='',gpCmp=null,gpTbl=11,gpName='',gpSeqLen=0,gpSeq='';
+const GP_SD='AGGAGG';   /* 原核 SD 共有序列（与 16S rRNA 3' 端反 SD「ACCTCCTTA」互补） */
+
+/* GenBank：取 LOCUS 名称 + ORIGIN 序列 + CDS 注释；非 GenBank 返回 null */
+function gpParseGb(txt){
+  if(!/^LOCUS\s/m.test(txt)||!/^ORIGIN/m.test(txt))return null;
+  const lines=txt.split(/\r?\n/);
+  let name='';
+  const lc=lines.filter(l=>/^LOCUS\s/.test(l))[0];
+  if(lc){const m=lc.match(/^LOCUS\s+(\S+)/);if(m)name=m[1];}
+  let seq='',inO=false;
+  for(const l of lines){
+    if(/^ORIGIN/.test(l)){inO=true;continue;}
+    if(inO){if(/^\/\//.test(l))break;seq+=l.replace(/[^A-Za-z]/g,'');}
+  }
+  seq=seq.toUpperCase().replace(/U/g,'T').replace(/[^ACGTN]/g,'');
+  const raw=[];let fi=-1;
+  for(let i=0;i<lines.length;i++){if(/^FEATURES/.test(lines[i])){fi=i;break;}}
+  if(fi>=0){
+    let cur=null;
+    for(let i=fi+1;i<lines.length;i++){
+      const l=lines[i];
+      if(/^ORIGIN/.test(l)||/^\S/.test(l))break;
+      const fm=l.match(/^ {5}([A-Za-z_]+)\s+(\S.*)$/);
+      if(fm){if(cur)raw.push(cur);cur={key:fm[1],loc:fm[2].trim(),q:{}};continue;}
+      if(!cur)continue;
+      const tt=l.trim();
+      if(!tt)continue;
+      if(tt.charAt(0)==='/'){
+        const qm=tt.match(/^\/([A-Za-z0-9_]+)(?:=(.*))?$/);
+        if(qm)cur.q[qm[1]]=(qm[2]||'').replace(/^"|"$/g,'');
+        continue;
+      }
+      cur.loc+=tt;   /* 位置可能跨行 */
+    }
+    if(cur)raw.push(cur);
+  }
+  const cds=[];
+  raw.forEach((f,idx)=>{
+    if(f.key!=='CDS')return;
+    const strand=/complement/.test(f.loc)?'-':'+';
+    const segs=[];let m;const re=/(\d+)\.\.(\d+)/g;
+    while((m=re.exec(f.loc)))segs.push([+m[1],+m[2]]);
+    if(!segs.length)return;
+    const st=Math.min.apply(null,segs.map(s=>s[0])),en=Math.max.apply(null,segs.map(s=>s[1]));
+    cds.push({name:f.q.locus_tag||f.q.gene||f.q.product||('CDS'+(idx+1)),start:st,end:en,strand:strand,segs:segs});
+  });
+  return {name:name||'GenBank',seq:seq,cds:cds};
+}
+
+/* 密码表 4（支原体）：UGA = Trp；表 1 / 11 终止密码子相同 */
+function gpStop(c,tbl){if(tbl===4)return c==='TAA'||c==='TAG';return CODON[c]==='*';}
+function gpTrans(s,tbl){
+  let p='';
+  for(let i=0;i+2<s.length;i+=3){
+    const c=s.substr(i,3);
+    p+=(tbl===4&&c==='TGA')?'W':(CODON[c]||'X');
+  }
+  return p;
+}
+
+/* 六框 ORF 区段：以终止子划分（不含终止子），记录 0-based 闭区间 */
+function gpOrfRegions(str,minLen,tbl){
+  const out=[],L=str.length;
+  for(let off=0;off<3;off++){
+    let last=off-1;
+    for(let i=off;i+2<L;i+=3){
+      const c=str.substr(i,3);
+      if(!/^[ACGT]{3}$/.test(c))continue;
+      if(gpStop(c,tbl)){
+        const a=last+1,b=i-1;
+        if(b-a+1>=minLen)out.push({a:a,b:b});
+        last=i+2;
+      }
+    }
+  }
+  return out;
+}
+
+/* 自训练编码模型：取最长的 30 个 ORF 统计密码子频率，对整体碱基组成做 log2 优势比 */
+function gpTrain(seq,rc,plus,minus){
+  const items=[];
+  plus.forEach(r=>items.push({s:seq,r:r}));
+  minus.forEach(r=>items.push({s:rc,r:r}));
+  items.sort((x,y)=>(y.r.b-y.r.a)-(x.r.b-x.r.a));
+  const use=items.slice(0,30);
+  const bg={A:0,C:0,G:0,T:0};
+  for(const ch of seq)if(bg[ch]!==undefined)bg[ch]++;
+  const bt=(bg.A+bg.C+bg.G+bg.T)||1;
+  const p={A:bg.A/bt,C:bg.C/bt,G:bg.G/bt,T:bg.T/bt};
+  const cnt={};let n=0;
+  use.forEach(it=>{
+    for(let i=it.r.a;i+2<=it.r.b;i+=3){
+      const c=it.s.substr(i,3);
+      if(!/^[ACGT]{3}$/.test(c))continue;
+      cnt[c]=(cnt[c]||0)+1;n++;
+    }
+  });
+  const sc={};
+  Object.keys(CODON).forEach(c=>{
+    const f=((cnt[c]||0)+0.5)/(n+32);
+    const e=p[c[0]]*p[c[1]]*p[c[2]];
+    let v=Math.log2(f/e);
+    if(v>3)v=3;
+    if(v<-4)v=-4;
+    sc[c]=v;
+  });
+  return {sc:sc,cnt:cnt,n:n,nOrf:use.length};
+}
+
+/* 区段平均编码势（每密码子 log2 优势比） */
+function gpCod(seq,model,a,b){
+  let s=0,n=0;
+  for(let i=a;i+2<=b;i+=3){
+    const c=seq.substr(i,3);
+    if(!/^[ACGT]{3}$/.test(c))continue;
+    const v=model.sc[c];
+    if(v===undefined)continue;
+    s+=v;n++;
+  }
+  return n?s/n:0;
+}
+
+/* SD 打分：起始上游 -24 ~ -3 nt 内 6-mer 与 AGGAGG 比对，按间距加权 */
+function gpSd(str,s,maxMis){
+  let best=0;
+  const st0=Math.max(0,s-24);
+  for(let st=st0;st+6<=s-3;st++){
+    const w=str.substr(st,6);
+    if(!/^[ACGT]{6}$/.test(w))continue;
+    let mm=0;
+    for(let k=0;k<6;k++)if(w.charAt(k)!==GP_SD.charAt(k))mm++;
+    if(mm>maxMis)continue;
+    const gap=s-(st+6);                                  /* SD 末端到起始密码子的间隔 */
+    const wt=gap<=3?0.4:(gap<=9?1:Math.max(0.2,1-(gap-9)/10));
+    const v=(6-mm-0.5*mm)*wt;
+    if(v>best)best=v;
+  }
+  return best;
+}
+
+/* 每个 ORF 内选出最优起始：编码势 + SD + 起始先验 + 长度项（
+   长度项 log2(nt/300) 很关键——只取平均编码势时，短小但带 SD 的假 ORF
+   会压过真正的长基因；实测大肠杆菌 50 kb 上 Sn 由 44.7% 提升到 74.5%） */
+function gpPickStart(seq,r,starts,maxMis){
+  let best=null;
+  for(let s=r.a;s+2<=r.b;s+=3){
+    const c=seq.substr(s,3);
+    if(starts.indexOf(c)<0)continue;
+    const cod=gpCod(seq,gpModel,s,r.b);
+    const sd=gpSd(seq,s,maxMis);
+    const prior=c==='ATG'?1:(c==='GTG'?0.5:0.2);
+    const nt=r.b-s+1;
+    const v=6*cod+2.2*sd+0.9*prior+2*Math.log2(nt/300);
+    if(!best||v>best.v)best={s:s,codon:c,v:v,cod:cod,sd:sd};
+  }
+  return best;
+}
+
+/* 重叠消解：按综合分从高到低贪心，重叠超过上限则丢弃（Glimmer 思路）。
+   异链重叠也一并消解——教学版按「一个位置只留一个最优基因」处理，
+   代价是真实的反义基因 / 双链重叠基因会被合并（界面与日志均有说明） */
+function gpResolve(list,maxOv){
+  const arr=list.slice().sort((a,b)=>b.total-a.total);
+  const keep=[];
+  arr.forEach(g=>{
+    let ok=true;
+    for(const k of keep){
+      const ov=Math.min(k.end,g.end)-Math.max(k.start,g.start)+1;
+      if(ov>maxOv){ok=false;break;}
+    }
+    if(ok)keep.push(g);
+  });
+  keep.sort((a,b)=>a.start-b.start||(a.strand<b.strand?-1:1));
+  return keep;
+}
+
+function gpRun(){
+  const raw=$('gpInput').value;
+  if(!raw||!raw.trim()){setLog($('gpLog'),t('m_empty'),'warn');$('gpOut').innerHTML='';gpGenes=[];gpLastSvg='';gpLastFrame='';gpCmp=null;return;}
+  const gb=gpParseGb(raw);
+  let seq='',name='',refCds=null;
+  if(gb){seq=gb.seq;name=gb.name;refCds=gb.cds;}
+  else{
+    const recs=parseFasta(raw);
+    if(!recs.length){setLog($('gpLog'),t('m_empty'),'warn');return;}
+    seq=normNa(recs[0].seq);name=recs[0].name;
+    if(recs.length>1)setLog($('gpLog'),t('m_gp_multi')(recs.length,recs[0].name),'warn');
+  }
+  if(!seq||seq.length<90){setLog($('gpLog'),t('m_empty'),'warn');return;}
+  const minLen=Math.max(90,Math.min(1200,parseInt($('gpMin').value,10)||300));
+  const starts=[];
+  if($('gpATG').checked)starts.push('ATG');
+  if($('gpGTG').checked)starts.push('GTG');
+  if($('gpTTG').checked)starts.push('TTG');
+  if(!starts.length){setLog($('gpLog'),t('m_gp_param'),'warn');return;}
+  const tbl=parseInt($('gpTable').value,10)||11;
+  const maxMis=parseInt($('gpSD').value,10)||0;
+  const maxOv=Math.max(0,parseInt($('gpOv').value,10)||0);
+  gpTbl=tbl;gpName=name;gpSeqLen=seq.length;gpSeq=seq;
+  const t0=Date.now();
+  const plus=gpOrfRegions(seq,minLen,tbl);
+  const rc=revcomp(seq);
+  const minus=gpOrfRegions(rc,minLen,tbl);
+  gpModel=gpTrain(seq,rc,plus,minus);
+  const L=seq.length;
+  const cands=[];
+  function add(strand,str,r){
+    const b=gpPickStart(str,r,starts,maxMis);
+    if(!b)return;
+    const nt=r.b-b.s+1;
+    if(nt<minLen)return;                    /* 最短长度按最终基因（含所选起始）计算 */
+    const g={strand:strand,nt:nt,aa:Math.floor(nt/3),
+      start:strand==='+'?b.s+1:L-r.b,
+      end:strand==='+'?r.b+1:L-b.s,
+      startCodon:b.codon,stopCodon:str.substr(r.b+1,3),
+      sd:b.sd,cod:b.cod,prot:gpTrans(str.substr(b.s,nt),tbl)};
+    g.tss=strand==='+'?g.start:g.end;      /* 转录起始位点（基因组坐标） */
+    g.total=b.v;
+    const lenOk=nt>=300,sdOk=g.sd>=2.5,codOk=g.cod>=0.18;
+    const k=(lenOk?1:0)+(sdOk?1:0)+(codOk?1:0);
+    g.conf=k>=3?'high':(k===2?'mid':'low');
+    cands.push(g);
+  }
+  plus.forEach(r=>add('+',seq,r));
+  minus.forEach(r=>add('-',rc,r));
+  const resolved=gpResolve(cands,maxOv);
+  const dropped=cands.length-resolved.length;
+  let shown=resolved;
+  if($('gpConf').value==='high')shown=resolved.filter(g=>g.conf==='high');
+  shown.forEach((g,i)=>{g.id='gp'+String(i+1).padStart(2,'0');});
+  gpGenes=shown;
+  gpCmp=null;
+  if(!gpGenes.length){
+    setLog($('gpLog'),t('m_gp_none'),'warn');
+    $('gpOut').innerHTML='';gpLastSvg='';gpLastFrame='';return;
+  }
+  const sumNt=gpGenes.reduce((a,g)=>a+g.nt,0);
+  const nh=gpGenes.filter(g=>g.conf==='high').length,nm2=gpGenes.filter(g=>g.conf==='mid').length;
+  setLog($('gpLog'),t('m_gp_ok')(gpGenes.length,gpGenes.filter(g=>g.strand==='+').length,gpGenes.filter(g=>g.strand==='-').length,fmt(sumNt),(100*sumNt/seq.length).toFixed(1),Math.round(sumNt/gpGenes.length)),'ok');
+  setLog($('gpLog'),t('m_gp_train')(gpModel.nOrf,gpModel.n,tbl,maxMis),null,true);
+  setLog($('gpLog'),t('m_gp_conf')(nh,nm2,gpGenes.length-nh-nm2),null,true);
+  if(dropped>0)setLog($('gpLog'),t('m_gp_skip')(dropped),null,true);
+  if(gb){
+    if(refCds&&refCds.length){
+      gpCmp=gpCompare(gpGenes,refCds);
+      setLog($('gpLog'),t('m_gp_cmp')(gpCmp.tp,gpCmp.fp,gpCmp.fn,gpCmp.sn,gpCmp.sp,gpCmp.exact,gpCmp.exactPct),'ok',true);
+    }else setLog($('gpLog'),t('m_gp_nocds'),null,true);
+  }
+  gpLastSvg=gpSvgMap(gpGenes,seq.length);
+  gpLastFrame=$('gpFrame').checked?gpFrameSvg(seq,gpModel):'';
+  gpRender();
+  setLog($('gpLog'),'  '+(Date.now()-t0)+' ms',null,true);
+}
+
+function gpCompare(pred,cds){
+  const used={};let tp=0,exact=0,fp=0;
+  const fnList=[],fpList=[];
+  pred.forEach(p=>{
+    let hit=null;
+    cds.forEach((c,ci)=>{
+      if(used[ci])return;
+      if(c.strand!==p.strand)return;
+      const ov=Math.min(c.end,p.end)-Math.max(c.start,p.start)+1;
+      if(ov<=0)return;
+      const frac=ov/(p.end-p.start+1);
+      if(frac<0.5)return;
+      if(!hit||frac>hit.frac)hit={ci:ci,frac:frac,c:c};
+    });
+    if(!hit){p._cmp=0;fp++;fpList.push(p);return;}
+    used[hit.ci]=1;tp++;
+    const sameStart=p.strand==='+'?(hit.c.start===p.start):(hit.c.end===p.end);
+    if(sameStart){exact++;p._cmp=1;}else p._cmp=2;
+  });
+  cds.forEach((c,ci)=>{if(!used[ci])fnList.push(c);});
+  const fn=fnList.length;
+  return {tp:tp,fp:fp,fn:fn,
+    sn:(tp+fn?100*tp/(tp+fn):0).toFixed(1),
+    sp:(tp+fp?100*tp/(tp+fp):0).toFixed(1),
+    exact:exact,exactPct:tp?(100*exact/tp).toFixed(1):'0.0',
+    fnList:fnList,fpList:fpList};
+}
+
+function gpRender(){
+  const sumNt=gpGenes.reduce((a,g)=>a+g.nt,0);
+  const dens=gpSeqLen?100*sumNt/gpSeqLen:0;
+  const avg=Math.round(sumNt/(gpGenes.length||1));
+  const nh=gpGenes.filter(g=>g.conf==='high').length;
+  let h='<div class="gp-cards">';
+  h+='<div class="gp-card"><div class="v">'+gpGenes.length+'</div><div class="k">'+t('gp_stat_n')+'</div></div>';
+  h+='<div class="gp-card"><div class="v">'+fmt(gpSeqLen)+'</div><div class="k">'+t('gp_stat_len')+'</div></div>';
+  h+='<div class="gp-card"><div class="v">'+dens.toFixed(1)+'%</div><div class="k">'+t('gp_stat_den')+'</div></div>';
+  h+='<div class="gp-card"><div class="v">'+avg+'</div><div class="k">'+t('gp_stat_avg')+'</div></div>';
+  h+='<div class="gp-card"><div class="v">'+nh+' / '+gpGenes.length+'</div><div class="k">'+t('conf_high')+'</div></div>';
+  h+='</div>';
+  h+='<div class="row"><b>'+t('gp_map_title')+'</b><span class="hint">'+t('gp_map_leg')+'</span></div>';
+  h+='<div class="svgbox">'+gpLastSvg+'</div>';
+  if(gpLastFrame)h+='<div class="row"><b>'+t('gp_frame_title')+'</b><span class="hint">'+t('gp_frame_note')+'</span></div><div class="svgbox">'+gpLastFrame+'</div>';
+  const cmpOn=!!gpCmp;
+  h+='<table class="rt"><thead><tr><th>'+t('th_rank')+'</th><th>'+t('th_gp_id')+'</th><th>'+t('th_strand')+'</th><th>'+t('th_start')+'</th><th>'+t('th_end')+'</th><th>'+t('th_len_nt')+'</th><th>'+t('th_len_aa')+'</th><th>'+t('th_gp_sc')+'</th><th>'+t('th_gp_stc')+'</th><th>'+t('th_gp_sd')+'</th><th>'+t('th_gp_cod')+'</th><th>'+t('th_gp_total')+'</th><th>'+t('th_gp_conf')+'</th>'+(cmpOn?'<th>'+t('th_gp_cons')+'</th>':'')+'</tr></thead><tbody>';
+  gpGenes.forEach((g,i)=>{
+    const cf=g.conf==='high'?t('conf_high'):(g.conf==='mid'?t('conf_mid'):t('conf_low'));
+    let cons='';
+    if(cmpOn)cons=g._cmp===1?t('gp_cons_exact'):(g._cmp===2?t('gp_cons_ov'):t('gp_cons_fp'));
+    h+='<tr><td class="num">'+(i+1)+'</td>'
+      +'<td title="'+escAttr(g.prot.slice(0,120))+'">'+g.id+'</td>'
+      +'<td>'+(g.strand==='+'?'+':'-')+'</td>'
+      +'<td class="num">'+fmt(g.start)+'</td><td class="num">'+fmt(g.end)+'</td>'
+      +'<td class="num">'+fmt(g.nt)+'</td><td class="num">'+g.aa+'</td>'
+      +'<td><code>'+g.startCodon+'</code></td><td><code>'+g.stopCodon+'</code></td>'
+      +'<td class="num">'+g.sd.toFixed(1)+'</td><td class="num">'+g.cod.toFixed(2)+'</td><td class="num">'+g.total.toFixed(1)+'</td>'
+      +'<td class="'+(g.conf==='high'?'gp-hi':'')+'">'+cf+'</td>'
+      +(cmpOn?'<td>'+cons+'</td>':'')
+      +'</tr>';
+  });
+  h+='</tbody></table>';
+  if(cmpOn){
+    h+='<h3>'+t('gp_cmp_h')+'</h3>';
+    h+='<table class="rt" style="max-width:760px"><tbody>';
+    h+='<tr><th>TP</th><td class="num">'+gpCmp.tp+'</td><th>FP</th><td class="num">'+gpCmp.fp+'</td><th>FN</th><td class="num">'+gpCmp.fn+'</td></tr>';
+    h+='<tr><th>Sn</th><td class="num">'+gpCmp.sn+'%</td><th>Sp</th><td class="num">'+gpCmp.sp+'%</td><th>'+t('gp_cons_exact')+'</th><td class="num">'+gpCmp.exact+' / '+gpCmp.tp+' ('+gpCmp.exactPct+'%)</td></tr>';
+    h+='</tbody></table>';
+    if(gpCmp.fnList.length){
+      h+='<p class="hint"><b>'+t('gp_cmp_miss')+': </b>'+gpCmp.fnList.map(c=>esc(c.name)+' ('+fmt(c.start)+'-'+fmt(c.end)+', '+c.strand+')').join('; ')+'</p>';
+    }
+    if(gpCmp.fpList.length){
+      h+='<p class="hint"><b>'+t('gp_cmp_extra')+': </b>'+gpCmp.fpList.map(g=>g.id+' ('+fmt(g.start)+'-'+fmt(g.end)+', '+g.strand+')').join('; ')+'</p>';
+    }
+  }
+  $('gpOut').innerHTML=h;
+}
+
+function gpSvgMap(genes,len){
+  const W=920,left=58,right=W-22,pw=right-left;
+  const laneH=20,h=13;
+  const col={high:'#1668a8',mid:'#5a9bd0',low:'#a8c8e0'};
+  function pack(arr){
+    const lanes=[];
+    arr.forEach(g=>{
+      const x1=left+(g.start-1)/len*pw,x2=left+g.end/len*pw;
+      let k=0;
+      for(;k<lanes.length;k++){if(x1>lanes[k]+3){lanes[k]=Math.max(x2,x1+3);g._lane=k;break;}}
+      if(k===lanes.length){lanes.push(Math.max(x2,x1+3));g._lane=k;}
+    });
+    return lanes.length;
+  }
+  const plus=genes.filter(g=>g.strand==='+').sort((a,b)=>a.start-b.start);
+  const minus=genes.filter(g=>g.strand==='-').sort((a,b)=>a.start-b.start);
+  const np=pack(plus),nm=pack(minus);
+  const yAxis=40+np*laneH;
+  const H=yAxis+nm*laneH+36;
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Segoe UI,Arial,sans-serif">';
+  s+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  s+='<text x="12" y="16" font-size="11.5" fill="#1f2933">'+esc(t('gp_map_title'))+'</text>';
+  [['high',t('conf_high')],['mid',t('conf_mid')],['low',t('conf_low')]].forEach((p,i)=>{
+    const x=W-206+i*66;
+    s+='<rect x="'+x+'" y="8" width="10" height="10" rx="2" fill="'+col[p[0]]+'"/>';
+    s+='<text x="'+(x+14)+'" y="17" font-size="10" fill="#61707d">'+esc(p[1])+'</text>';
+  });
+  s+='<line x1="'+left+'" y1="'+yAxis+'" x2="'+right+'" y2="'+yAxis+'" stroke="#c9d4de" stroke-width="1.4"/>';
+  let stepv=1;const rw=len/8;
+  if(rw>0){const mag=Math.pow(10,Math.floor(Math.log10(rw)));const mult=[1,2,5,10].find(m=>m*mag>=rw)||10;stepv=mult*mag;}
+  for(let v=0;v<=len;v+=stepv){
+    const x=left+v/len*pw;
+    s+='<line x1="'+x.toFixed(1)+'" y1="'+(yAxis-4)+'" x2="'+x.toFixed(1)+'" y2="'+(yAxis+4)+'" stroke="#9aa8b4"/>';
+    s+='<text x="'+x.toFixed(1)+'" y="'+(H-10)+'" font-size="10" fill="#61707d" text-anchor="middle">'+(v===0?'1':fmt(v))+'</text>';
+  }
+  function arrow(g){
+    const x1=left+(g.start-1)/len*pw,x2=left+g.end/len*pw;
+    const w=Math.max(3,x2-x1);
+    const head=Math.min(9,Math.max(3,w*0.5));
+    const y=g.strand==='+'?(yAxis-14-g._lane*laneH):(yAxis+14+g._lane*laneH);
+    const pts=g.strand==='+'
+      ?[[x1,y-h/2],[x2-head,y-h/2],[x2,y],[x2-head,y+h/2],[x1,y+h/2]]
+      :[[x2,y-h/2],[x1+head,y-h/2],[x1,y],[x1+head,y+h/2],[x2,y+h/2]];
+    const cf=g.conf==='high'?t('conf_high'):(g.conf==='mid'?t('conf_mid'):t('conf_low'));
+    const ttl=g.id+' | '+g.strand+' | '+fmt(g.start)+'-'+fmt(g.end)+' | '+g.aa+' aa | '+g.startCodon+' | SD '+g.sd.toFixed(1)+' | '+t('th_gp_cod')+' '+g.cod.toFixed(2)+' | '+cf;
+    s+='<polygon points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'" fill="'+col[g.conf]+'" stroke="#ffffff" stroke-width="0.6"><title>'+esc(ttl)+'</title></polygon>';
+    if(w>26)s+='<text x="'+((x1+x2)/2).toFixed(1)+'" y="'+(y+3).toFixed(1)+'" font-size="8.5" fill="#ffffff" text-anchor="middle" pointer-events="none">'+g.id+'</text>';
+  }
+  plus.forEach(arrow);
+  minus.forEach(arrow);
+  s+='</svg>';
+  return s;
+}
+
+function gpFrameSvg(seq,model){
+  const W=920,H=232,l=56,r=16,tp=26,bt=34,pw=W-l-r,ph=H-tp-bt;
+  const win=90,step=30;
+  const ser=[[],[],[]];
+  for(let f=0;f<3;f++){
+    for(let i=f;i+win<=seq.length;i+=step)ser[f].push({p:i+win/2,v:gpCod(seq,model,i,i+win-1)});
+  }
+  let mn=0,mx=0.01;
+  ser.forEach(a=>a.forEach(q=>{if(q.v<mn)mn=q.v;if(q.v>mx)mx=q.v;}));
+  if(mx-mn<0.2)mx=mn+0.2;
+  const X=p=>l+p/seq.length*pw;
+  const Y=v=>tp+ph-(v-mn)/(mx-mn)*ph;
+  const colors=['#1668a8','#c0392b','#1c7a3d'];
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Segoe UI,Arial,sans-serif">';
+  s+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  s+='<text x="12" y="16" font-size="11.5" fill="#1f2933">'+esc(t('gp_frame_title'))+'</text>';
+  ser.forEach((a,f)=>{
+    const x=W-190+f*64;
+    s+='<line x1="'+x+'" y1="14" x2="'+(x+14)+'" y2="14" stroke="'+colors[f]+'" stroke-width="2"/>';
+    s+='<text x="'+(x+18)+'" y="17" font-size="10" fill="#61707d">'+t('gp_frame_leg').split(' / ')[f]+'</text>';
+  });
+  if(mn<0&&mx>0){
+    s+='<line x1="'+l+'" y1="'+Y(0).toFixed(1)+'" x2="'+(l+pw)+'" y2="'+Y(0).toFixed(1)+'" stroke="#c9d4de" stroke-dasharray="4 3"/>';
+    s+='<text x="'+(l-8)+'" y="'+(Y(0)+4).toFixed(1)+'" font-size="10" fill="#61707d" text-anchor="end">0</text>';
+  }
+  s+='<line x1="'+l+'" y1="'+(tp+ph)+'" x2="'+(l+pw)+'" y2="'+(tp+ph)+'" stroke="#dbe1e8"/>';
+  s+='<text x="'+(l-8)+'" y="'+(Y(mx)+4).toFixed(1)+'" font-size="10" fill="#61707d" text-anchor="end">'+mx.toFixed(1)+'</text>';
+  s+='<text x="'+(l-8)+'" y="'+(Y(mn)+4).toFixed(1)+'" font-size="10" fill="#61707d" text-anchor="end">'+mn.toFixed(1)+'</text>';
+  ser.forEach((a,f)=>{
+    if(!a.length)return;
+    const pl=a.map(q=>X(q.p).toFixed(1)+','+Y(q.v).toFixed(1)).join(' ');
+    s+='<polyline points="'+pl+'" fill="none" stroke="'+colors[f]+'" stroke-width="1.4" opacity="0.9"/>';
+  });
+  s+='<text x="'+l+'" y="'+(H-9)+'" font-size="10" fill="#61707d">1</text>';
+  s+='<text x="'+(l+pw)+'" y="'+(H-9)+'" font-size="10" fill="#61707d" text-anchor="end">'+fmt(seq.length)+' bp</text>';
+  s+='</svg>';
+  return s;
+}
+
+/* CSV 文本（BOM + RFC4180），独立成函数便于测试 */
+function gpCsvText(){
+  const head=[t('th_rank'),t('th_gp_id'),t('th_strand'),t('th_start'),t('th_end'),t('th_len_nt'),t('th_len_aa'),t('th_gp_sc'),t('th_gp_stc'),t('th_gp_sd'),t('th_gp_cod'),t('th_gp_total'),t('th_gp_conf')];
+  if(gpCmp)head.push(t('th_gp_cons'));
+  head.push('protein');
+  const rows=[head];
+  gpGenes.forEach((g,i)=>{
+    const cf=g.conf==='high'?t('conf_high'):(g.conf==='mid'?t('conf_mid'):t('conf_low'));
+    const row=[i+1,g.id,g.strand,g.start,g.end,g.nt,g.aa,g.startCodon,g.stopCodon,g.sd.toFixed(1),g.cod.toFixed(2),g.total.toFixed(1),cf];
+    if(gpCmp)row.push(g._cmp===1?t('gp_cons_exact'):(g._cmp===2?t('gp_cons_ov'):t('gp_cons_fp')));
+    row.push(g.prot);
+    rows.push(row);
+  });
+  return '\uFEFF'+rows.map(r=>r.map(v=>{
+    const s=String(v==null?'':v);
+    return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  }).join(',')).join('\r\n');
+}
+
+function gpCsv(){
+  if(!gpGenes.length){setLog($('gpLog'),t('m_empty'),'warn');return;}
+  const csv=gpCsvText();
+  const fn=(gpName||'genes')+'_gene_prediction.csv';
+  try{
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    setLog($('gpLog'),'✓ '+fn,'ok',true);
+  }catch(e){setLog($('gpLog'),t('m_export_fail'),'warn',true);}
+}
+
+/* ================= 事件绑定 ================= */
+document.querySelectorAll('.tab-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    $(b.getAttribute('data-tab')).classList.add('active');
+  });
+});
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.getAttribute('data-i18n');
+    const v=L[lang][k];
+    if(typeof v==='string')el.textContent=v;
+  });
+  document.querySelectorAll('[data-i18n="app_title2"]').forEach(function(el){var v=(typeof t==='function')?t('app_title2'):(L[lang]||L.zh).app_title2;var m=String(v).match(/^([A-Z])([\s\S]*)$/);if(m){el.innerHTML='<span class="ltr-badge">'+m[1]+'</span>'+m[2];}});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
+    const k=el.getAttribute('data-i18n-ph');
+    if(typeof L[lang][k]==='string')el.setAttribute('placeholder',L[lang][k]);
+  });
+  $('btnLang').textContent=(lang==='zh')?'English':'中文';
+  document.documentElement.lang=(lang==='zh')?'zh-CN':'en';
+}
+$('btnLang').onclick=()=>{
+  lang=(lang==='zh')?'en':'zh';
+  applyI18n();
+  if(gpGenes.length&&gpSeq){          /* 结果区随语言重渲染（表格/简图/对照） */
+    gpLastSvg=gpSvgMap(gpGenes,gpSeqLen);
+    gpLastFrame=$('gpFrame').checked?gpFrameSvg(gpSeq,gpModel):'';
+    gpRender();
+  }
+};
+
+/* 模块① */
+$('ex_orf').onclick=()=>{$('orfInput').value=EXAMPLES.orf;};
+$('clr_orf').onclick=()=>{$('orfInput').value='';$('orfOut').innerHTML='';orfResults=[];setLog($('orfLog'),t('m_cleared'));};
+$('btnOrf').onclick=()=>{try{orfRun();}catch(e){setLog($('orfLog'),'✗ '+e.message,'warn');}};
+$('btnOrfFa').onclick=()=>orfExport('na');
+$('btnOrfPep').onclick=()=>orfExport('pep');
+$('orfFile').addEventListener('change',()=>readFile($('orfFile'),(txt,nm)=>{$('orfInput').value=txt;setLog($('orfLog'),t('m_read_file')+nm);}));
+
+/* 模块② */
+$('ex_gc').onclick=()=>{$('gcInput').value=EXAMPLES.gc;};
+$('clr_gc').onclick=()=>{$('gcInput').value='';$('gcTable').innerHTML='';$('gcPreview').innerHTML='';gcLastSvg='';setLog($('gcLog'),t('m_cleared'));};
+$('btnGc').onclick=()=>{try{gcRun();}catch(e){setLog($('gcLog'),'✗ '+e.message,'warn');}};
+$('btnGcSvg').onclick=()=>{if(!gcLastSvg){setLog($('gcLog'),t('m_empty'),'warn');return;}svgExport(gcLastSvg,'gc_curve.svg',false,$('gcLog'));};
+$('btnGcPng').onclick=()=>{if(!gcLastSvg){setLog($('gcLog'),t('m_empty'),'warn');return;}svgExport(gcLastSvg,'gc_curve.png',true,$('gcLog'));};
+$('gcFile').addEventListener('change',()=>readFile($('gcFile'),(txt,nm)=>{$('gcInput').value=txt;setLog($('gcLog'),t('m_read_file')+nm);}));
+
+/* 模块③ */
+$('ex_cds').onclick=()=>{$('cdsInput').value=EXAMPLES.cds;};
+$('ex_ref').onclick=()=>{$('refInput').value=EXAMPLES.ref;};
+$('clr_cds').onclick=()=>{$('cdsInput').value='';$('cdsStats').innerHTML='';$('cdsTable').innerHTML='';setLog($('cdsLog'),t('m_cleared'));};
+$('clr_ref').onclick=()=>{$('refInput').value='';};
+$('btnCds').onclick=()=>{try{cdsRun();}catch(e){setLog($('cdsLog'),'✗ '+e.message,'warn');}};
+$('cdsFile').addEventListener('change',()=>readFile($('cdsFile'),(txt,nm)=>{$('cdsInput').value=txt;setLog($('cdsLog'),t('m_read_file')+nm);}));
+
+/* 模块④ */
+$('ex_mo').onclick=()=>{$('moInput').value=EXAMPLES.mo;$('moDef').value=EXAMPLES.moDef;};
+$('clr_mo').onclick=()=>{$('moInput').value='';$('moDef').value='';$('moOut').innerHTML='';setLog($('moLog'),t('m_cleared'));};
+$('btnMo').onclick=()=>{try{moRun();}catch(e){setLog($('moLog'),'✗ '+e.message,'warn');}};
+$('moFile').addEventListener('change',()=>readFile($('moFile'),(txt,nm)=>{$('moInput').value=txt;setLog($('moLog'),t('m_read_file')+nm);}));
+
+/* 模块⑤ */
+$('ex_gp').onclick=()=>{$('gpInput').value=EXAMPLES.gp;};
+$('clr_gp').onclick=()=>{$('gpInput').value='';$('gpOut').innerHTML='';gpGenes=[];gpLastSvg='';gpLastFrame='';gpCmp=null;gpSeq='';setLog($('gpLog'),t('m_cleared'));};
+$('btnGp').onclick=()=>{try{gpRun();}catch(e){setLog($('gpLog'),'✗ '+e.message,'warn');}};
+$('btnGpCsv').onclick=()=>gpCsv();
+$('btnGpSvg').onclick=()=>{if(!gpLastSvg){setLog($('gpLog'),t('m_empty'),'warn');return;}svgExport(gpLastSvg,(gpName||'genes')+'_gene_map.svg',false,$('gpLog'));};
+$('btnGpPng').onclick=()=>{if(!gpLastSvg){setLog($('gpLog'),t('m_empty'),'warn');return;}svgExport(gpLastSvg,(gpName||'genes')+'_gene_map.png',true,$('gpLog'));};
+$('gpFile').addEventListener('change',()=>readFile($('gpFile'),(txt,nm)=>{$('gpInput').value=txt;setLog($('gpLog'),t('m_read_file')+nm);}));
+$('gpFrame').onchange=()=>{
+  if(!gpGenes.length||!gpSeq)return;
+  gpLastFrame=$('gpFrame').checked?gpFrameSvg(gpSeq,gpModel):'';
+  gpRender();
+};
+
+/* 弹窗 */
+$('btnScope').onclick=()=>{$('scopeModal').hidden=false;};
+$('btnScopeClose').onclick=()=>{$('scopeModal').hidden=true;};
+$('btnHow').onclick=()=>{$('howModal').hidden=false;};
+$('btnHowClose').onclick=()=>{$('howModal').hidden=true;};
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.hidden=true;});
+});
+
+applyI18n();
+
+/* ===== 侧栏导航通用脚本（独立追加，不改原绑定） ===== */
+(function(){
+  var sb=document.getElementById('sidebar');if(!sb)return;
+  function upd(){
+    var bar=document.getElementById('tabIndicator'),act=document.querySelector('.tab-btn.active');
+    if(!bar||!act)return;
+    bar.style.transform='translateY('+act.offsetTop+'px)';
+    bar.style.height=act.offsetHeight+'px';
+  }
+  window.updateTabIndicator=upd;
+  var tog=document.getElementById('btnSidebarToggle');
+  if(tog)tog.addEventListener('click',function(){
+    var col=sb.classList.toggle('collapsed');
+    this.textContent=col?'\u203a':'\u2039';
+    setTimeout(upd,320);
+  });
+  document.addEventListener('click',function(e){
+    var el=e.target;
+    while(el&&el!==document&&!(el.classList&&el.classList.contains('tab-btn')))el=el.parentNode;
+    if(el)upd();
+  });
+  var langBtn=document.getElementById('btnLang');
+  if(langBtn)langBtn.addEventListener('click',function(){setTimeout(upd,0);});
+  window.addEventListener('resize',upd);
+  upd();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O 蛋白质设计与酶工程 · 理论背景 / Theory Background</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f8;color:#1f2933;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 48px}
+header{background:linear-gradient(135deg,#1b6b3a,#2f9160);color:#fff;margin:0 -18px 22px;padding:22px 28px;display:flex;align-items:center;gap:18px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.badge{width:54px;height:54px;border-radius:12px;background:#ffd23f;color:#173a25;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+header h1{margin:0;font-size:22px;font-weight:700}
+header p{margin:4px 0 0;font-size:13px;opacity:.92}
+#langBtn{margin-left:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px}
+.toc{background:#fff;border:1px solid #dde6e0;border-radius:8px;padding:10px 14px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px}
+.toc a{color:#1668a8;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+article{background:#fff;border:1px solid #dde6e0;border-radius:10px;padding:10px 28px 28px}
+h2{font-size:18px;margin:26px 0 10px;padding-left:10px;border-left:4px solid #2f9160;color:#1b4d2e}
+p{margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border:1px solid #d7e2da;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef5f0;color:#1b4d2e}
+code,pre{font-family:Consolas,Menlo,monospace;font-size:12.5px}
+pre{background:#f5f8f6;border:1px solid #dde6e0;border-left:3px solid #7fb894;padding:12px;border-radius:6px;overflow:auto}
+ul{padding-left:22px}
+li{margin:6px 0}
+.hint{color:#5b6b62;font-size:12.5px;background:#f5f8f6;border-left:3px solid #9dc9ad;padding:6px 10px}
+.warn{color:#7a5610;background:#fff7e6;border-left:3px solid #e0b45c;padding:6px 10px;font-size:12.5px}
+.links a{color:#1668a8;text-decoration:none}
+.links a:hover{text-decoration:underline}
+svg{margin:10px 0;border:1px solid #e2ebe4;border-radius:8px}
+footer{margin-top:22px;border-top:1px solid #cfdcd3;padding-top:14px;font-size:12px;color:#5b6b62;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:#1668a8;text-decoration:none}
+.backlinks{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.back{display:inline-block;background:#2f9160;color:#fff;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px}
+.back.alt{background:#1668a8}
+[hidden]{display:none!important}
+@media(max-width:640px){.wrap{padding:0 10px 30px}header{margin:0 -10px 18px;padding:16px}header h1{font-size:18px}article{padding:8px 16px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="badge">O</div>
+ <div>
+  <h1><span data-lang="zh">蛋白质设计与酶工程：从动力学到改造决策</span><span data-lang="en" hidden>Protein Design &amp; Enzyme Engineering: from kinetics to engineering decisions</span></h1>
+  <p data-line="sub">理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组</p>
+ </div>
+ <a id="btnIndex" href="../../tools.html" title="工具目录 / Tools index" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;font-size:13px;text-decoration:none">工具目录</a>
+ <button id="langBtn" type="button">English</button>
+</header>
+<nav class="toc"><div data-lang="zh"><a href="#s1">一句话理解</a><a href="#s2">为什么合并</a><a href="#s3">四个模块</a><a href="#s4">最小流程</a><a href="#s5">常见误区</a><a href="#s6">延伸阅读</a></div><div data-lang="en" hidden><a href="#s1">The idea</a><a href="#s2">Why merged</a><a href="#s3">Four modules</a><a href="#s4">Workflow</a><a href="#s5">Pitfalls</a><a href="#s6">Further reading</a></div></nav>
+<article>
+ <div data-lang="zh">
+<h2 id="s1">1. 一句话理解</h2>
+<p>这件工具回答一个问题：<b>当我已经有一个酶，怎么把它「改得更好」？</b>它把三件原本分散的事放在同一条链上——先看清酶的动力学行为（模块①），再设计突变库并看三目标怎么变（模块②），最后过渡到结合与成药性（模块③）并汇总成决策卡（模块④）。四模块共享「一个酶 + 一个底物/抑制剂」和一个贯穿案例，数据可以往下一模块送。</p>
+<p>它是一套<b>可复现的教学近似</b>：数值由确定性算法生成，用来建立直觉和方向感，不是实验值，也不能替代 FoldX / AutoDock / AlphaFold 等专业软件。</p>
+
+<h2 id="s2">2. 为什么把三件事并成一件</h2>
+<p>真实的酶改造是一个闭环：测活性 → 定突变 → 评结构与结合 → 做取舍。把「动力学 / 突变设计 / 对接成药」拆成三个孤立工具，学生会看到三堆互不相干的数字；并在一起，才能看到「Km 变了意味着什么、这个突变值不值得往下送」。</p>
+<svg viewBox="0 0 860 150" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="150" fill="#fbfdfb"/>
+ <g font-family="Microsoft YaHei,Arial" font-size="13">
+  <rect x="8" y="45" width="150" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="83" y="76" text-anchor="middle" fill="#1b4d2e">① 酶动力学</text>
+  <rect x="222" y="45" width="150" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="297" y="76" text-anchor="middle" fill="#1b4d2e">② 突变设计</text>
+  <rect x="436" y="45" width="150" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="511" y="76" text-anchor="middle" fill="#1b4d2e">③ 对接成药</text>
+  <rect x="650" y="45" width="150" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="725" y="76" text-anchor="middle" fill="#1b4d2e">④ 决策卡</text>
+  <g stroke="#4f8a63" stroke-width="2" fill="none">
+   <path d="M158 71 L218 71"/><path d="M372 71 L432 71"/><path d="M586 71 L646 71"/>
+   <path d="M214 67 l6 4 -6 4"/><path d="M428 67 l6 4 -6 4"/><path d="M642 67 l6 4 -6 4"/>
+  </g>
+  <text x="430" y="125" text-anchor="middle" font-size="12" fill="#5b6b62">同一个酶，一条「设计—扰动—评价」链</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. 四个模块讲什么</h2>
+<table>
+ <tr><th>模块</th><th>核心问题</th><th>方法 / 输出</th><th>当前版本</th></tr>
+ <tr><td>① 酶动力学与抑制类型</td><td>加抑制剂后 Km / Vmax 怎么变</td><td>Lineweaver–Burk 双倒数拟合表观 Km、Vmax，按变化方向判竞争性 / 非竞争性 / 反竞争性</td><td>已实现</td></tr>
+ <tr><td>② 突变库与理性设计</td><td>改哪个位点、往哪个方向改</td><td>丙氨酸扫描 / NNK 饱和突变，确定性 toy 评分看稳定性 S、活性 A、表达 E 三目标</td><td>已实现</td></tr>
+ <tr><td>③ 对接与成药性入门</td><td>突变会不会影响结合</td><td>pose 指纹、Kd 数量级、类药清单与置信度灯的思路</td><td>后续阶段（当前为占位说明）</td></tr>
+ <tr><td>④ 改造决策卡</td><td>三目标怎么取舍</td><td>汇总活性 / 稳定性 / 结合三行，给确定性建议</td><td>后续阶段（当前为占位说明）</td></tr>
+</table>
+<p class="warn">版本边界：V1.0.0 阶段 2 只实现了模块①②；模块③④显示设计意图与占位说明，尚未实施。不要把它们当作可用的计算结果。</p>
+
+<h3 style="font-size:15px;margin:18px 0 6px;color:#1b4d2e">3.1 模块①：双倒数拟合与抑制类型</h3>
+<p>米氏方程 <code>v = Vmax·[S]/(Km+[S])</code> 描述初速度随底物浓度的饱和行为。把它取倒数得到 Lineweaver–Burk 直线 <code>1/v = (Km/Vmax)·(1/[S]) + 1/Vmax</code>：横轴截距给出 <code>−1/Km</code>，纵轴截距给出 <code>1/Vmax</code>，斜率是 <code>Km/Vmax</code>。工具对「无抑制剂」与「加抑制剂」两组教学构造数据各拟合一次，比较表观 Km 与 Vmax 的变化方向：</p>
+<ul>
+ <li>竞争性：Km 增大、Vmax 不变（抑制剂与底物争同一位点，加大底物浓度可克服）。</li>
+ <li>非竞争性：Km 不变、Vmax 降低（结合位点之外，加底物也救不回来）。</li>
+ <li>反竞争性：Km 与 Vmax 同向下降（只结合酶—底物复合物）。</li>
+</ul>
+<p class="hint">教学边界：双倒数变换会放大低浓度点的误差，真实拟合应直接用非线性回归；这里只按表观 Km / Vmax 的变化方向判定，不能证明分子机制。所有示例数值都是教学构造值，不是论文实测。</p>
+
+<h3 style="font-size:15px;margin:18px 0 6px;color:#1b4d2e">3.2 模块②：丙氨酸扫描、NNK 与三目标 toy 评分</h3>
+<p>理性设计先要找「哪些位点值得改」。丙氨酸扫描把目标位点逐个换成丙氨酸（侧链最小，几乎不引入新相互作用），看活性掉多少，从而定位关键残基；NNK 饱和突变则用简并密码子 <code>NNK</code>（N=A/C/G/T，K=G/T）在一个位点覆盖全部 20 种氨基酸，用于建库。</p>
+<p>工具对每个位点按 Kyte–Doolittle 疏水归一化、Gly/Pro 柔性、Cys 配对潜力与同电荷排斥，判定它在核心 / 表面 / 界面 / 柔性区的角色，再给稳定性 S、活性 A、表达 E 各一个 0–100 的确定性近似分，Δ 为替换前后之差。NNK 展开按标准密码子表去重得氨基酸集合，用固定种子抽样，结果可复现。</p>
+<p class="hint">教学边界：评分是确定性 toy 近似，不是 ΔΔG、实验值或 FoldX 预测；不同软件数值不可直接比较。可靠的是排序、方向与实验趋势是否一致。案例里的 AspB / 糖基转移酶数值来自原文（ACS Catal. 2025 等），只作展示，不由本工具计算。多数突变有害、少数有利，计算设计必须回到实验验证。</p>
+
+<h2 id="s4">4. 一个最小流程</h2>
+<pre>① 输入两组初速度 (S, v) → 拟合得 Km、Vmax → 判抑制类型
+② 载入案例酶 → 丙氨酸扫描 / NNK → 看 S/A/E 三目标 Δ
+③ 把中意突变「送入模块③」→（后续阶段）结合与成药性
+④ 决策卡 →（后续阶段）汇总三行、给确定性建议
+</pre>
+<p> examples 里给的 AspB 案例可用来走完整条链：先在模块①验证「Km 增大、Vmax 不变」对应竞争性抑制，再到模块②做丙氨酸扫描 / NNK，观察三目标如何此消彼长。</p>
+
+<h2 id="s5">5. 常见误区</h2>
+<ul>
+ <li>把 toy 评分当 ΔΔG 或实验数据：它是教学近似，只能看方向和排序，数值不可跨软件比较。</li>
+ <li>把双倒数拟合当精确动力学：低浓度点误差被放大，正式分析应做非线性拟合。</li>
+ <li>以为「评分高 = 改造成功」：计算设计只是缩小候选范围，绝大多数突变在湿实验里无效，必须回到实验验证。</li>
+ <li>把模块③④的占位说明当成已实现功能：当前版本只有①②能出结果。</li>
+ <li>忽略教学边界里的伦理与安全：本工具不作湿实验指导，涉及基因与蛋白改造的实际操作须遵循所在机构规范。</li>
+</ul>
+
+<h2 id="s6">6. 延伸阅读（官方 / 权威资源）</h2>
+<ul class="links">
+ <li><a href="https://www.brenda-enzymes.org/" target="_blank" rel="noopener">BRENDA</a>：酶学参数（Km、kcat、抑制类型）权威数据库。</li>
+ <li><a href="https://www.rcsb.org/" target="_blank" rel="noopener">RCSB PDB</a>：蛋白结构数据，理性设计查位点与配体环境。</li>
+ <li><a href="https://github.com/Jumper-Lab/alphafold" target="_blank" rel="noopener">AlphaFold</a>：结构预测；本工具不作结构预测，只作外链背景。</li>
+ <li><a href="https://www.autodock.scripps.edu/" target="_blank" rel="noopener">AutoDock</a>：分子对接；模块③思路的权威实现，需联网 / 安装。</li>
+</ul>
+</div>
+ <div data-lang="en" hidden>
+<h2 id="s1">1. The idea in one sentence</h2>
+<p>This tool answers one question: <b>given an enzyme, how do I make it "better"?</b> It puts three normally separate tasks on one chain—first read the enzyme's kinetics (module 1), then design a mutant library and see how three objectives move (module 2), then transition to binding and drug-likeness (module 3) and summarise everything into a decision card (module 4). All modules share "one enzyme + one substrate/inhibitor" and a running case, and data can be passed to the next module.</p>
+<p>It is a <b>reproducible teaching approximation</b>: numbers come from deterministic algorithms to build intuition and direction, not experimental values, and it cannot replace FoldX / AutoDock / AlphaFold.</p>
+
+<h2 id="s2">2. Why the three tasks are merged</h2>
+<p>Real enzyme engineering is a loop: measure activity → choose mutations → evaluate structure and binding → make trade-offs. Split into three isolated tools, students see three piles of unrelated numbers; merged, they can see "what a changed Km means, and whether this mutant is worth carrying forward."</p>
+<svg viewBox="0 0 860 150" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="150" fill="#fbfdfb"/>
+ <g font-family="Arial" font-size="13">
+  <rect x="8" y="45" width="150" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="83" y="76" text-anchor="middle" fill="#1b4d2e">1 Kinetics</text>
+  <rect x="222" y="45" width="150" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="297" y="76" text-anchor="middle" fill="#1b4d2e">2 Mutants</text>
+  <rect x="436" y="45" width="150" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="511" y="76" text-anchor="middle" fill="#1b4d2e">3 Docking</text>
+  <rect x="650" y="45" width="150" height="52" rx="8" fill="#e3f1e8" stroke="#7fb894"/>
+  <text x="725" y="76" text-anchor="middle" fill="#1b4d2e">4 Decision</text>
+  <g stroke="#4f8a63" stroke-width="2" fill="none">
+   <path d="M158 71 L218 71"/><path d="M372 71 L432 71"/><path d="M586 71 L646 71"/>
+   <path d="M214 67 l6 4 -6 4"/><path d="M428 67 l6 4 -6 4"/><path d="M642 67 l6 4 -6 4"/>
+  </g>
+  <text x="430" y="125" text-anchor="middle" font-size="12" fill="#5b6b62">One enzyme, one design–perturb–evaluate chain</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. What the four modules cover</h2>
+<table>
+ <tr><th>Module</th><th>Question</th><th>Method / output</th><th>Status</th></tr>
+ <tr><td>1 Kinetics &amp; inhibition</td><td>How do Km / Vmax change with inhibitor?</td><td>Lineweaver–Burk fit of apparent Km and Vmax; classify competitive / non-competitive / uncompetitive by direction of change</td><td>Implemented</td></tr>
+ <tr><td>2 Mutant library &amp; rational design</td><td>Which residue to change, and how?</td><td>Alanine scanning / NNK saturation; deterministic toy scores for stability S, activity A, expression E</td><td>Implemented</td></tr>
+ <tr><td>3 Docking &amp; drug-likeness intro</td><td>Will the mutation affect binding?</td><td>Ideas: pose fingerprint, Kd order of magnitude, drug-likeness list, confidence lights</td><td>Later stage (placeholder now)</td></tr>
+ <tr><td>4 Engineering decision card</td><td>How to trade off three objectives?</td><td>Summarise activity / stability / binding rows, give deterministic advice</td><td>Later stage (placeholder now)</td></tr>
+</table>
+<p class="warn">Version boundary: V1.0.0 stage 2 implements modules 1 and 2 only; modules 3 and 4 show intent and placeholders, not working calculations.</p>
+
+<h3 style="font-size:15px;margin:18px 0 6px;color:#1b4d2e">3.1 Module 1: double-reciprocal fit and inhibition type</h3>
+<p>The Michaelis–Menten equation <code>v = Vmax·[S]/(Km+[S])</code> describes saturation. Its reciprocal gives the Lineweaver–Burk line <code>1/v = (Km/Vmax)·(1/[S]) + 1/Vmax</code>: the x-intercept is <code>−1/Km</code>, the y-intercept is <code>1/Vmax</code>, the slope is <code>Km/Vmax</code>. The tool fits two teaching-constructed datasets ("no inhibitor" and "with inhibitor") and compares the direction of apparent Km and Vmax:</p>
+<ul>
+ <li>Competitive: Km up, Vmax unchanged (competition for the same site, overcome by more substrate).</li>
+ <li>Non-competitive: Km unchanged, Vmax down (binds away from the site, more substrate cannot rescue).</li>
+ <li>Uncompetitive: Km and Vmax both down (binds only the enzyme–substrate complex).</li>
+</ul>
+<p class="hint">Teaching boundary: the double-reciprocal transform amplifies error at low substrate; real fits should use nonlinear regression. Here the type is judged only by the direction of apparent Km / Vmax and cannot prove a molecular mechanism. All example values are teaching constructs, not paper data.</p>
+
+<h3 style="font-size:15px;margin:18px 0 6px;color:#1b4d2e">3.2 Module 2: alanine scanning, NNK and three-objective toy scores</h3>
+<p>Rational design first asks "which residues are worth changing". Alanine scanning replaces each target residue with alanine (smallest side chain, few new interactions) and watches activity drop to locate key residues; NNK saturation uses the degenerate codon <code>NNK</code> (N=A/C/G/T, K=G/T) to cover all 20 amino acids at one position for library building.</p>
+<p>For each position the tool judges its role (core / surface / interface / flexible) from normalised Kyte–Doolittle hydropathy, Gly/Pro flexibility, Cys pairing potential and like-charge clashes, then assigns deterministic 0–100 approximate scores for stability S, activity A and expression E; Δ is the change after substitution. NNK expansion de-duplicates the standard codon table to the amino-acid set and samples with a fixed seed, so results are reproducible.</p>
+<p class="hint">Teaching boundary: the scores are deterministic toy approximations, not ΔΔG, experimental values or FoldX predictions; numbers are not comparable across software. What is reliable is ranking, direction and consistency with experimental trends. The AspB / glycosyltransferase values in the cases come from the literature (ACS Catal. 2025 etc.) and are display-only. Most mutations are harmful, few are beneficial—computational design must return to experiment.</p>
+
+<h2 id="s4">4. A minimal workflow</h2>
+<pre>1 Enter two (S, v) series → fit Km, Vmax → classify inhibition
+2 Load a case enzyme → alanine scan / NNK → inspect ΔS / ΔA / ΔE
+3 Send a chosen mutant to module 3 → (later stage) binding &amp; drug-likeness
+4 Decision card → (later stage) summarise three rows, deterministic advice
+</pre>
+<p>The AspB case walks the full chain: in module 1 verify "Km up, Vmax unchanged" means competitive inhibition, then in module 2 run alanine scanning / NNK and watch the three objectives trade off.</p>
+
+<h2 id="s5">5. Common pitfalls</h2>
+<ul>
+ <li>Treating toy scores as ΔΔG or experimental data: teaching approximation, direction and ranking only.</li>
+ <li>Treating the double-reciprocal fit as precise kinetics: low-concentration error is amplified; use nonlinear fitting for real work.</li>
+ <li>Assuming "high score = successful engineering": computation only narrows candidates; most mutants fail wet-lab validation.</li>
+ <li>Reading modules 3/4 placeholders as implemented: only modules 1/2 produce results in this version.</li>
+ <li>Ignoring safety and ethics: this is not wet-lab guidance; real gene/protein work must follow institutional rules.</li>
+</ul>
+
+<h2 id="s6">6. Further reading (official / authoritative)</h2>
+<ul class="links">
+ <li><a href="https://www.brenda-enzymes.org/" target="_blank" rel="noopener">BRENDA</a>: authoritative enzyme parameter database (Km, kcat, inhibition).</li>
+ <li><a href="https://www.rcsb.org/" target="_blank" rel="noopener">RCSB PDB</a>: structures for inspecting sites and ligand environments.</li>
+ <li><a href="https://github.com/Jumper-Lab/alphafold" target="_blank" rel="noopener">AlphaFold</a>: structure prediction; external background only, not performed here.</li>
+ <li><a href="https://www.autodock.scripps.edu/" target="_blank" rel="noopener">AutoDock</a>: molecular docking; authoritative implementation behind module 3 ideas, needs network / install.</li>
+</ul>
+</div>
+</article>
+<div id="backLinks" class="backlinks"></div>
+<footer>
+ <span data-lang="zh">红河学院 生物信息学课程组 · 课堂教学与自主练习用</span>
+ <span data-lang="en" hidden>Bioinformatics Course Group, Honghe University · For classroom teaching and self-study</span>
+ <span data-lang="zh">本页仅作原理讲解，实际实验请使用权威工具并遵循机构规范。</span>
+ <span data-lang="en" hidden>This page explains principles only; for real experiments use authoritative tools and follow institutional rules.</span>
+</footer>
+</div>
+<script>
+/* 反向链接配置：kind 'html' 本地工具，中英 × Win7/Win10 双入口。
+   pathname 判断由 backPrefix() 完成，目录名无关，可单独测试。 */
+var TOOL_LINKS = {
+  kind: 'html',
+  show: true,
+  zh: { win7: 'tool-win7.html', win10: 'tool.html' },
+  en: { win7: 'tool-win7.html', win10: 'tool.html' },
+  url: ''
+};
+function backPrefix(p){
+  /* 只要本页位于任意 theory/ 子目录内就回到上一级，目录名无关 */
+  var s=String(p||'').replace(/\\/g,'/');
+  return /\/theory\/[^\/]+$/.test(s) ? '../' : '';
+}
+(function(){
+  var btn=document.getElementById('langBtn');
+  var lang='zh';
+  var blocks=document.querySelectorAll('[data-lang]');
+  var sub=document.querySelector('[data-line="sub"]');
+  var box=document.getElementById('backLinks');
+  function label(zh,en){ return lang==='zh'?zh:en; }
+  function renderBack(){
+    var cfg=TOOL_LINKS;
+    if(!box) return;
+    if(cfg.show===false || cfg.kind==='none'){ box.innerHTML=''; return; }
+    var prefix=(cfg.kind==='url')?'':backPrefix(location.pathname);
+    var cur=cfg[lang]||cfg.zh;
+    var a=[];
+    function add(href,text,title,alt,ext){
+      a.push('<a class="back'+(alt?' alt':'')+'" href="'+href+'"'+(ext?' target="_blank" rel="noopener"':'')+(title?' title="'+title+'"':'')+'>'+text+'</a>');
+    }
+    if(cfg.kind==='url'){
+      add(cfg.url, label('打开在线工具','Open online tool'), '', false, true);
+    } else if(cfg.kind==='download'){
+      add(prefix+cur.win10, label('下载配套工具','Download companion tool'), '', false, false);
+    } else {
+      add(prefix+cur.win7, label('返回工具 Win7','Tool Win7'), label('SVG 图标版，兼容 Windows 7','SVG logo, Windows 7 compatible'), false, false);
+      add(prefix+cur.win10, label('返回工具 Win10','Tool Win10'), label('Emoji 图标版，适合 Windows 10+','Emoji logo, Windows 10+'), true, false);
+    }
+    box.innerHTML=a.join('');
+  }
+  btn.addEventListener('click',function(){
+    lang=(lang==='zh')?'en':'zh';
+    blocks.forEach(function(b){b.hidden=(b.getAttribute('data-lang')!==lang);});
+    document.documentElement.lang=lang;
+    btn.textContent=(lang==='zh')?'English':'中文';
+    document.title=(lang==='zh')?'O 蛋白质设计与酶工程 · 理论背景':'O Protein Design & Enzyme Engineering · Theory Background';
+    if(sub)sub.textContent=(lang==='zh')?'理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组':'Theory background · static illustrated page · Bioinformatics Course Group, Honghe University';
+    renderBack();
+  });
+  renderBack();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I 蛋白质序列与二级结构分析 · 理论背景 / Theory Background</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f8;color:#1f2933;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 48px}
+header{background:linear-gradient(135deg,#1b6b3a,#2f9160);color:#fff;margin:0 -18px 22px;padding:22px 28px;display:flex;align-items:center;gap:18px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.badge{width:54px;height:54px;border-radius:12px;background:#ffd23f;color:#173a25;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+header h1{margin:0;font-size:22px;font-weight:700}
+header p{margin:4px 0 0;font-size:13px;opacity:.92}
+#langBtn{margin-left:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px}
+.toc{background:#fff;border:1px solid #dde6e0;border-radius:8px;padding:10px 14px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px}
+.toc a{color:#1668a8;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+article{background:#fff;border:1px solid #dde6e0;border-radius:10px;padding:10px 28px 28px}
+h2{font-size:18px;margin:26px 0 10px;padding-left:10px;border-left:4px solid #2f9160;color:#1b4d2e}
+p{margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border:1px solid #d7e2da;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef5f0;color:#1b4d2e}
+code,pre{font-family:Consolas,Menlo,monospace;font-size:12.5px}
+pre{background:#f5f8f6;border:1px solid #dde6e0;border-left:3px solid #7fb894;padding:12px;border-radius:6px;overflow:auto}
+ul{padding-left:22px}
+li{margin:6px 0}
+.links a{color:#1668a8;text-decoration:none}
+.links a:hover{text-decoration:underline}
+svg{margin:10px 0;border:1px solid #e2ebe4;border-radius:8px}
+footer{margin-top:22px;border-top:1px solid #cfdcd3;padding-top:14px;font-size:12px;color:#5b6b62;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:#1668a8;text-decoration:none}
+.backlinks{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.back{display:inline-block;background:#2f9160;color:#fff;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px}
+.back.alt{background:#1668a8}
+[hidden]{display:none!important}
+@media(max-width:640px){.wrap{padding:0 10px 30px}header{margin:0 -10px 18px;padding:16px}header h1{font-size:18px}article{padding:8px 16px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="badge">I</div>
+ <div>
+  <h1><span data-lang="zh">蛋白质序列分析：从理化性质到二级结构倾向</span><span data-lang="en" hidden>Protein Sequence Analysis: from properties to secondary-structure propensity</span></h1>
+  <p data-line="sub">理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组</p>
+ </div>
+ <a id="btnIndex" href="../../tools.html" title="工具目录 / Tools index" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;font-size:13px;text-decoration:none">工具目录</a>
+ <button id="langBtn" type="button">English</button>
+</header>
+<nav class="toc"><div data-lang="zh"><a href="#s1">一句话理解</a><a href="#s2">为什么先学</a><a href="#s3">核心概念</a><a href="#s4">具体例子</a><a href="#s5">常见误区</a><a href="#s6">延伸阅读</a><a href="#s7">亚细胞定位</a><a href="#s8">参数与外部工具</a><a href="#s9">登录号与阈值</a></div>  <h2 id="s10">10. 信号肽：规则法的边界与批量汇总</h2>
+  <div data-lang="zh">
+  <p>模块④用 Kyte-Doolittle 疏水核 + 小残基基序给候选切割位点，并把结果和抗原性画在同一页：信号肽结果表格之后新增一条示意带（排在候选表位之前），标出疏水核与切割位点的位置，便于把「文字结果」和「序列坐标」对上。这里只分析每条序列的 N 端前 70 aa——真实信号肽通常就落在这段里，和 novopro ProtSig 等服务的做法一致。</p>
+  <p>物种下拉只给出教学提示：真核多为 Sec/SPI；细菌还可能有 Tat 双精氨酸（RR）与脂蛋白 lipobox（切割位点后是 Cys）；古菌有 Sec/SPI 与 Tat。本页规则计算不因物种改变，也不能替代 SignalP 6.0 这类深度学习模型。以家蚕丝蛋白轻链为例，本页规则给出切割位点 12，SignalP 6.0 与 novopro ProtSig 都给 16：差别来自模型学到的是「切割位点前 -1 位小残基 + 典型 15–30 aa 长度先验」，而规则法把最早出现的小残基三肽当切割点。把最短长度与 -3/-1 规则加上虽能改对这一条，却会把胰岛素原从正确的 24 改成 18，所以本页保留原规则，并明确标注教学边界。</p>
+  <p class="warn">批量汇总仅在本地浏览器逐条跑同一套规则，可导出 CSV；不做物种区分，也不上传序列。需要科研级结果请跳转 SignalP 6.0 或 novopro ProtSig 并自行核对。</p>
+  </div>
+
+<div data-lang="en" hidden><a href="#s1">The idea</a><a href="#s2">Why it matters</a><a href="#s3">Core concepts</a><a href="#s4">Example</a><a href="#s5">Pitfalls</a><a href="#s6">Further reading</a><a href="#s7">Localisation</a><a href="#s8">Parameters & tools</a><a href="#s9">Accession &amp; cutoff</a></div></nav>
+<article>
+ <div data-lang="zh">
+<h2 id="s1">1. 一句话理解</h2>
+<p>蛋白质的一维序列里已经藏着不少可计算的信息：<b>分子量和等电点</b>决定它在电泳与纯化中的行为，<b>疏水曲线</b>能提示跨膜段，<b>残基倾向</b>可以粗略推断 α 螺旋 / β 折叠，<b>局部组成</b>又与信号肽和抗原表位相关。本工具把这些计算串成一条可逐步核对的教学链路。</p>
+
+<h2 id="s2">2. 为什么先学序列，再谈结构</h2>
+<p>三级结构预测依赖同源信息与深度模型，但序列级属性只需要一张氨基酸标度表就能算出来。先建立「残基 → 数值 → 曲线 → 区段」的直觉，再去理解 PSIPRED 或 AlphaFold 的输出，会更容易分辨哪些是证据、哪些是模型推断。</p>
+<svg viewBox="0 0 860 160" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="160" fill="#f7fafc"/>
+ <g font-family="Microsoft YaHei,Arial" font-size="12" fill="#1c4162">
+  <rect x="12" y="52" width="128" height="50" rx="8" fill="#e9f1f8" stroke="#90b3d0"/>
+  <text x="76" y="82" text-anchor="middle">FASTA 序列</text>
+  <rect x="170" y="52" width="128" height="50" rx="8" fill="#e9f1f8" stroke="#90b3d0"/>
+  <text x="234" y="82" text-anchor="middle">滑窗求均值</text>
+  <rect x="328" y="52" width="128" height="50" rx="8" fill="#e9f1f8" stroke="#90b3d0"/>
+  <text x="392" y="82" text-anchor="middle">一条曲线</text>
+  <rect x="486" y="52" width="128" height="50" rx="8" fill="#e9f1f8" stroke="#90b3d0"/>
+  <text x="550" y="82" text-anchor="middle">阈值判区段</text>
+  <rect x="644" y="52" width="196" height="50" rx="8" fill="#e7f2ec" stroke="#76ab8c"/>
+  <text x="742" y="82" text-anchor="middle">跨膜 / 表位 / 结构条带</text>
+  <path d="M140 77 L168 77 M298 77 L326 77 M456 77 L484 77 M614 77 L642 77" stroke="#5b7f9c" stroke-width="2" marker-end="url(#arrI)"/>
+  <text x="430" y="28" text-anchor="middle" font-size="14" font-weight="bold">序列 → 标度 → 滑窗 → 区段（核心思路）</text>
+  <text x="430" y="140" text-anchor="middle" fill="#61707d">标度表不同，曲线含义不同；不要把疏水曲线直接当作抗原性曲线</text>
+ </g>
+ <defs><marker id="arrI" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#5b7f9c"/></marker></defs>
+</svg>
+
+<h2 id="s3">3. 核心概念一览</h2>
+<table>
+ <thead><tr><th>概念</th><th>怎么算</th><th>课堂怎么读</th></tr></thead>
+ <tbody>
+  <tr><td>平均分子量</td><td>残基平均质量求和 + 水 18.01528 Da</td><td>与 SDS-PAGE 迁移位置大致对应；不含糖基化等修饰</td></tr>
+  <tr><td>等电点 pI</td><td>净电荷关于 pH 的函数求零点（二分）</td><td>pH = pI 时净电荷为 0；受 pKa 表选择影响</td></tr>
+  <tr><td>GRAVY</td><td>Kyte-Doolittle 标度的全序列均值</td><td>正值偏疏水，负值偏亲水；是整体趋势而非局部分布</td></tr>
+  <tr><td>疏水曲线 / 跨膜</td><td>奇数滑窗均值；连续高值区段为候选 TM</td><td>阈值法只演示原理，科研用隐马尔可夫模型</td></tr>
+  <tr><td>Chou-Fasman</td><td>α / β / 转角倾向表 + 成核与延伸规则</td><td>给出倾向条带 H/E/T/C，不是真实结构坐标</td></tr>
+  <tr><td>Kolaskar-Tongaonkar</td><td>抗原性标度滑窗</td><td>高值区段是候选 B 细胞表位，需实验验证</td></tr>
+  <tr><td>信号肽规则</td><td>N 端疏水核 + 正电残基 + 小残基切割基序</td><td>示意「信号肽长什么样」，正式预测用 SignalP</td></tr>
+ </tbody>
+</table>
+<svg viewBox="0 0 860 168" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="168" fill="#f7fafc"/>
+ <g font-family="Microsoft YaHei,Arial" font-size="11" fill="#1c4162">
+  <text x="12" y="30" font-size="13" font-weight="bold">同一坐标下的多轨注释（示意）</text>
+  <text x="12" y="60">二级结构</text>
+  <rect x="100" y="48" width="180" height="18" rx="2" fill="#2f6fb5"/>
+  <rect x="280" y="48" width="120" height="18" rx="2" fill="#d07c25"/>
+  <rect x="400" y="48" width="80" height="18" rx="2" fill="#2e8b57"/>
+  <rect x="480" y="48" width="300" height="18" rx="2" fill="#98a4af"/>
+  <text x="12" y="94">跨膜螺旋</text>
+  <rect x="340" y="82" width="150" height="18" rx="3" fill="#c07622"/>
+  <text x="12" y="128">候选表位</text>
+  <rect x="560" y="116" width="120" height="18" rx="3" fill="#8c56a8"/>
+  <text x="100" y="155" fill="#61707d">1</text><text x="760" y="155" fill="#61707d">序列末端</text>
+ </g>
+</svg>
+
+<h2 id="s4">4. 具体例子</h2>
+<p>鸡蛋清溶菌酶（129 aa）是本工具的理化黄金例：分子量约 14313 Da、pI 约 8.92、GRAVY 约 −0.472。人胰岛素原（110 aa）N 端有明显疏水核，简化规则会在第 24 位附近给出候选切割位点，适合与真实信号肽长度对照。试着把滑窗从 9 改到 21：疏水峰会被抹平，说明窗口长度决定你能看到多宽的区段。</p>
+
+<h2 id="s5">5. 常见误区</h2>
+<ul>
+ <li>把疏水曲线的峰直接当成跨膜螺旋：峰值只是窗口均值，持续长度同样重要。</li>
+ <li>把 Chou-Fasman 的 H/E/T/C 当成 PDB 结构：它只是残基倾向，不含原子坐标。</li>
+ <li>认为 pI 是唯一精确值：不同 pKa 表会给出不同结果，补丁与末端环境也会改变真实 pI。</li>
+ <li>把 GRAVY 当成分布信息：整体平均会掩盖局部疏水段，需与滑窗曲线配合阅读。</li>
+ <li>用 HAS 抗原性阈值 1.0 直接判断所有蛋白：本工具默认 0.5 以便教学示例显出区段；候选表位必须实验验证。</li>
+ <li>认为跳转外部工具会上传数据：本工具本身不上传序列，点击外部链接后由对应网站按其政策处理。</li>
+</ul>
+
+<h2 id="s6">6. 延伸阅读（官方 / 权威）</h2>
+<ul class="links">
+ <li><a href="https://web.expasy.org/protparam/" target="_blank" rel="noopener">ExPASy ProtParam</a>: 理化参数的参考实现与公式说明。</li>
+ <li><a href="https://services.healthtech.dtu.dk/services/SignalP-6.0/" target="_blank" rel="noopener">SignalP 6.0</a>: 信号肽与切割位点预测服务。</li>
+ <li><a href="https://services.healthtech.dtu.dk/services/DeepTMHMM-1.0/" target="_blank" rel="noopener">DeepTMHMM</a>: 跨膜拓扑预测服务。</li>
+ <li><a href="https://www.iedb.org/" target="_blank" rel="noopener">IEDB</a>: B 细胞表位与免疫信息资源。</li>
+ <li><a href="https://alphafold.ebi.ac.uk/" target="_blank" rel="noopener">AlphaFold DB</a>: 由序列走向三级结构的权威数据库。</li>
+</ul>
+  <h2 id="s7">7. 亚细胞定位：从信号到地址</h2>
+  <p>蛋白质合成后要被送到正确的"房间"：分泌到胞外、进线粒体、进叶绿体、进细胞核，或留在胞质。细胞靠一段段"地址标签"来分拣——这段标签通常在序列的 N 端或 C 端。</p>
+  <ul>
+    <li><b>信号肽（SP）</b>：N 端疏水核 + 切割位点，把蛋白送进内质网/分泌途径。SignalP、TargetP 都识别它。</li>
+    <li><b>线粒体转运肽（mTP）</b>：N 端富 Arg、Ser/Thr，少酸性残基，常形成两亲性螺旋。</li>
+    <li><b>叶绿体转运肽（cTP）</b>：N 端富 Ser/Thr，少 Asp/Glu，常以 Val/Ala 起始；类囊体腔蛋白（luTP）还会再接一段信号肽。</li>
+    <li><b>核定位信号（NLS）</b>：内部成簇的 Lys/Arg，如 K(K/R)X(K/R)，可在序列中间而非末端。</li>
+    <li><b>过氧化物酶体 PTS1</b>：C 端三肽 -SKL（或类似 [AST][KR][LM]）。</li>
+    <li><b>跨膜螺旋</b>：多段疏水跨膜区提示膜蛋白定位。</li>
+  </ul>
+  <p class="warn">教学边界：工具 I 模块⑤把这些规则做成可解释的"倾向分 + 证据"，帮助理解推理链条；它不是深度模型，准确率有限，不能替代 TargetP 2.0、DeepLoc 2.1 等专用服务。真正的科研判断请用专用工具并用实验验证。</p>
+<h2 id="s8">8. 从参数滑块到外部工具：怎样把教学结果用对</h2>
+<p>同一个原理，换一个滑窗，图形就变了：这正是课堂最值得让学生亲手试的事。但请记住两点。第一，Kyte-Doolittle 的 19 残基窗口与 1.6 阈值是原文给出的经验搭配：20 个残基左右正好跨过约 30 Å 的脂双层疏水核心，因此 1.6 只对 19 窗口有校准意义；把窗口改成 9，很多可溶性蛋白也会越线。第二，TMHMM、DeepTMHMM、SignalP、TargetP 等现代工具不公开可比的“滑窗大小/阈值”，它们用隐马尔可夫模型或蛋白语言模型把疏水性、电荷偏倚、螺旋长度和拓扑约束一起建模，所以本页的阈值法只能演示推理链，不能与它们逐项对标。</p>
+<p>等电点也存在“公式相同、常数不同”的典型坑：ProtParam/Compute pI-Mw 使用 Bjellqvist pKa（含 N/C 端修正），旧版工具用另一套固定 pKa，因此同一序列的 pI 会差零点几。V1.5.0 已切换到 Bjellqvist 表，并补齐 280 nm 消光系数、N 端规则半衰期和不稳定指数（Guruprasad 二肽权重）——这些都是从序列可复现的教科书指标，但依旧不代替实验。每个模块底部都列了同类在线工具入口：ProtParam、ProtScale、TMHMM、PSIPRED、SignalP、BepiPred、TargetP、DeepLoc、UniProt/InterPro 等；点击才跳转，序列不会上传。</p>
+
+<h2 id="s9">9. 登录号取序列：方便与边界</h2>
+<p>模块①可以直接输入 UniProt 登录号（如 P00698、Q9M0G9.1）或 NCBI 蛋白登录号（如 NP_006507.2）联网取 FASTA：浏览器只把登录号发给 UniProt REST 或 NCBI E-utilities，不会上传你粘贴的序列。两个服务都开放跨域读取，因此单文件页面也能完成；离线时照旧粘贴或上传即可。</p>
+<p>要理解「阈值 1 才接近 TMHMM」这一现象，可看人葡萄糖转运蛋白 GLUT1（NP_006507.2）：UniProt 标注 12 段跨膜螺旋，但 Kyte-Doolittle 19 窗口下各螺旋的峰值差异很大——最疏水的 TM12 约 2.65、TM6 约 2.49，而 TM1 只有 1.08、TM7 约 1.52。默认 1.6 只能抓到最疏水的几段；降到 1.0 会让相邻螺旋连成一片（本工具出现 8 段，其中一段长达 65 aa）。TMHMM 用隐马尔可夫模型联合建模氨基酸发射概率、螺旋长度分布与环区约束，能识别含极性残基的螺旋，而不是靠单一分数阈值。所以降阈值只能「看起来更像」，不能等同；若教学上需要演示，应说明这是灵敏度与特异度的取舍，并以 TMHMM/DeepTMHMM 实测为准。</p>
+<p class="warn">边界：联网取序列依赖外部服务可用性与网络环境；登录号解析结果以数据库返回为准。本工具的跨膜段仍是规则法演示，不给出功能或致病性结论。</p>
+</div>
+ <div data-lang="en" hidden>
+<h2 id="s1">1. The idea in one sentence</h2>
+<p>A one-dimensional protein sequence already contains computable information: <b>mass and isoelectric point</b> explain electrophoresis and purification behaviour, a <b>hydropathy curve</b> hints at transmembrane segments, <b>residue propensities</b> give a rough H/E/T/C tendency, and <b>local composition</b> relates to signal peptides and epitopes. This tool links those calculations into a classroom-checkable pipeline.</p>
+
+<h2 id="s2">2. Why sequence before structure</h2>
+<p>Tertiary-structure prediction needs homologues and deep models, but sequence-level properties need only a residue scale table. Building the intuition "residue → number → curve → region" first makes the output of PSIPRED or AlphaFold easier to interpret: which parts are evidence, and which are model inference.</p>
+<svg viewBox="0 0 860 160" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="160" fill="#f7fafc"/>
+ <g font-family="Arial,Microsoft YaHei" font-size="12" fill="#1c4162">
+  <rect x="12" y="52" width="128" height="50" rx="8" fill="#e9f1f8" stroke="#90b3d0"/>
+  <text x="76" y="82" text-anchor="middle">FASTA sequence</text>
+  <rect x="170" y="52" width="128" height="50" rx="8" fill="#e9f1f8" stroke="#90b3d0"/>
+  <text x="234" y="82" text-anchor="middle">Sliding window</text>
+  <rect x="328" y="52" width="128" height="50" rx="8" fill="#e9f1f8" stroke="#90b3d0"/>
+  <text x="392" y="82" text-anchor="middle">One profile</text>
+  <rect x="486" y="52" width="128" height="50" rx="8" fill="#e9f1f8" stroke="#90b3d0"/>
+  <text x="550" y="82" text-anchor="middle">Thresholded run</text>
+  <rect x="644" y="52" width="196" height="50" rx="8" fill="#e7f2ec" stroke="#76ab8c"/>
+  <text x="742" y="82" text-anchor="middle">TM / epitope / SS bands</text>
+  <path d="M140 77 L168 77 M298 77 L326 77 M456 77 L484 77 M614 77 L642 77" stroke="#5b7f9c" stroke-width="2" marker-end="url(#arrIEn)"/>
+  <text x="430" y="28" text-anchor="middle" font-size="14" font-weight="bold">Sequence → scale → window → regions</text>
+  <text x="430" y="140" text-anchor="middle" fill="#61707d">Different scales give different meanings; do not read hydropathy as antigenicity</text>
+ </g>
+ <defs><marker id="arrIEn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#5b7f9c"/></marker></defs>
+</svg>
+
+<h2 id="s3">3. Core concepts</h2>
+<table>
+ <thead><tr><th>Concept</th><th>How it is computed</th><th>How to read it in class</th></tr></thead>
+ <tbody>
+  <tr><td>Average mass</td><td>Sum of average residue masses + 18.01528 Da of water</td><td>Roughly matches SDS-PAGE migration; no glycosylation or other modifications</td></tr>
+  <tr><td>Isoelectric point</td><td>Bisection of the net-charge function over pH</td><td>Net charge is zero at pH = pI; value depends on the pKa table</td></tr>
+  <tr><td>GRAVY</td><td>Whole-sequence mean of Kyte-Doolittle scores</td><td>Positive = hydrophobic overall; a global trend, not a local distribution</td></tr>
+  <tr><td>Hydropathy / TM</td><td>Odd-window averages; persistent high runs are candidate TM helices</td><td>Threshold demo only; research uses hidden Markov models</td></tr>
+  <tr><td>Chou-Fasman</td><td>Propensity tables with nucleation and extension rules</td><td>H/E/T/C tendency bands, never atomic coordinates</td></tr>
+  <tr><td>Kolaskar-Tongaonkar</td><td>Antigenicity scale sliding window</td><td>High runs are candidate B-cell epitopes; experiments are required</td></tr>
+  <tr><td>Signal peptide rule</td><td>N-terminal hydrophobic core + positive residue + small-residue motif</td><td>Illustrates the pattern; use SignalP for real prediction</td></tr>
+ </tbody>
+</table>
+<svg viewBox="0 0 860 168" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="168" fill="#f7fafc"/>
+ <g font-family="Arial,Microsoft YaHei" font-size="11" fill="#1c4162">
+  <text x="12" y="30" font-size="13" font-weight="bold">Multi-track annotation on one coordinate (schematic)</text>
+  <text x="12" y="60">Secondary structure</text>
+  <rect x="140" y="48" width="180" height="18" rx="2" fill="#2f6fb5"/>
+  <rect x="320" y="48" width="120" height="18" rx="2" fill="#d07c25"/>
+  <rect x="440" y="48" width="80" height="18" rx="2" fill="#2e8b57"/>
+  <rect x="520" y="48" width="300" height="18" rx="2" fill="#98a4af"/>
+  <text x="12" y="94">TM helix</text>
+  <rect x="360" y="82" width="150" height="18" rx="3" fill="#c07622"/>
+  <text x="12" y="128">Epitope</text>
+  <rect x="580" y="116" width="120" height="18" rx="3" fill="#8c56a8"/>
+  <text x="140" y="155" fill="#61707d">1</text><text x="760" y="155" fill="#61707d">end of sequence</text>
+ </g>
+</svg>
+
+<h2 id="s4">4. Worked examples</h2>
+<p>Hen egg-white lysozyme (129 aa) is the golden example for properties: mass about 14313 Da, pI about 8.92 and GRAVY about −0.472. Human preproinsulin (110 aa) has a clear N-terminal hydrophobic core; the simplified rule places a candidate cleavage site near residue 24, a useful comparison with the annotated signal peptide. Change the window from 9 to 21: hydrophobic peaks flatten, showing that window size controls the width of the region you can see.</p>
+
+<h2 id="s5">5. Common pitfalls</h2>
+<ul>
+ <li>Reading a hydropathy peak as a transmembrane helix: the peak is a window mean; persistence matters too.</li>
+ <li>Treating Chou-Fasman H/E/T/C as a PDB structure: it is a residue propensity, not atomic coordinates.</li>
+ <li>Assuming pI is unique and exact: different pKa tables give different values, and termini or modifications shift the true pI.</li>
+ <li>Using GRAVY as a distribution: the mean hides local hydrophobic segments; pair it with the sliding-window plot.</li>
+ <li>Applying an antigenicity threshold of 1.0 to every protein: this teaching tool defaults to 0.5 so examples show candidate runs; epitopes need experimental validation.</li>
+ <li>Thinking external links upload your data: this tool never uploads; once you click a link, the target site applies its own policy.</li>
+</ul>
+
+<h2 id="s6">6. Further reading (official / authoritative)</h2>
+<ul class="links">
+ <li><a href="https://web.expasy.org/protparam/" target="_blank" rel="noopener">ExPASy ProtParam</a>: reference implementation and formulas for physicochemical parameters.</li>
+ <li><a href="https://services.healthtech.dtu.dk/services/SignalP-6.0/" target="_blank" rel="noopener">SignalP 6.0</a>: signal peptide and cleavage-site prediction.</li>
+ <li><a href="https://services.healthtech.dtu.dk/services/DeepTMHMM-1.0/" target="_blank" rel="noopener">DeepTMHMM</a>: transmembrane topology prediction.</li>
+ <li><a href="https://www.iedb.org/" target="_blank" rel="noopener">IEDB</a>: B-cell epitope and immunoinformatics resource.</li>
+ <li><a href="https://alphafold.ebi.ac.uk/" target="_blank" rel="noopener">AlphaFold DB</a>: authoritative bridge from sequence to tertiary structure.</li>
+</ul>
+  <h2 id="s7">7. Subcellular localisation: from signal to address</h2>
+  <p>A protein must reach the right "room": secreted outside, into mitochondria or chloroplasts, into the nucleus, or retained in the cytosol. The cell reads short "address tags", usually at the N or C terminus.</p>
+  <ul>
+    <li><b>Signal peptide (SP)</b>: an N-terminal hydrophobic core plus a cleavage site routes the protein to the ER/secretory pathway; recognised by SignalP and TargetP.</li>
+    <li><b>Mitochondrial transit peptide (mTP)</b>: N terminus rich in Arg, Ser/Thr and poor in acidic residues, often an amphipathic helix.</li>
+    <li><b>Chloroplast transit peptide (cTP)</b>: N terminus rich in Ser/Thr, low in Asp/Glu, often starting with Val/Ala; thylakoid-lumen proteins (luTP) carry a second signal peptide.</li>
+    <li><b>Nuclear localisation signal (NLS)</b>: clusters of Lys/Arg inside the sequence, e.g. K(K/R)X(K/R) — not necessarily at a terminus.</li>
+    <li><b>Peroxisomal PTS1</b>: the C-terminal tripeptide -SKL (or [AST][KR][LM]-like).</li>
+    <li><b>Transmembrane helices</b>: several hydrophobic helices suggest a membrane protein.</li>
+  </ul>
+  <p class="warn">Teaching limits: tool I module 5 turns these rules into explainable "tendency scores + evidence" to show the reasoning chain. It is not a deep model, has limited accuracy and cannot replace TargetP 2.0 or DeepLoc 2.1. Use dedicated tools and experimental validation for research.</p>
+
+<h2 id="s8">8. From sliders to external tools: using teaching results correctly</h2>
+<p>Change the window and the curve changes — that is exactly what students should try by hand. Two cautions. First, Kyte and Doolittle's 19-residue window and 1.6 cutoff are an empirical pair: roughly 20 residues span the ~30 Å hydrophobic core of a lipid bilayer, so 1.6 is calibrated for a 19-residue window. At window 9, many soluble proteins also cross the line. Second, modern tools such as TMHMM, DeepTMHMM, SignalP and TargetP do not expose comparable window sizes or cutoffs; they use hidden Markov models or protein language models that combine hydrophobicity, charge bias, helix length and topology constraints. This page's threshold rule demonstrates the reasoning chain, not a one-to-one match with those tools.</p>
+<p>Isoelectric point is a classic case of "same formula, different constants": ProtParam/Compute pI-Mw uses Bjellqvist pKa values with N/C-terminal corrections, while the older tool used another fixed pKa set, so the same sequence differed by a few tenths. V1.5.0 switches to the Bjellqvist table and adds 280 nm extinction coefficients, N-end-rule half-life and the instability index (Guruprasad dipeptide weights) — textbook metrics reproducible from sequence alone, still no substitute for experiment. Each module now lists similar online tools at the bottom: ProtParam, ProtScale, TMHMM, PSIPRED, SignalP, BepiPred, TargetP, DeepLoc, UniProt/InterPro and more. Links open only on click; no sequence is uploaded.</p>
+
+<h2 id="s9">9. Fetching by accession, and the cutoff caveat</h2>
+<p>Module 1 can fetch a FASTA directly from a UniProt accession (e.g. P00698, Q9M0G9.1) or an NCBI protein accession (e.g. NP_006507.2). The browser sends only the accession to UniProt REST or NCBI E-utilities — never the sequence you pasted. Both services allow cross-origin reads, so a single HTML file can do this; offline, paste or upload as before.</p>
+<p>The "cutoff 1 looks more like TMHMM" observation is instructive. For human GLUT1 (NP_006507.2), UniProt annotates 12 transmembrane helices, yet their Kyte-Doolittle 19-window peaks differ widely: TM12 ≈ 2.65 and TM6 ≈ 2.49, but TM1 ≈ 1.08 and TM7 ≈ 1.52. The default 1.6 keeps only the most hydrophobic helices; lowering it to 1.0 merges neighbouring helices into long runs (this tool gives 8 runs, one 65 aa long). TMHMM uses a hidden Markov model that jointly models residue emissions, helix-length distributions and loop constraints, so it can recover helices containing polar residues — no single score cutoff can do that. Lowering the cutoff only looks closer; it is not equivalent. Use it as a sensitivity/specificity teaching example and trust TMHMM/DeepTMHMM for real topology.</p>
+<p class="warn">Boundary: online fetch depends on external services and network availability; the returned database record is authoritative. Transmembrane calls here remain a rule-based teaching demo and give no functional or pathogenicity conclusions.</p>
+</div>
+  <h2 id="s10">10. Signal peptides: limits of rules and batch summary</h2>
+  <div data-lang="en" hidden>
+  <p>Module 4 assigns a candidate cleavage site from a Kyte-Doolittle hydrophobic core plus a small-residue motif, and shows it together with antigenicity: a new band just after the signal-peptide result table (before the candidate epitopes) marks the core and the cleavage position, linking text results to sequence coordinates. Only the first 70 N-terminal residues are analysed, as real signal peptides normally lie there — the same practice as services such as novopro ProtSig.</p>
+  <p>The species selector is a teaching hint only: eukaryotes mostly use Sec/SPI; bacteria may also use Tat twin-arginine (RR) signals and lipoprotein lipobox sites (Cys right after cleavage); archaea have Sec/SPI and Tat. The rule calculation is unchanged and cannot replace deep-learning models such as SignalP 6.0. For the silkworm fibroin light chain, this page gives cleavage at 12 while SignalP 6.0 and novopro ProtSig give 16: models learn a -1 small-residue preference and a 15–30 aa length prior, whereas the rule takes the first small-residue triplet. Adding a minimum length and -3/-1 rule would fix this one case but break preproinsulin (24 → 18), so the original rule is kept with an explicit teaching caveat.</p>
+  <p class="warn">The batch summary runs the same rule locally for each pasted FASTA record and exports CSV; no species distinction, no upload. For research-grade results use SignalP 6.0 or novopro ProtSig and verify independently.</p>
+  </div>
+
+</article>
+<div id="backLinks" class="backlinks"></div>
+<footer>
+ <span data-lang="zh">红河学院 生物信息学课程组 · 课堂教学与自主练习用</span>
+ <span data-lang="en" hidden>Bioinformatics Course Group, Honghe University · For classroom teaching and self-study</span>
+ <span data-lang="zh">本页仅作原理讲解，实际实验请使用权威工具并遵循机构规范。</span>
+ <span data-lang="en" hidden>This page explains principles only; for real experiments use authoritative tools and follow institutional rules.</span>
+</footer>
+</div>
+<script>
+/* 反向链接配置：未来非 HTML 工具只需改这里，正文与其余逻辑无需改动。
+   kind: 'html'     本地 HTML 工具（默认）：中英 × Win7/Win10 双入口
+         'url'      在线工具：填 url 字段（绝对地址，不加相对前缀）
+         'download' 可下载文件（exe / 脚本等）：按语言给下载文件名
+         'none'     无网页入口（命令行 / 需环境）：反向链接自动隐藏
+   show: false 可强制隐藏。pathname 判断由 backPrefix() 完成，可单独测试。 */
+var TOOL_LINKS = {
+  kind: 'html',
+  show: true,
+  zh: { win7: 'tool-win7.html', win10: 'tool.html' },
+  en: { win7: 'tool-win7.html', win10: 'tool.html' },
+  url: ''
+};
+function backPrefix(p){
+  /* 返回链接前缀：只要本页位于任意 theory/ 子目录内就回到上一级，目录名无关 */
+  var s=String(p||'').replace(/\\/g,'/');
+  return /\/theory\/[^\/]+$/.test(s) ? '../' : '';
+}
+(function(){
+  var btn=document.getElementById('langBtn');
+  var lang='zh';
+  var blocks=document.querySelectorAll('[data-lang]');
+  var sub=document.querySelector('[data-line="sub"]');
+  var box=document.getElementById('backLinks');
+  function label(zh,en){ return lang==='zh'?zh:en; }
+  function renderBack(){
+    var cfg=TOOL_LINKS;
+    if(!box) return;
+    if(cfg.show===false || cfg.kind==='none'){ box.innerHTML=''; return; }
+    var prefix=(cfg.kind==='url')?'':backPrefix(location.pathname);
+    var cur=cfg[lang]||cfg.zh;
+    var a=[];
+    function add(href,text,title,alt,ext){
+      a.push('<a class="back'+(alt?' alt':'')+'" href="'+href+'"'+(ext?' target="_blank" rel="noopener"':'')+(title?' title="'+title+'"':'')+'>'+text+'</a>');
+    }
+    if(cfg.kind==='url'){
+      add(cfg.url, label('打开在线工具','Open online tool'), '', false, true);
+    } else if(cfg.kind==='download'){
+      add(prefix+cur.win10, label('下载配套工具','Download companion tool'), '', false, false);
+    } else {
+      add(prefix+cur.win7, label('返回工具 Win7','Tool Win7'), label('SVG 图标版，兼容 Windows 7','SVG logo, Windows 7 compatible'), false, false);
+      add(prefix+cur.win10, label('返回工具 Win10','Tool Win10'), label('Emoji 图标版，适合 Windows 10+','Emoji logo, Windows 10+'), true, false);
+    }
+    box.innerHTML=a.join('');
+  }
+  btn.addEventListener('click',function(){
+    lang=(lang==='zh')?'en':'zh';
+    blocks.forEach(function(b){b.hidden=(b.getAttribute('data-lang')!==lang);});
+    document.documentElement.lang=lang;
+    btn.textContent=(lang==='zh')?'English':'中文';
+    document.title=(lang==='zh')?'I 蛋白质序列与二级结构分析 · 理论背景':'I Protein Sequence and Secondary Structure Analysis · Theory Background';
+    if(sub)sub.textContent=(lang==='zh')?'理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组':'Theory background · static illustrated page · Bioinformatics Course Group, Honghe University';
+    renderBack();
+  });
+  renderBack();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

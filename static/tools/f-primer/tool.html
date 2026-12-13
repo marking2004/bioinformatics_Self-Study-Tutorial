@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生物信息学小工具F：引物设计与PCR模拟</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2933; --sub:#61707d;
+    --line:#dbe1e8; --pri:#1668a8; --pri-d:#0f548a; --ok:#1c7a3d; --warn:#a85a16;
+    --code-bg:#f0f3f6; --tab-active-bg:#e8f1f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:linear-gradient(135deg,#1a7a4c,#0e5232);color:#fff;padding:16px 0}
+  .hdr-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:1340px;margin:0 auto;padding:0 20px}
+  header h1{margin:0 0 4px;font-size:20px}
+  .hdr-logo{font-size:32px;line-height:1;flex-shrink:0}
+  .hdr-logo svg{display:block}
+  .hdr-main{flex:1;min-width:0}
+  header p{margin:0;opacity:.85;font-size:13px}
+  .lang-btn{flex-shrink:0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:7px;padding:7px 16px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .lang-btn:hover{background:rgba(255,255,255,.28)}
+  a.lang-btn{text-decoration:none;display:inline-block}
+  .theory-btn{background:rgba(228,244,235,.22);border-color:rgba(190,238,205,.9)}
+  .wrap{max-width:1340px;margin:0 auto;padding:16px 20px 60px}
+  .tabs{display:flex;gap:6px;flex-wrap:nowrap;margin:14px 0 0}
+  .tab-btn{border:1px solid var(--line);background:#fff;padding:9px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;color:var(--sub);white-space:nowrap}
+  .tab-btn.active{background:var(--tab-active-bg);color:var(--pri);font-weight:bold;border-bottom-color:transparent}
+  .panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:18px 22px 24px}
+  .panel.active{display:block}
+  h2{font-size:17px;margin:2px 0 10px;color:var(--pri-d)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--pri-d);border-left:4px solid var(--pri);padding-left:8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+  .row[hidden]{display:none}
+  label.inline{display:flex;align-items:center;gap:6px;color:var(--ink)}
+  select,input[type=text],input[type=number]{
+    padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff;color:var(--ink)}
+  input[type=file]{font-size:13px;color:var(--sub)}
+  textarea{width:100%;min-height:110px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:12.5px;resize:vertical;background:var(--code-bg);color:var(--ink);line-height:1.5}
+  button{padding:8px 18px;border:none;border-radius:7px;background:var(--pri);color:#fff;font-size:14px;cursor:pointer}
+  button:hover{background:var(--pri-d)}
+  button.sec{background:#51606e}
+  button.sec:hover{background:#3c4854}
+  button:disabled{background:#9fb0bd;cursor:not-allowed}
+  .hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin:6px 0}
+  .log{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:60px;max-height:240px;overflow:auto;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;color:var(--ink)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+  legend{font-size:13px;color:var(--pri-d);padding:0 6px;font-weight:bold}
+  code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:12px}
+  .title-yellow{color:yellow}
+.ltr-badge{display:inline-block;width:1.5em;height:1.5em;border-radius:50%;background:#ffd23f;color:#173a25;font-weight:800;font-size:1.05em;line-height:1.5em;text-align:center;vertical-align:-0.24em;margin-right:.1em}
+  .copyright{margin-top:8px;font-weight:bold;color:var(--pri-d);text-align:center}
+  .mini{padding:3px 12px;font-size:12px;background:#7a8a99}
+  .mini:hover{background:#5d6c7b}
+  .modal{position:fixed;inset:0;background:rgba(15,35,55,.5);display:flex;align-items:center;justify-content:center;z-index:999}
+  .modal[hidden]{display:none}
+  .modal .box{background:#fff;border-radius:10px;padding:18px 22px;max-width:620px;min-width:360px;box-shadow:0 10px 34px rgba(0,0,0,.3);max-height:80vh;overflow:auto}
+  .modal h3{margin:0 0 8px;border:none;padding:0}
+  .scope h4{margin:12px 0 6px;color:var(--pri-d);font-size:14.5px}
+  .scope p{margin:4px 0;font-size:13.5px;line-height:1.7}
+  .scope ul,.scope ol{margin:4px 0 8px;padding-left:24px;font-size:13.5px;line-height:1.8}
+  .scope .warn{background:#fdf3ef;border:1px solid #f3c9b8;border-radius:6px;padding:6px 10px;color:#a34a17;margin:6px 0}
+  .scope .tip{background:#eef4fa;border:1px solid #c6dcf0;border-radius:6px;padding:6px 10px;font-size:12.5px;color:#33566f;margin-top:10px}
+  .rt{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+  .rt th,.rt td{border:1px solid var(--line);padding:4px 8px;text-align:left;line-height:1.5}
+  .rt th{background:var(--pri);color:#fff;font-weight:bold}
+  .rt td.num{font-family:Consolas,monospace;text-align:right}
+  .rt tbody tr:hover{background:#f2f7fc}
+  .svgbox{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px;overflow:auto;margin-top:6px}
+  details.p-adv{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0;background:#fbfcfd}
+  details.p-adv summary{cursor:pointer;color:var(--pri-d);font-size:13px;font-weight:bold}
+  details.p-adv[open] summary{margin-bottom:4px}
+  .cards{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .card{background:#f2f7fc;border:1px solid #c6dcf0;border-radius:8px;padding:8px 14px;min-width:132px}
+  .card .v{font-size:18px;font-weight:bold;color:var(--pri-d);font-family:Consolas,monospace}
+  .card .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .risk-lo{color:#1c7a3d} .risk-mid{color:#a85a16} .risk-hi{color:#b3261e;font-weight:bold}
+  .seqmono{font-family:Consolas,monospace;font-size:12px}
+  /* V1.1.0 双链对照视图 */
+  .alignbox{border:1px solid #c6dcf0;border-radius:8px;background:#fbfdff;padding:10px 12px;margin:10px 0;overflow:auto}
+  .alignbox .ab-h{font-size:12.5px;color:var(--pri-d);font-weight:bold;margin-bottom:6px}
+  .alignbox svg{display:block}
+  .alignbox .ab-leg{font-size:11.5px;color:var(--sub);margin-top:6px;line-height:1.6}
+  .slider-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f2f7fc;border:1px solid #c6dcf0;border-radius:8px;padding:8px 12px;margin:8px 0}
+  .slider-row input[type=range]{flex:1;min-width:180px;accent-color:var(--pri)}
+  .slider-row .pos{font-family:Consolas,monospace;font-size:12px;font-weight:bold;color:var(--pri-d);min-width:52px;text-align:right}
+  .slider-row label.inline{gap:8px}
+  .slider-row .sld-f{accent-color:#1668a8}.slider-row .sld-r{accent-color:#e08a1e}
+  .rt tbody tr.clickable{cursor:pointer}
+  .rt tbody tr.sel{background:#e8f1f9;outline:1px solid #8fbcd9}
+
+  /* ===== 侧栏导航：滑动指示器 + 平滑折叠（通用版） ===== */
+  .app-shell{display:flex;align-items:stretch;max-width:1340px;margin:0 auto;padding:14px 20px 60px}
+  .sidebar{width:246px;flex:0 0 246px;position:relative;background:linear-gradient(180deg,#f8fbfd,#eef4f9);border:1px solid var(--line);border-right:none;border-radius:10px 0 0 10px;padding:14px 10px 16px;transition:width .28s cubic-bezier(.4,0,.2,1),flex-basis .28s cubic-bezier(.4,0,.2,1);overflow:hidden}
+  .sidebar.collapsed{width:62px;flex-basis:62px;padding:14px 6px}
+  .sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 4px 12px;color:var(--sub);font-size:12px;white-space:nowrap}
+  .sidebar.collapsed .sidebar-head{justify-content:center}
+  .sidebar.collapsed .sidebar-head span{display:none}
+  .sb-toggle{border:1px solid var(--line);background:#fff;color:var(--pri);border-radius:6px;width:28px;height:28px;padding:0;flex-shrink:0;font-size:16px;line-height:1;cursor:pointer}
+  .sb-toggle:hover{background:var(--tab-active-bg)}
+  .sidebar .tabs{position:relative;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0}
+  .sidebar .tab-btn{position:relative;z-index:1;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:11px 12px 11px 18px;color:var(--sub);white-space:normal;line-height:1.4;transition:color .2s,background .2s}
+  .sidebar .tab-btn:hover{background:rgba(43,93,138,.06)}
+  .sidebar .tab-btn.active{background:transparent;color:var(--pri);font-weight:700;border-bottom-color:transparent}
+  .tab-indicator{position:absolute;left:0;right:0;top:0;height:0;background:var(--tab-active-bg);border-left:3px solid var(--pri);border-radius:8px;transition:transform .3s cubic-bezier(.4,0,.2,1),height .3s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:0}
+  .sidebar.collapsed .tab-indicator{left:7px;right:auto;width:48px;border-left-width:0}
+  .sidebar.collapsed .tabs{align-items:center}
+  .sidebar.collapsed .tab-btn{width:48px;height:48px;padding:0;text-align:center;font-size:0;border-radius:10px}
+  .sidebar.collapsed .tab-btn::before{content:attr(data-num);display:block;font-size:17px;font-weight:700;color:var(--pri)}
+  .sidebar.collapsed .tab-btn.active::before{color:var(--pri-d)}
+  .sidebar-foot{margin:12px 4px 0;font-size:11px;color:var(--sub);line-height:1.6;border-top:1px dashed var(--line);padding-top:8px}
+  .sidebar.collapsed .sidebar-foot{display:none}
+  .wrap{flex:1;min-width:0;max-width:none;margin:0;padding:0 0 0 16px}
+  .wrap .panel{border-radius:0 10px 10px 0}
+  @media (max-width:900px){
+    .app-shell{display:block;padding:12px}
+    .sidebar{width:auto;flex-basis:auto;border-right:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 10px}
+    .sidebar.collapsed{width:auto;flex-basis:auto;padding:8px 10px}
+    .sidebar .tabs{flex-direction:row;flex-wrap:wrap;gap:6px}
+    .sidebar .tab-btn,.sidebar.collapsed .tab-btn{width:auto;height:auto;padding:9px 12px;font-size:14px;text-align:left}
+    .sidebar.collapsed .tab-btn::before{display:none}
+    .sidebar.collapsed .sidebar-foot{display:block}
+    .sidebar-head .sb-toggle{display:none}
+    .tab-indicator{display:none}
+    .wrap{padding:0}
+    .wrap .panel{border-radius:10px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-inner">
+    <div class="hdr-logo" id="hdrLogo">🧬</div>
+    <div class="hdr-main">
+      <h1><span data-i18n="app_title1">生物信息学小工具 </span><span class="title-yellow" data-i18n="app_title2">F：引物设计与 PCR 模拟</span></h1>
+      <p data-i18n="app_sub">—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）</p>
+    </div>
+    <a id="btnIndex" class="lang-btn" href="../../tools.html" title="工具目录 / Tools index">工具目录</a>
+    <a id="btnTheory" class="lang-btn theory-btn" href="theory.html" data-i18n="btn_theory">理论背景</a>
+    <button id="btnLang" class="lang-btn">English</button>
+  </div>
+</header>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head"><span data-i18n="sb_nav">模块导航</span><button id="btnSidebarToggle" class="sb-toggle" type="button" title="折叠 / 展开" aria-label="折叠或展开侧栏">‹</button></div>
+    <div class="tabs" id="kTabs">
+      <span class="tab-indicator" id="tabIndicator"></span>
+
+    <button class="tab-btn active" data-tab="t1" data-num="1" data-i18n="tab1">1. 单条引物分析</button>
+    <button class="tab-btn" data-tab="t2" data-num="2" data-i18n="tab2">2. 引物对设计</button>
+    <button class="tab-btn" data-tab="t3" data-num="3" data-i18n="tab3">3. 简并引物</button>
+    <button class="tab-btn" data-tab="t4" data-num="4" data-i18n="tab4">4. PCR 模拟</button>
+  
+    </div>
+    <div class="sidebar-foot" data-i18n="sb_tip">点击 ‹ 折叠 / › 展开侧栏。</div>
+  </aside>
+  <div class="wrap">
+
+
+  <!-- ============ Tab 1 单条引物分析 ============ -->
+  <div class="panel active" id="t1">
+    <h2 data-i18n="t1_h2">① 单条引物分析（Tm / GC / 二级结构）</h2>
+    <p class="hint" data-i18n="t1_hint">输入一条引物序列（5′→3′），同时用三种方法计算 Tm：SantaLucia 最近邻法（含盐校正，主）、Wallace 规则（仅适用于 ≤14 nt）、GC 公式；并给出 GC 含量、碱基组成、发夹与自二聚体风险筛查。三法对照用于理解"为什么短引物不能用 Wallace"。</p>
+    <div class="row">
+      <label class="inline"><span data-i18n="primer_seq">引物序列（5′→3′）：</span><input type="text" id="p1Seq" style="width:360px" value="AGCGGATAACAATTTCACACAGGA" data-i18n-ph="p1Seq"></label>
+    </div>
+    <div class="row"><button id="ex_p1" class="mini" data-i18n="btn_example">示例</button><button id="clr_p1" class="mini" data-i18n="btn_clear">清空</button></div>
+    <fieldset><legend data-i18n="thermo_param">热力学参数</legend>
+      <div class="row">
+        <label class="inline"><span data-i18n="p_na">Na⁺（mM）：</span><input type="number" id="pNa" value="50" min="1" style="width:80px"></label>
+        <label class="inline"><span data-i18n="p_ct">引物浓度（nM）：</span><input type="number" id="pCt" value="250" min="1" style="width:90px"></label>
+        <label class="inline"><input type="checkbox" id="pMg"> <span data-i18n="p_mg">启用 Na 当量估算（含 Mg²⁺）</span></label>
+      </div>
+      <p class="hint" data-i18n="p_mg_hint">（勾选后按 von Ahsen 公式 [Na_eq]=[Na⁺]+120·√([Mg²⁺]−[dNTP]) 折算；本工具教学简化版默认忽略 Mg²⁺，正式实验请用 Primer3 / NEB 计算器复核。）</p>
+    </fieldset>
+    <div class="row"><button id="btnP1" data-i18n="t1_run">开始分析</button></div>
+    <div class="log" id="p1Log">…</div>
+    <div id="p1Out"></div>
+  </div>
+
+  <!-- ============ Tab 2 引物对设计 ============ -->
+  <div class="panel" id="t2">
+    <h2 data-i18n="t2_h2">② 引物对设计（候选枚举 + penalty 排序）</h2>
+    <p class="hint" data-i18n="t2_hint">输入模板 FASTA，枚举满足长度 / Tm / GC / 产物长度约束的引物对，按综合 penalty 升序返回候选。每对引物给出正/反向序列、位置、Tm、GC%、3′端、二级结构风险与扣分明细。反向引物按反向互补定位，产物为 1-based 闭区间。</p>
+    <textarea id="p2Input" data-i18n-ph="p2Input" placeholder="&gt;template&#10;ATGGCCGATT…"></textarea>
+    <div class="row"><button id="ex_p2" class="mini" data-i18n="btn_example">示例</button><button id="clr_p2" class="mini" data-i18n="btn_clear">清空</button>
+      <label class="inline"><span data-i18n="t2_file">或上传模板文件：</span><input type="file" id="p2File" accept=".txt,.fa,.fas,.fasta,.fna"></label>
+    </div>
+    <details class="p-adv" open><summary data-i18n="t2_adv">基本约束</summary>
+      <div class="row">
+        <label class="inline"><span data-i18n="t2_len">引物长度（nt）：</span><input type="number" id="p2LenMin" value="18" min="10" style="width:70px"> – <input type="number" id="p2LenMax" value="25" min="10" style="width:70px"></label>
+        <label class="inline"><span data-i18n="t2_tm">Tm（°C）：</span><input type="number" id="p2TmMin" value="55" min="20" style="width:70px"> – <input type="number" id="p2TmMax" value="65" min="20" style="width:70px"></label>
+        <label class="inline"><span data-i18n="t2_gc">GC（%）：</span><input type="number" id="p2GcMin" value="40" min="0" style="width:70px"> – <input type="number" id="p2GcMax" value="60" min="0" style="width:70px"></label>
+      </div>
+      <div class="row">
+        <label class="inline"><span data-i18n="t2_prod">产物长度（bp）：</span><input type="number" id="p2ProdMin" value="100" min="20" style="width:80px"> – <input type="number" id="p2ProdMax" value="2000" min="20" style="width:80px"></label>
+        <label class="inline"><span data-i18n="t2_topn">返回候选数：</span><input type="number" id="p2TopN" value="10" min="1" style="width:70px"></label>
+      </div>
+    </details>
+    <details class="p-adv"><summary data-i18n="t2_adv2">热力学与结构阈值（默认即可）</summary>
+      <div class="row">
+        <label class="inline"><span data-i18n="p_na">Na⁺（mM）：</span><input type="number" id="p2Na" value="50" min="1" style="width:80px"></label>
+        <label class="inline"><span data-i18n="p_ct">浓度（nM）：</span><input type="number" id="p2Ct" value="250" min="1" style="width:90px"></label>
+        <label class="inline"><span data-i18n="t2_tmdiff">Tm 差上限（°C）：</span><input type="number" id="p2TmDiff" value="5" min="0" style="width:70px"></label>
+        <label class="inline"><span data-i18n="t2_hairpin">发夹茎长阈值（bp）：</span><input type="number" id="p2Hp" value="4" min="3" style="width:70px"></label>
+      </div>
+    </details>
+    <div class="row">
+      <button id="btnP2" data-i18n="t2_run">设计引物</button>
+      <button id="btnP2Csv" class="sec" data-i18n="t2_csv">导出 CSV</button>
+      <button id="btnP2Svg" class="sec" data-i18n="t2_svg">导出产物图 SVG</button>
+      <button id="btnP2Png" class="sec" data-i18n="t2_png">导出 PNG</button>
+    </div>
+    <div class="log" id="p2Log">…</div>
+    <div id="p2Out"></div>
+    <div class="alignbox" id="p2Align" hidden><div class="ab-h" data-i18n="al_title2">双链对照视图（点击上表任一行查看）</div><div id="p2AlignBody"></div></div>
+    <div class="svgbox" id="p2Preview"></div>
+  </div>
+
+  <!-- ============ Tab 3 简并引物 ============ -->
+  <div class="panel" id="t3">
+    <h2 data-i18n="t3_h2">③ 简并引物（IUB 码与简并度）</h2>
+    <p class="hint" data-i18n="t3_hint">输入含 IUB 简并码的引物（如 <code>ATHGGNCC</code>），计算各位点可能碱基与总简并度（各位点碱基数连乘），并给出展开序列数预警。用于同源基因扩增的教案演示。</p>
+    <div class="row">
+      <label class="inline"><span data-i18n="primer_seq">简并引物（5′→3′）：</span><input type="text" id="p3Seq" style="width:360px" value="ATHGGNCC" data-i18n-ph="p3Seq"></label>
+    </div>
+    <div class="row"><button id="ex_p3" class="mini" data-i18n="btn_example">示例</button><button id="clr_p3" class="mini" data-i18n="btn_clear">清空</button><button id="btnP3" data-i18n="t3_run">计算简并度</button></div>
+    <p class="hint" data-i18n="t3_iub">IUB 码：A/T/G/C；R=AG Y=CT S=GC W=AT K=GT M=AC；B=CGT D=AGT H=ACT V=ACG N=ACGT。</p>
+    <div class="log" id="p3Log">…</div>
+    <div id="p3Out"></div>
+  </div>
+
+  <!-- ============ Tab 4 PCR 模拟 ============ -->
+  <div class="panel" id="t4">
+    <h2 data-i18n="t4_h2">④ PCR 模拟（结合位点与产物示意）</h2>
+    <p class="hint" data-i18n="t4_hint">输入模板与一对引物，工具在模板上定位正向引物与反向引物的反向互补匹配位点（允许末端简并 N 跳过），画出产物区间线性示意图并计算产物长度、两引物 Tm 与退火温度建议。此为原理演示，非定量 PCR 模拟。</p>
+    <textarea id="p4Input" data-i18n-ph="p4Input" placeholder="&gt;template&#10;ATGGCCGATT…（粘贴模板 FASTA）"></textarea>
+    <div class="row">
+      <label class="inline"><span data-i18n="p4_fwd">正向引物：</span><input type="text" id="p4F" style="width:230px" value=""></label>
+      <label class="inline"><span data-i18n="p4_rev">反向引物：</span><input type="text" id="p4R" style="width:230px" value=""></label>
+    </div>
+    <div class="row"><button id="ex_p4" class="mini" data-i18n="btn_example">示例</button><button id="clr_p4" class="mini" data-i18n="btn_clear">清空</button><button id="btnP4" data-i18n="t4_run">模拟 PCR</button></div>
+    <fieldset id="p4Slide" hidden><legend data-i18n="al_slide">结合位点微调（拖动滑块 → 引物序列自动更新）</legend>
+      <div class="slider-row">
+        <label class="inline"><span data-i18n="al_fwdpos">正向起点：</span><input type="range" id="p4Fs" class="sld-f" min="0" max="100" value="0"><span class="pos" id="p4FsPos">1</span></label>
+        <button id="p4Fm" class="mini" title="◀">◀</button><button id="p4Fp" class="mini" title="▶">▶</button>
+      </div>
+      <div class="slider-row">
+        <label class="inline"><span data-i18n="al_revpos">反向起点：</span><input type="range" id="p4Rs" class="sld-r" min="0" max="100" value="0"><span class="pos" id="p4RsPos">1</span></label>
+        <button id="p4Rm" class="mini" title="◀">◀</button><button id="p4Rp" class="mini" title="▶">▶</button>
+      </div>
+      <p class="hint" data-i18n="al_slide_hint">滑动时按当前引物长度从模板重新取序列（反向引物取其反向互补），模拟结合位点移动带来的引物变化；产物长度与 Tm 实时重算。</p>
+    </fieldset>
+    <div class="log" id="p4Log">…</div>
+    <div id="p4Out"></div>
+    <div class="alignbox" id="p4Align" hidden><div class="ab-h" data-i18n="al_title4">双链对照视图（蓝色 = 正向引物，橙色 = 反向引物，★ = 3′端）</div><div id="p4AlignBody"></div></div>
+    <div class="svgbox" id="p4Preview"></div>
+  </div>
+
+  <div class="row" style="justify-content:center;margin-top:18px">
+    <button id="btnScope" class="sec mini" data-i18n="btn_scope">使用范围说明</button>
+    <button id="btnHow" class="sec mini" data-i18n="btn_how">实现原理</button>
+  </div>
+  <div class="copyright" data-i18n="foot_copy">红河学院 生物信息学课程组 V1.2.0 @2026</div>
+</div></div>
+
+
+<!-- 弹窗：使用范围 -->
+<div class="modal" id="mdScope" hidden><div class="box scope">
+  <h3 data-i18n="scope_h">使用范围说明</h3>
+  <div data-i18n-html="scope_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnScopeClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+<!-- 弹窗：实现原理 -->
+<div class="modal" id="mdHow" hidden><div class="box scope">
+  <h3 data-i18n="how_h">实现原理</h3>
+  <div data-i18n-html="how_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnHowClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+'use strict';
+function t(k,...args){const v=L[lang][k]!==undefined?L[lang][k]:L.zh[k];return typeof v==='function'?(args.length?v(...args):v):v;}
+
+/* ================= i18n ================= */
+let lang='zh';
+const L={
+zh:{
+  app_title1:'生物信息学小工具 ',app_title2:'F：引物设计与 PCR 模拟',
+  app_sub:'—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）',
+  tab1:'1. 单条引物分析',sb_nav:'模块导航',sb_tip:'点击 ‹ 折叠 / › 展开侧栏。',tab2:'2. 引物对设计',tab3:'3. 简并引物',tab4:'4. PCR 模拟',
+  btn_example:'示例',btn_clear:'清空',btn_close:'关闭',btn_scope:'使用范围说明',btn_how:'实现原理',btn_theory:'理论背景',
+  foot_copy:'红河学院 生物信息学课程组 V1.2.0 @2026',
+  t1_h2:'① 单条引物分析（Tm / GC / 二级结构）',
+  t1_hint:'输入一条引物序列（5′→3′），同时用三种方法计算 Tm：SantaLucia 最近邻法（含盐校正，主）、Wallace 规则（仅适用于 ≤14 nt）、GC 公式；并给出 GC 含量、碱基组成、发夹与自二聚体风险筛查。三法对照用于理解"为什么短引物不能用 Wallace"。',
+  t1_run:'开始分析',
+  t2_h2:'② 引物对设计（候选枚举 + penalty 排序）',
+  t2_hint:'输入模板 FASTA，枚举满足长度 / Tm / GC / 产物长度约束的引物对，按综合 penalty 升序返回候选。每对引物给出正/反向序列、位置、Tm、GC%、3′端、二级结构风险与扣分明细。反向引物按反向互补定位，产物为 1-based 闭区间。',
+  t2_file:'或上传模板文件：',t2_adv:'基本约束',t2_adv2:'热力学与结构阈值（默认即可）',
+  t2_len:'引物长度（nt）：',t2_tm:'Tm（°C）：',t2_gc:'GC（%）：',t2_prod:'产物长度（bp）：',
+  t2_topn:'返回候选数：',t2_tmdiff:'Tm 差上限（°C）：',t2_hairpin:'发夹茎长阈值（bp）：',
+  t2_run:'设计引物',t2_csv:'导出 CSV',t2_svg:'导出产物图 SVG',t2_png:'导出 PNG',
+  p2Input:'>template\nATGGCCGATT…（粘贴模板 FASTA）',
+  t3_h2:'③ 简并引物（IUB 码与简并度）',
+  t3_hint:'输入含 IUB 简并码的引物（如 ATHGGNCC），计算各位点可能碱基与总简并度（各位点碱基数连乘），并给出展开序列数预警。用于同源基因扩增的教案演示。',
+  t3_run:'计算简并度',t3_iub:'IUB 码：A/T/G/C；R=AG Y=CT S=GC W=AT K=GT M=AC；B=CGT D=AGT H=ACT V=ACG N=ACGT。',
+  p3Seq:'ATHGGNCC',
+  t4_h2:'④ PCR 模拟（结合位点与产物示意）',
+  t4_hint:'输入模板与一对引物，工具在模板上定位正向引物与反向引物的反向互补匹配位点（允许末端简并 N 跳过），画出产物区间线性示意图并计算产物长度、两引物 Tm 与退火温度建议。此为原理演示，非定量 PCR 模拟。',
+  p4Input:'>template\nATGGCCGATT…（粘贴模板 FASTA）',
+  p4_fwd:'正向引物：',p4_rev:'反向引物：',t4_run:'模拟 PCR',
+  primer_seq:'引物序列（5′→3′）：',p1Seq:'AGCGGATAACAATTTCACACAGGA',
+  thermo_param:'热力学参数',p_na:'Na⁺（mM）：',p_ct:'引物浓度（nM）：',
+  p_mg:'启用 Na 当量估算（含 Mg²⁺）',
+  p_mg_hint:'（勾选后按 von Ahsen 公式折算 Na 当量；本工具教学简化版默认忽略 Mg²⁺，正式实验请用 Primer3 / NEB 计算器复核。）',
+  /* 结果标签 */
+  r_tm_nn:'最近邻法 Tm（主）',r_tm_wallace:'Wallace 规则 Tm',r_tm_gc:'GC 公式 Tm',
+  r_gc:'GC 含量',r_len:'长度',r_comp:'碱基组成',r_hairpin:'发夹风险',r_dimer:'自二聚体风险',
+  r_thermo:'热力学量',r_dh:'ΔH（kcal/mol）',r_ds:'ΔS（cal/mol·K）',r_anneal:'建议退火温度',
+  risk_none:'无',risk_low:'低',risk_mid:'中',risk_high:'高',
+  r_detail:'结构筛查明细',r_hairpin_note:'（最长自配对茎；≥阈值提示风险；这是碱基配对筛查，非折叠自由能预测，仅作 flag）',
+  r_stack:'堆叠参数：',r_init:'起始项：',r_salt:'盐校正：',
+  /* 引物对表头 */
+  th_rank:'序号',th_fwd:'正向引物（5′→3′）',th_rev:'反向引物（5′→3′）',
+  th_fpos:'正向位置',th_rpos:'反向位置',th_prod:'产物长度',th_tmf:'Tm（正/反）',
+  th_gcf:'GC%（正/反）',th_3end:'3′端',th_struct:'结构风险',th_penalty:'penalty',th_detail:'扣分明细',
+  pen_len:'长度',pen_gc:'GC',pen_tm:'Tm',pen_clamp_lo:'3′端偏弱',pen_clamp_hi:'3′端过稳',pen_homo:'同聚物',pen_hp:'发夹',pen_dimer:'二聚体',
+  r_pair_title:'候选引物对（按 penalty 升序）',
+  r_map_title:'产物位置示意图',r_map_leg:'蓝色箭头 = 正向引物，橙色箭头 = 反向引物，灰色 = 模板',
+  al_title2:'双链对照视图（点击上表任一行查看）',al_title4:'双链对照视图（蓝色 = 正向引物，橙色 = 反向引物，★ = 3′端）',
+  al_slide:'结合位点微调（拖动滑块 → 引物序列自动更新）',al_fwdpos:'正向起点：',al_revpos:'反向起点：',
+  al_slide_hint:'滑动时按当前引物长度从模板重新取序列（反向引物取其反向互补），模拟结合位点移动带来的引物变化；产物长度与 Tm 实时重算。',
+  al_leg:'蓝色底色 = 正向引物与模板正链配对；橙色底色 = 反向引物与模板负链配对；★ = 3′端；| / ⋮ = 配对；⋯ = 中间长区段折叠（两端引物区按碱基放大）。',
+  al_click:'↑ 点击任一行，下方切换为该引物对的双链对照视图。',
+  r_deg:'简并度',r_deg_sites:'各位点展开',r_deg_warn:'简并度过高，引物池复杂度大；建议减少简并位点或改用混合引物。',
+  r_pcr_prod:'产物长度',r_pcr_bind:'结合位点',r_pcr_anneal:'建议退火温度',
+  m_empty:'✗ 未能识别序列：请粘贴 FASTA 或核酸序列（A/C/G/T）。',
+  m_bad_primer:'✗ 引物含非法字符：只接受 A/C/G/T（简并模式用 IUB 码）。',
+  m_p1_ok:(nm,nn,wa,gcx)=>'✓ 分析完成：最近邻 Tm '+nn+' °C ／ Wallace '+wa+' °C ／ GC 公式 '+gcx+' °C。',
+  m_p2_no:'✗ 未找到满足约束的引物对：可放宽 Tm / GC / 产物长度范围，或增大模板长度。',
+  m_p2_ok:(n,total)=>'✓ 枚举 '+total+' 组候选，返回前 '+n+' 组（按 penalty 升序）。',
+  m_p2_multi:(n,first)=>'（输入含 '+n+' 条序列，仅使用第一条：'+first+'）',
+  m_p3_ok:(deg)=>'✓ 简并度计算完成：'+deg+' 种可能序列。',
+  m_p4_ok:(len,f,r)=>'✓ PCR 模拟完成：产物 '+len+' bp，正向 '+f+'… / 反向 …'+r+'。',
+  m_p4_nobind:'✗ 未在模板上找到两条引物的匹配位点：请检查引物序列（反向引物应为其 5′→3′ 序列，工具自动取反向互补匹配）。',
+  m_p4_reverse:'当前两引物方向相反/重叠，不能形成有效产物——可拖动滑块把反向引物移到正向引物下游。',
+  m_export_svg:'✓ 已导出 SVG 文件。',m_export_png:'✓ 已导出 PNG 文件。',
+  m_export_fail:'✗ 当前环境不支持文件导出，请改用真实浏览器打开。',
+  m_cleared:'已清空。',
+  scope_h:'适用范围说明',
+  scope_body:'<h4>适用</h4><ul><li>本科分子生物学 / 生物信息学课程的 PCR 引物设计原理演示：Tm 三法对照、GC 与 3′端评估、发夹 / 二聚体风险筛查、简并引物、PCR 产物示意；</li><li>教学规模模板（≤100 kb）全部在浏览器本地完成，数据不出机器，无需安装软件；</li><li>与工具 A（序列处理）、B（核酸综合分析）配合：先看基因 / 序列特征，再设计引物扩增。</li></ul><h4>不适用</h4><ul><li>正式湿实验的引物定单：本工具为教学简化版，结果请用 Primer3 / Primer-BLAST / NEB Tm Calculator 复核；</li><li>qPCR 探针（TaqMan）、长片段高保真 PCR、甲基化 / 嵌合引物等高级场景；</li><li>全基因组规模的批量引物设计（请使用 Primer3 命令行）。</li></ul><div class="warn"> Premise：Primer3 为 GPL-3 开源程序。本工具仅复现其公开算法思想（最近邻热力学、penalty 排序、结构筛查），未复制其源码或二进制。</div><div class="tip">提示：所有结果均由浏览器本地计算，可在课堂放心粘贴教学序列。</div>',
+  how_h:'实现原理',
+  how_body:'<h4>① Tm 三法</h4><p><b>最近邻法（主）</b>：Tm = 1000·ΔH / (ΔS + R·ln(Ct/x)) − 273.15，R=1.987 cal/(mol·K)，Ct 引物浓度（M），非自互补 x=4 / 自互补 x=1；ΔH、ΔS 用 SantaLucia 1998 的 10 个独立二核苷酸堆叠参数 + Allawi & SantaLucia 1997 起始项（A/T: 2.3/4.1，G/C: 0.1/−2.8），盐校正 ΔS += 0.368·(N−1)·ln[Na⁺]。<b>Wallace 规则</b>：Tm=2(A+T)+4(G+C)，仅 ≤14 nt 短链适用。<b>GC 公式</b>：Tm=64.9+41(GC−16.4)/N。三者对照教学"短引物为何不能用 Wallace"。</p><h4>② 二级结构筛查</h4><p>发夹：在引物内部寻找反向互补茎（≥阈值 bp）+ 环（≥3 nt）；自二聚体：滑动自身互补配对，特别标记 3′端互补。这是碱基配对筛查（flag），不是完整折叠自由能预测。</p><h4>③ 引物对设计与 penalty</h4><p>枚举模板上所有合规长度窗口作为正/反向引物候选；对每对计算 Tm、GC、3′端 GC clamp、同聚物、结构风险、产物长度，各项超界累加 penalty，升序返回前 N 组并逐项显示扣分明细。</p><h4>④ 简并引物与 PCR 模拟</h4><p>IUB 码各位点可能碱基数连乘得简并度；PCR 模拟对正向引物直接匹配、反向引物取反向互补后匹配，产物为正向 5′ → 反向 5′ 的 1-based 闭区间。</p><h4>⑤ 双链对照视图与结合位点微调（V1.1.0）</h4><p>按碱基把两条引物对齐到模板正链 / 负链：蓝色高亮为正向引物（与正链同序、退火到负链），橙色高亮为反向引物（与负链同序、退火到正链），★ 标记各自 3′端，淡绿底为产物区间。拖动滑块或点 ◀ ▶ 移动结合位点时，按当前引物长度从模板重新取序列（反向引物取反向互补），产物长度与 Tm 实时重算——用于直观理解"引物序列由模板结合位点决定"。</p><div class="tip">本工具为纯静态单文件 HTML，全部计算在浏览器内完成；绘图用原生 SVG 拼接，无任何外部依赖。</div>'
+},
+en:{
+  app_title1:'Bioinformatics Toolkit ',app_title2:'F: Primer Design & PCR Simulation',
+  app_sub:'-- Runs locally in your browser, no installation (for classroom teaching and self-study)',
+  tab1:'1. Single Primer',sb_nav:'Modules',sb_tip:'Click ‹ to collapse / › to expand the sidebar.',tab2:'2. Primer Pair Design',tab3:'3. Degenerate Primers',tab4:'4. PCR Simulation',
+  btn_example:'Example',btn_clear:'Clear',btn_close:'Close',btn_scope:'Scope notes',btn_how:'How it works',btn_theory:'Theory background',
+  foot_copy:'2026 | Bioinformatics Course Group | Honghe University | V 1.2.0',
+  t1_h2:'① Single primer analysis (Tm / GC / secondary structure)',
+  t1_hint:'Enter one primer (5′→3′). Tm is computed by three methods: nearest-neighbor (with salt correction, primary), Wallace rule (only for ≤14 nt), and GC formula; plus GC%, base composition, hairpin and self-dimer risk screening. The comparison shows why Wallace fails for short primers.',
+  t1_run:'Analyze',
+  t2_h2:'② Primer pair design (candidate enumeration + penalty ranking)',
+  t2_hint:'Input a template FASTA; enumerate primer pairs satisfying length/Tm/GC/product-size constraints and rank by total penalty. Each pair reports forward/reverse sequences, positions, Tm, GC%, 3′ end, structure risks and penalty breakdown. Reverse primers are located via reverse complement; products are 1-based closed intervals.',
+  t2_file:'Or upload template:',t2_adv:'Basic constraints',t2_adv2:'Thermodynamics & structure thresholds (defaults OK)',
+  t2_len:'Primer length (nt):',t2_tm:'Tm (°C):',t2_gc:'GC (%):',t2_prod:'Product size (bp):',
+  t2_topn:'Top N candidates:',t2_tmdiff:'Max Tm difference (°C):',t2_hairpin:'Hairpin stem threshold (bp):',
+  t2_run:'Design primers',t2_csv:'Export CSV',t2_svg:'Export map SVG',t2_png:'Export PNG',
+  p2Input:'>template\nATGGCCGATT… (paste template FASTA)',
+  t3_h2:'③ Degenerate primers (IUB codes & degeneracy)',
+  t3_hint:'Enter a primer with IUB degenerate codes (e.g. ATHGGNCC); the tool computes possible bases per site and total degeneracy (product of per-site counts), with a warning for high complexity.',
+  t3_run:'Compute degeneracy',t3_iub:'IUB codes: A/T/G/C; R=AG Y=CT S=GC W=AT K=GT M=AC; B=CGT D=AGT H=ACT V=ACG N=ACGT.',
+  p3Seq:'ATHGGNCC',
+  t4_h2:'④ PCR simulation (binding sites & product map)',
+  t4_hint:'Input a template and a primer pair; the tool locates the forward primer and the reverse complement of the reverse primer, draws a linear product map, and reports product length, both Tm values and suggested annealing temperature. Concept demo only, not quantitative PCR.',
+  p4Input:'>template\nATGGCCGATT… (paste template FASTA)',
+  p4_fwd:'Forward primer:',p4_rev:'Reverse primer:',t4_run:'Simulate PCR',
+  primer_seq:'Primer (5′→3′):',p1Seq:'AGCGGATAACAATTTCACACAGGA',
+  thermo_param:'Thermodynamic parameters',p_na:'Na⁺ (mM):',p_ct:'Primer conc. (nM):',
+  p_mg:'Use Na-equivalent estimate (with Mg²⁺)',
+  p_mg_hint:'(When checked, Na equivalent is folded in by von Ahsen formula; this teaching version ignores Mg²⁺ by default. Verify with Primer3 / NEB calculator for wet-lab work.)',
+  r_tm_nn:'Nearest-neighbor Tm (primary)',r_tm_wallace:'Wallace rule Tm',r_tm_gc:'GC formula Tm',
+  r_gc:'GC content',r_len:'Length',r_comp:'Base composition',r_hairpin:'Hairpin risk',r_dimer:'Self-dimer risk',
+  r_thermo:'Thermodynamic terms',r_dh:'ΔH (kcal/mol)',r_ds:'ΔS (cal/mol·K)',r_anneal:'Suggested annealing temp.',
+  risk_none:'None',risk_low:'Low',risk_mid:'Medium',risk_high:'High',
+  r_detail:'Structure screening detail',r_hairpin_note:'(Longest self-pairing stem; ≥ threshold flags risk; base-pairing screen, not folding free-energy prediction — a flag only)',
+  r_stack:'Stacking parameters:',r_init:'Initiation terms:',r_salt:'Salt correction:',
+  th_rank:'No.',th_fwd:'Forward (5′→3′)',th_rev:'Reverse (5′→3′)',
+  th_fpos:'Fwd position',th_rpos:'Rev position',th_prod:'Product (bp)',th_tmf:'Tm (F/R)',
+  th_gcf:'GC% (F/R)',th_3end:'3′ end',th_struct:'Structure risk',th_penalty:'penalty',th_detail:'Penalty detail',
+  pen_len:'Length',pen_gc:'GC',pen_tm:'Tm',pen_clamp_lo:'Weak 3′ end',pen_clamp_hi:'Stable 3′ end',pen_homo:'Homopolymer',pen_hp:'Hairpin',pen_dimer:'Dimer',
+  r_pair_title:'Candidate primer pairs (penalty ascending)',
+  r_map_title:'Product location map',r_map_leg:'Blue arrow = forward primer, orange arrow = reverse primer, gray = template',
+  al_title2:'Double-strand alignment view (click any row above)',al_title4:'Double-strand alignment view (blue = forward primer, orange = reverse primer, ★ = 3′ end)',
+  al_slide:'Binding-site tuning (drag slider → primer sequence updates automatically)',al_fwdpos:'Forward start:',al_revpos:'Reverse start:',
+  al_slide_hint:'Sliding re-reads the primer sequence from the template at the current length (reverse primer is reverse-complemented), simulating primer changes as the binding site moves; product size and Tm are recalculated live.',
+  al_leg:'Blue highlight = forward primer on the plus strand; orange highlight = reverse primer on the minus strand; ★ = 3′ end; | / ⋮ = pairing; ⋯ = folded middle region (both primer regions are shown base-by-base).',
+  al_click:'↑ Click any row to switch the double-strand alignment view below to that primer pair.',
+  r_deg:'Degeneracy',r_deg_sites:'Per-site expansion',r_deg_warn:'High degeneracy: large primer pool complexity; consider fewer degenerate sites or a mixed primer set.',
+  r_pcr_prod:'Product length',r_pcr_bind:'Binding sites',r_pcr_anneal:'Suggested annealing temp.',
+  m_empty:'✗ No sequence recognized: paste FASTA or nucleotide sequence (A/C/G/T).',
+  m_bad_primer:'✗ Invalid primer characters: only A/C/G/T (IUB codes in degenerate mode).',
+  m_p1_ok:(nm,nn,wa,gcx)=>'✓ Done: nearest-neighbor Tm '+nn+' °C / Wallace '+wa+' °C / GC formula '+gcx+' °C.',
+  m_p2_no:'✗ No primer pair satisfies the constraints: relax Tm / GC / product size, or use a longer template.',
+  m_p2_ok:(n,total)=>'✓ Enumerated '+total+' pairs, showing top '+n+' (penalty ascending).',
+  m_p2_multi:(n,first)=>'(Input has '+n+' sequences; only the first is used: '+first+')',
+  m_p3_ok:(deg)=>'✓ Degeneracy computed: '+deg+' possible sequences.',
+  m_p4_ok:(len,f,r)=>'✓ PCR simulation done: product '+len+' bp, forward '+f+'… / reverse …'+r+'.',
+  m_p4_nobind:'✗ Could not find both binding sites: check primers (reverse primer should be its 5′→3′ sequence; the tool reverse-complements it for matching).',
+  m_p4_reverse:'The two primers point away from each other / overlap, so no product forms — drag the reverse primer downstream of the forward primer.',
+  m_export_svg:'✓ SVG exported.',m_export_png:'✓ PNG exported.',
+  m_export_fail:'✗ Export unavailable in this environment; open in a real browser.',
+  m_cleared:'Cleared.',
+  scope_h:'Scope notes',
+  scope_body:'<h4>Applicable</h4><ul><li>Undergraduate molecular biology / bioinformatics PCR primer-design demos: three-method Tm comparison, GC & 3′-end evaluation, hairpin/dimer risk screening, degenerate primers, product maps;</li><li>Teaching-scale templates (≤100 kb) computed fully locally in the browser, no software install;</li><li>Works with Toolkit A (sequence processing) and B (nucleic acid analysis): inspect the gene first, then design primers.</li></ul><h4>Not applicable</h4><ul><li>Ordering primers for real wet-lab experiments: this is a teaching version — verify with Primer3 / Primer-BLAST / NEB Tm Calculator;</li><li>qPCR probes (TaqMan), long-range high-fidelity PCR, methylation / chimeric primers;</li><li>Genome-scale batch primer design (use Primer3 command line).</li></ul><div class="warn">Note: Primer3 is GPL-3. This tool only re-implements its published algorithm ideas (nearest-neighbor thermodynamics, penalty ranking, structure screening); no source code or binary is copied.</div><div class="tip">All results are computed locally in the browser — safe to paste teaching sequences in class.</div>',
+  how_h:'How it works',
+  how_body:'<h4>① Three Tm methods</h4><p><b>Nearest-neighbor (primary)</b>: Tm = 1000·ΔH / (ΔS + R·ln(Ct/x)) − 273.15, R=1.987 cal/(mol·K), Ct primer concentration (M), x=4 (non-self-complementary) / x=1 (self-complementary); ΔH/ΔS use SantaLucia 1998 10 nearest-neighbor stacking parameters + Allawi & SantaLucia 1997 initiation terms (A/T: 2.3/4.1, G/C: 0.1/−2.8), salt correction ΔS += 0.368·(N−1)·ln[Na⁺]. <b>Wallace</b>: Tm=2(A+T)+4(G+C), short (≤14 nt) only. <b>GC formula</b>: Tm=64.9+41(GC−16.4)/N. The comparison teaches why Wallace fails for short primers.</p><h4>② Structure screening</h4><p>Hairpin: find reverse-complementary stem (≥ threshold bp) + loop (≥3 nt) within a primer; self-dimer: slide self-complementarity, flagging 3′-end pairing. A base-pairing screen (flag), not full folding free-energy prediction.</p><h4>③ Primer pair design & penalty</h4><p>Enumerate all compliant windows on the template as forward/reverse candidates; compute Tm, GC, 3′ GC clamp, homopolymers, structure risk and product size for each pair; accumulate penalty for violations, return top N with a per-item breakdown.</p><h4>④ Degenerate primers & PCR simulation</h4><p>IUB degeneracy = product of per-site base counts; PCR simulation matches the forward primer directly and the reverse complement of the reverse primer; product = 1-based closed interval from forward 5′ to reverse 5′.</p><h4>⑤ Double-strand alignment & binding-site tuning (v1.1.0)</h4><p>Primers are aligned base-by-base to the template: blue highlight = forward primer (same sequence as the plus strand, annealing to the minus strand), orange highlight = reverse primer (same as the minus strand, annealing to the plus strand), ★ marks each 3′ end, and a pale green band marks the product. Dragging a slider or clicking ◀ ▶ moves the binding site; the primer sequence is re-read from the template at its current length (reverse primer reverse-complemented), with product size and Tm recalculated live — a visual demonstration that primer sequence is determined by its binding site.</p><div class="tip">Pure static single-file HTML; all computation in-browser; graphics drawn with native SVG; no external dependencies.</div>'
+}};
+
+/* ================= 纯算法层（可测试） ================= */
+/* SantaLucia 1998 10 个独立二核苷酸最近邻参数 [ΔH kcal/mol, ΔS cal/mol·K] */
+const NN={
+  AA:[-7.9,-22.2], TT:[-7.9,-22.2],
+  AT:[-7.2,-20.4], TA:[-7.2,-21.3],
+  CA:[-8.5,-22.7], TG:[-8.5,-22.7],
+  GT:[-8.4,-22.4], AC:[-8.4,-22.4],
+  CT:[-7.8,-21.0], AG:[-7.8,-21.0],
+  GA:[-8.2,-22.2], TC:[-8.2,-22.2],
+  CG:[-10.6,-27.2], GC:[-9.8,-24.4],
+  GG:[-8.0,-19.9], CC:[-8.0,-19.9]
+};
+const R_GAS=1.987; // cal/(mol·K)
+const COMP={A:'T',T:'A',G:'C',C:'G',N:'N'};
+function revcomp(s){let o='';for(let i=s.length-1;i>=0;i--)o+=COMP[s[i]]||'N';return o;}
+function gcPct(s){let g=0,c=0,n=0;for(const ch of s){if(ch==='G'||ch==='C'){g++;n++;}else if(ch==='A'||ch==='T'){n++;}}return n?100*(g+c)/n:0;}
+
+/* 最近邻 Tm —— 返回完整分解，便于教学展示与测试 */
+function tmNN(seq,naMm,ctNm){
+  const s=String(seq||'').toUpperCase().replace(/[^ACGT]/g,'');
+  if(s.length<2)return null;
+  let dH=0,dS=0,bad=false;
+  for(let i=0;i+1<s.length;i++){
+    const p=NN[s.substr(i,2)];
+    if(!p){bad=true;continue;}
+    dH+=p[0];dS+=p[1];
+  }
+  if(bad)return null;
+  // Allawi & SantaLucia 1997 起始项：A/T = 2.3/4.1，G/C = 0.1/−2.8（每端）
+  const initAT=[2.3,4.1], initGC=[0.1,-2.8];
+  const ia=(s[0]==='A'||s[0]==='T')?initAT:initGC;
+  const ib=(s[s.length-1]==='A'||s[s.length-1]==='T')?initAT:initGC;
+  dH+=ia[0]+ib[0];dS+=ia[1]+ib[1];
+  // 自互补对称校正
+  const rc=revcomp(s);
+  const self=(s===rc);
+  if(self)dS+=-1.4;
+  // 盐校正 SantaLucia 1998: ΔS += 0.368*(N-1)*ln[Na+]
+  const naM=Math.max(1e-6,(naMm||50)/1000);
+  const salt=0.368*(s.length-1)*Math.log(naM);
+  dS+=salt;
+  const ctM=Math.max(1e-12,(ctNm||250)*1e-9); // nM → M
+  const x=self?1:4;
+  const tm=(dH*1000)/(dS+R_GAS*Math.log(ctM/x))-273.15;
+  return {tm:tm,dH:dH,dS:dS,self:self,salt:salt,init:[ia,ib],n:s.length};
+}
+function tmWallace(seq){
+  const s=String(seq||'').toUpperCase().replace(/[^ACGT]/g,'');
+  let a=0,t=0,g=0,c=0;for(const ch of s){if(ch==='A')a++;else if(ch==='T')t++;else if(ch==='G')g++;else if(ch==='C')c++;}
+  return 2*(a+t)+4*(g+c);
+}
+function tmGc(seq){
+  const s=String(seq||'').toUpperCase().replace(/[^ACGT]/g,'');
+  if(!s.length)return NaN;
+  const gc=(s.match(/[GC]/g)||[]).length;
+  return 64.9+41*(gc-16.4)/s.length;
+}
+/* 自配对茎长（发夹筛查简化）：返回最长反向互补连续配对长度及是否涉及 3′端 */
+function selfStem(seq,minStem){
+  const s=String(seq||'').toUpperCase().replace(/[^ACGT]/g,'');
+  const L=s.length,min=minStem||4;
+  let best={len:0,i:-1,j:-1,three:false};
+  // 枚举茎起点 i<j，要求间隔 ≥3（环）
+  for(let i=0;i<L;i++){
+    for(let j=i+min+2;j<L;j++){
+      let k=0;
+      while(i+k<L && j-k>=0 && COMP[s[i+k]]===s[j-k] && s[i+k]!=='N' && s[j-k]!=='N'){k++;}
+      if(k>=min && k>best.len){
+        best={len:k,i:i,j:j,three:(j>=L-4)};
+      }
+    }
+  }
+  return best;
+}
+/* 自二聚体筛查：自身正链 vs 反向互补，最长连续配对 */
+function selfDimer(seq){
+  const s=String(seq||'').toUpperCase().replace(/[^ACGT]/g,'');
+  const rc=revcomp(s),L=s.length;
+  let best={len:0,three:false};
+  for(let off=-(L-2);off<=L-2;off++){
+    let k=0,threeEnd=false;
+    for(let i=0;i<L;i++){
+      const j=i+off;
+      if(j<0||j>=L)continue;
+      if(COMP[s[i]]===rc[j] && s[i]!=='N'){
+        k++;
+        // 记录 3′端参与配对（i 接近原序列 3′端）
+        if(i>=L-4||j>=L-4)threeEnd=true;
+      }else{
+        if(k>best.len||(k===best.len&&threeEnd))best={len:k,three:threeEnd||best.three};
+        k=0;threeEnd=false;
+      }
+    }
+    if(k>best.len||(k===best.len&&threeEnd))best={len:k,three:threeEnd||best.three};
+  }
+  return best;
+}
+function riskLevel(len,thr,threeEnd){
+  if(len===0)return 'none';
+  if(len>=thr+2||(threeEnd&&len>=thr))return 'high';
+  if(len>=thr)return 'mid';
+  return 'low';
+}
+/* 3′端 GC clamp：末端 5 nt 中 G/C 个数 */
+function gcClamp(seq){
+  const s=String(seq||'').toUpperCase().replace(/[^ACGT]/g,'');
+  const tail=s.slice(-5);
+  return (tail.match(/[GC]/g)||[]).length;
+}
+/* 同聚物最长串 */
+function maxHomopolymer(seq){
+  const s=String(seq||'').toUpperCase().replace(/[^ACGT]/g,'');
+  let best=0,cur=1;
+  for(let i=1;i<s.length;i++){if(s[i]===s[i-1])cur++;else cur=1;if(cur>best)best=cur;}
+  return s.length?best:0;
+}
+/* IUB 简并码 */
+const IUB={A:['A'],T:['T'],G:['G'],C:['C'],R:['A','G'],Y:['C','T'],S:['G','C'],W:['A','T'],K:['G','T'],M:['A','C'],B:['C','G','T'],D:['A','G','T'],H:['A','C','T'],V:['A','C','G'],N:['A','C','G','T']};
+function degeneracy(seq){
+  const s=String(seq||'').toUpperCase();
+  let deg=1,sites=[];
+  for(const ch of s){
+    const set=IUB[ch];
+    if(!set)return null;
+    deg*=set.length;
+    sites.push({code:ch,bases:set.join(''),n:set.length});
+  }
+  return {deg:deg,sites:sites};
+}
+/* 在模板中查找引物匹配位点（正向直接匹配；传 revcomp 后的引物用于反向） */
+function findSites(tpl,primer){
+  const s=String(tpl||'').toUpperCase().replace(/[^ACGTN]/g,'');
+  const p=String(primer||'').toUpperCase().replace(/[^ACGT]/g,'');
+  const hits=[];
+  if(!p.length)return hits;
+  for(let i=0;i+p.length<=s.length;i++){
+    let ok=true;
+    for(let k=0;k<p.length;k++){
+      const t=s[i+k];
+      if(t!=='N'&&t!==p[k]){ok=false;break;}
+    }
+    if(ok)hits.push(i); // 0-based start
+  }
+  return hits;
+}
+/* penalty 计算：返回 {total, items:[{label,pts}]} */
+function primerPenalty(seq,opt){
+  const o=opt||{};
+  const items=[];let total=0;
+  const L=seq.length;
+  if(o.lenMin!=null&&L<o.lenMin){const p=(o.lenMin-L)*2;items.push({k:'pen_len',pts:p});total+=p;}
+  if(o.lenMax!=null&&L>o.lenMax){const p=(L-o.lenMax)*2;items.push({k:'pen_len',pts:p});total+=p;}
+  const gc=gcPct(seq);
+  if(o.gcMin!=null&&gc<o.gcMin){const p=(o.gcMin-gc)*0.3;items.push({k:'pen_gc',pts:p});total+=p;}
+  if(o.gcMax!=null&&gc>o.gcMax){const p=(gc-o.gcMax)*0.3;items.push({k:'pen_gc',pts:p});total+=p;}
+  const nn=tmNN(seq,o.na||50,o.ct||250);
+  if(nn){
+    if(o.tmMin!=null&&nn.tm<o.tmMin){const p=(o.tmMin-nn.tm)*1.5;items.push({k:'pen_tm',pts:p});total+=p;}
+    if(o.tmMax!=null&&nn.tm>o.tmMax){const p=(nn.tm-o.tmMax)*1.5;items.push({k:'pen_tm',pts:p});total+=p;}
+  }
+  const clamp=gcClamp(seq);
+  if(clamp<1){items.push({k:'pen_clamp_lo',pts:3});total+=3;}
+  if(clamp>3){items.push({k:'pen_clamp_hi',pts:2});total+=2;}
+  const homo=maxHomopolymer(seq);
+  if(homo>=4){const p=(homo-3)*1.5;items.push({k:'pen_homo',pts:p});total+=p;}
+  const hp=selfStem(seq,o.hp||4);
+  const hpRisk=riskLevel(hp.len,o.hp||4,hp.three);
+  if(hpRisk==='mid'){items.push({k:'pen_hp',pts:3});total+=3;}
+  if(hpRisk==='high'){items.push({k:'pen_hp',pts:6});total+=6;}
+  const dim=selfDimer(seq);
+  const dimRisk=riskLevel(dim.len,o.hp||4,dim.three);
+  if(dimRisk==='mid'){items.push({k:'pen_dimer',pts:3});total+=3;}
+  if(dimRisk==='high'){items.push({k:'pen_dimer',pts:6});total+=6;}
+  return {total:total,items:items,nn:nn,gc:gc,clamp:clamp,homo:homo,hp:hp,dim:dim,hpRisk:hpRisk,dimRisk:dimRisk};
+}
+
+/* ================= 通用工具 ================= */
+function parseFasta(txt){
+  if(!txt||!txt.trim())return [];
+  if(!/>/.test(txt)){const s=txt.replace(/\s+/g,'').toUpperCase().replace(/[^ACGTN]/g,'');return s?[{name:'seq',seq:s}]:[];}
+  const recs=[];let cur=null;
+  txt.split(/\r?\n/).forEach(line=>{
+    if(/^>/.test(line)){cur={name:line.slice(1).trim()||('seq'+(recs.length+1)),seq:''};recs.push(cur);}
+    else if(cur){cur.seq+=line.replace(/\s+/g,'').toUpperCase().replace(/[^ACGTN]/g,'');}
+  });
+  return recs.filter(r=>r.seq);
+}
+function normPrimer(s){return String(s||'').toUpperCase().replace(/[^ACGT]/g,'');}
+function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escAttr(s){return esc(s).replace(/"/g,'&quot;');}
+function fmt(n,d){return (Math.round(n*Math.pow(10,d||0))/Math.pow(10,d||0)).toLocaleString('en-US');}
+function setLog(el,msg,cls,add){
+  if(add){
+    const line=document.createElement('div');
+    if(cls)line.className=cls;
+    line.textContent=msg;el.appendChild(line);el.scrollTop=el.scrollHeight;return;
+  }
+  el.innerHTML='';const line=document.createElement('div');
+  if(cls)line.className=cls;line.textContent=msg;el.appendChild(line);
+}
+function readFile(inputEl,cb){
+  const f=inputEl.files&&inputEl.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>cb(String(rd.result),f.name);rd.readAsText(f);
+}
+function download(text,fn,mime){
+  try{
+    const blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  }catch(e){return false;}
+  return true;
+}
+function csvCell(v){const s=String(v==null?'':v);return /[",\r\n]/.test(s)?('"'+s.replace(/"/g,'""')+'"'):s;}
+function svgExport(svg,fn,isPng,logEl){
+  try{
+    const blob=new Blob([svg],{type:'image/svg+xml'});
+    if(!isPng){
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+      setLog(logEl,t('m_export_svg'),'ok');
+    }else{
+      const url=URL.createObjectURL(blob);const img=new Image();
+      img.onload=()=>{
+        const cv=document.createElement('canvas');
+        const vb=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+        cv.width=vb?Math.round(+vb[1]*2):1600;cv.height=vb?Math.round(+vb[2]*2):600;
+        const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+        ctx.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+        cv.toBlob(b=>{
+          if(!b){setLog(logEl,t('m_export_fail'),'warn');return;}
+          const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;a.click();
+          setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+          setLog(logEl,t('m_export_png'),'ok');
+        });
+      };
+      img.onerror=()=>setLog(logEl,t('m_export_fail'),'warn');
+      img.src=url;
+    }
+  }catch(e){setLog(logEl,t('m_export_fail'),'warn');}
+}
+const riskClass={none:'risk-lo',low:'risk-lo',mid:'risk-mid',high:'risk-hi'};
+function riskText(rv){return t('risk_'+rv);}
+
+/* ================= 渲染：卡片 ================= */
+function cardsHtml(pairs){
+  const rows=[
+    [t('r_tm_nn'),pairs.nn?fmt(pairs.nn.tm,2)+' °C':'—'],
+    [t('r_gc'),fmt(pairs.gc,1)+'%'],
+    [t('r_len'),pairs.seq.length+' nt'],
+    [t('r_hairpin'),riskText(pairs.hpRisk)],
+    [t('r_dimer'),riskText(pairs.dimRisk)]
+  ];
+  let s='<div class="cards">';
+  rows.forEach(r=>{s+='<div class="card"><div class="v">'+r[1]+'</div><div class="k">'+r[0]+'</div></div>';});
+  s+='</div>';return s;
+}
+
+/* ================= 模式① 单条引物分析 ================= */
+const EX1='AGCGGATAACAATTTCACACAGGA';
+function runP1(){
+  const seq=normPrimer($('p1Seq').value);
+  if(seq.length<2){setLog($('p1Log'),t('m_bad_primer'),'warn');return;}
+  const na=parseFloat($('pNa').value)||50;
+  const ct=parseFloat($('pCt').value)||250;
+  const hpThr=4;
+  const nn=tmNN(seq,na,ct);
+  const wallace=tmWallace(seq),gcF=tmGc(seq),gc=gcPct(seq);
+  const hp=selfStem(seq,hpThr),dim=selfDimer(seq);
+  const hpRisk=riskLevel(hp.len,hpThr,hp.three),dimRisk=riskLevel(dim.len,hpThr,dim.three);
+  let log=t('m_p1_ok',seq.length,nn?fmt(nn.tm,2):'—',fmt(wallace,1),fmt(gcF,2));
+  setLog($('p1Log'),log,'ok');
+  if(seq.length>14)setLog($('p1Log'),(lang==='zh'?'! Wallace 规则仅适用于 ≤14 nt 的短引物，本例较长，请以最近邻法为准。':'! Wallace rule is only valid for ≤14 nt oligos; use the nearest-neighbor value for this longer primer.'),'warn',true);
+  if(nn)setLog($('p1Log'),'  '+t('r_thermo')+': ΔH='+fmt(nn.dH,1)+' / ΔS='+fmt(nn.dS,1)+(nn.self?' (self-complementary, x=1)':''),null,true);
+  // 卡片
+  let html=cardsHtml({nn:nn,gc:gc,seq:seq,hpRisk:hpRisk,dimRisk:dimRisk});
+  // 详细表
+  html+='<table class="rt"><thead><tr><th>'+t('r_tm_nn')+'</th><th>'+t('r_tm_wallace')+'</th><th>'+t('r_tm_gc')+'</th><th>'+t('r_gc')+'</th><th>'+t('r_len')+'</th><th>'+t('r_anneal')+'</th></tr></thead><tbody>';
+  html+='<tr><td class="num">'+(nn?fmt(nn.tm,2):'—')+'</td><td class="num">'+fmt(wallace,1)+'</td><td class="num">'+fmt(gcF,2)+'</td><td class="num">'+fmt(gc,1)+'%</td><td class="num">'+seq.length+'</td><td class="num">'+(nn?fmt(nn.tm-5,1)+' °C':'—')+'</td></tr>';
+  html+='</tbody></table>';
+  // 碱基组成
+  const comp={A:0,T:0,G:0,C:0};for(const ch of seq)comp[ch]=(comp[ch]||0)+1;
+  html+='<div class="hint" style="margin-top:10px"><b>'+t('r_comp')+'</b>: A '+comp.A+' / T '+comp.T+' / G '+comp.G+' / C '+comp.C+'</div>';
+  html+='<h3>'+t('r_detail')+'</h3><p class="hint">'+t('r_hairpin_note')+'</p>';
+  html+='<table class="rt"><thead><tr><th>'+t('r_hairpin')+'</th><th>'+t('r_dimer')+'</th><th>3′ GC clamp</th><th>'+t('r_stack').replace('：','')+'</th></tr></thead><tbody><tr>';
+  html+='<td><span class="'+riskClass[hpRisk]+'">'+riskText(hpRisk)+'</span> (stem '+hp.len+' bp)</td>';
+  html+='<td><span class="'+riskClass[dimRisk]+'">'+riskText(dimRisk)+'</span> (match '+dim.len+' bp)</td>';
+  html+='<td class="num">'+gcClamp(seq)+' / 5</td><td class="num">'+seq.length+' steps</td>';
+  html+='</tr></tbody></table>';
+  if(nn){
+    html+='<div class="hint" style="margin-top:8px">'+t('r_init')+' A/T: ΔH 2.3, ΔS 4.1；G/C: ΔH 0.1, ΔS −2.8。'+t('r_salt')+' 0.368×'+(nn.n-1)+'×ln([Na⁺]) = '+fmt(nn.salt,2)+'。</div>';
+  }
+  $('p1Out').innerHTML=html;
+}
+
+/* ================= 模式② 引物对设计 ================= */
+let lastPairs=[],lastSvg='',lastP2Idx=0;
+function designPairs(){
+  const recs=parseFasta($('p2Input').value);
+  if(!recs.length){setLog($('p2Log'),t('m_empty'),'warn');return;}
+  if(recs.length>1)setLog($('p2Log'),t('m_p2_multi',recs.length,recs[0].name),null);
+  const tpl=recs[0].seq;
+  const lenMin=parseInt($('p2LenMin').value)||18,lenMax=parseInt($('p2LenMax').value)||25;
+  const tmMin=parseFloat($('p2TmMin').value)||55,tmMax=parseFloat($('p2TmMax').value)||65;
+  const gcMin=parseFloat($('p2GcMin').value)||40,gcMax=parseFloat($('p2GcMax').value)||60;
+  const prodMin=parseInt($('p2ProdMin').value)||100,prodMax=parseInt($('p2ProdMax').value)||2000;
+  const topN=parseInt($('p2TopN').value)||10;
+  const na=parseFloat($('p2Na').value)||50,ct=parseFloat($('p2Ct').value)||250;
+  const tmDiff=parseFloat($('p2TmDiff').value)||5,hpThr=parseInt($('p2Hp').value)||4;
+  const opt={lenMin:lenMin,lenMax:lenMax,tmMin:tmMin,tmMax:tmMax,gcMin:gcMin,gcMax:gcMax,na:na,ct:ct,hp:hpThr};
+  // 一步线性扫描：把每个合规窗口同时视为「正向引物」和「反向引物的结合位点」。
+  // 正向引物 f 位于模板 [i, i+Lf)；反向引物结合位点 w 位于 [j, j+Lr)，其引物序列 = revcomp(w)。
+  // 产物 = [f.start+1, j+Lr]（1-based 闭区间），要求 j >= i+Lf（不重叠）且 prodMin<=产物<=prodMax。
+  // 为避免 O(n²)：先按位置枚举所有长度窗口（O(n·L)），再用「位置→候选列表」索引，
+  // 对每个正向候选只在下游 prodMin..prodMax 的范围内找反向结合位点（O(n·L·prodWindow) 有上界）。
+  const MAX_WIN = 4000; // 位置采样上限，防止超长模板卡死
+  const step = Math.max(1, Math.ceil(tpl.length / MAX_WIN));
+  const fwd=[], revByStart={};
+  for(let i=0;i<tpl.length;i+=step){
+    // 正向候选：序列 = tpl[i..i+Lf]
+    for(let Lf=lenMin;Lf<=lenMax;Lf++){
+      if(i+Lf>tpl.length)break;
+      const s=tpl.substr(i,Lf);
+      if(/[^ACGT]/.test(s))continue;
+      const p=primerPenalty(s,opt);
+      if(p.total>16||!p.nn)continue;
+      fwd.push({seq:s,start:i,end:i+Lf-1,p:p,tm:p.nn.tm,gc:p.gc,L:Lf});
+    }
+    // 反向结合位点候选：w = tpl[i..i+Lr]，引物 = revcomp(w)，记其结合区间 [i, i+Lr)
+    for(let Lr=lenMin;Lr<=lenMax;Lr++){
+      if(i+Lr>tpl.length)break;
+      const w=tpl.substr(i,Lr);
+      if(/[^ACGT]/.test(w))continue;
+      const r=revcomp(w);
+      const p=primerPenalty(r,opt);
+      if(p.total>16||!p.nn)continue;
+      (revByStart[i]=revByStart[i]||[]).push({seq:r,start:i,end:i+Lr-1,p:p,tm:p.nn.tm,gc:p.gc,L:Lr});
+    }
+  }
+  // 收集所有反向结合位点的起始位置并排序，便于二分
+  const revStarts=Object.keys(revByStart).map(Number).sort((a,b)=>a-b);
+  function lowerBound(arr,v){let lo=0,hi=arr.length;while(lo<hi){const mid=(lo+hi)>>1;if(arr[mid]<v)lo=mid+1;else hi=mid;}return lo;}
+  const uniq=[];const seen={};
+  fwd.forEach(f=>{
+    // 反向结合位点 j 需 >= f.end+1，且产物 j+Lr - f.start ∈ [prodMin, prodMax]
+    // 因 Lr∈[lenMin,lenMax]，j 的宽松下界 = f.start+prodMin-lenMax，上界 = f.start+prodMax-lenMin
+    const jLo=Math.max(f.end+1, f.start+prodMin-lenMax);
+    const jHi=f.start+prodMax-lenMin;
+    let k=lowerBound(revStarts,jLo);
+    while(k<revStarts.length && revStarts[k]<=jHi){
+      const j=revStarts[k];
+      revByStart[j].forEach(r=>{
+        const prod=(r.end+1)-f.start;
+        if(prod<prodMin||prod>prodMax)return;
+        if(Math.abs(f.tm-r.tm)>tmDiff)return;
+        const key=f.seq+'|'+r.seq;
+        if(seen[key])return;
+        seen[key]=1;
+        uniq.push({f:f,r:r,prod:prod,total:f.p.total+r.p.total});
+      });
+      k++;
+    }
+  });
+  uniq.sort((a,b)=>a.total-b.total);
+  const top=uniq.slice(0,topN);
+  lastPairs=top;
+  if(!top.length){setLog($('p2Log'),t('m_p2_no'),'warn');$('p2Out').innerHTML='';$('p2Preview').innerHTML='';return;}
+  setLog($('p2Log'),t('m_p2_ok',top.length,uniq.length),'ok');
+  // 表格
+  let html='<h3>'+t('r_pair_title')+'</h3><table class="rt"><thead><tr>';
+  [t('th_rank'),t('th_fwd'),t('th_rev'),t('th_fpos'),t('th_rpos'),t('th_prod'),t('th_tmf'),t('th_gcf'),t('th_3end'),t('th_struct'),t('th_penalty'),t('th_detail')].forEach(h=>{html+='<th>'+h+'</th>';});
+  html+='</tr></thead><tbody>';
+  top.forEach((p,i)=>{
+    const structRisk=(p.f.p.hpRisk==='high'||p.r.p.hpRisk==='high'||p.f.p.dimRisk==='high'||p.r.p.dimRisk==='high')?'high':((p.f.p.hpRisk==='mid'||p.r.p.hpRisk==='mid')?'mid':'low');
+    const detail=p.f.p.items.concat(p.r.p.items).map(it=>(t(it.k)||it.k)+' '+fmt(it.pts,1)).join('；')||'—';
+    html+='<tr class="clickable" data-idx="'+i+'"><td class="num">'+(i+1)+'</td>';
+    html+='<td class="seqmono">'+p.f.seq+'</td><td class="seqmono">'+p.r.seq+'</td>';
+    html+='<td class="num">'+(p.f.start+1)+'-'+(p.f.end+1)+'</td><td class="num">'+(p.r.start+1)+'-'+(p.r.end+1)+'</td>';
+    html+='<td class="num">'+p.prod+'</td>';
+    html+='<td class="num">'+fmt(p.f.tm,1)+' / '+fmt(p.r.tm,1)+'</td>';
+    html+='<td class="num">'+fmt(p.f.gc,0)+' / '+fmt(p.r.gc,0)+'</td>';
+    html+='<td class="num">'+p.f.p.clamp+' / '+p.r.p.clamp+'</td>';
+    html+='<td><span class="'+riskClass[structRisk]+'">'+riskText(structRisk)+'</span></td>';
+    html+='<td class="num">'+fmt(p.total,1)+'</td>';
+    html+='<td class="hint" style="font-size:11px">'+esc(detail)+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  html+='<div class="hint" style="margin-top:6px">'+t('al_click')+'</div>';
+  $('p2Out').innerHTML=html;
+  $('p2Out').querySelectorAll('tr.clickable').forEach(tr=>{
+    tr.addEventListener('click',()=>{
+      const i=+tr.dataset.idx;
+      $('p2Out').querySelectorAll('tr.clickable').forEach(x=>x.classList.remove('sel'));
+      tr.classList.add('sel');
+      showAlign2(i);
+    });
+  });
+  showAlign2(0);
+  lastSvg=pairsSvg(top,recs[0].name,tpl.length);
+  $('p2Preview').innerHTML='<div class="hint"><b>'+t('r_map_title')+'</b> — '+t('r_map_leg')+'</div>'+lastSvg;
+}
+/* 点击候选行显示该引物对的双链对照 */
+function showAlign2(i){
+  const p=lastPairs[i];
+  if(!p)return;
+  lastP2Idx=i;
+  const recs=parseFasta($('p2Input').value);
+  if(!recs.length)return;
+  $('p2Align').hidden=false;
+  $('p2AlignBody').innerHTML=seqView(recs[0].seq,p.f.start,p.r.start,p.f.seq,p.r.seq);
+}
+function pairsSvg(top,name,slen){
+  const W=880,H=Math.max(150,60+top.length*34),l=60,r=40,pw=W-l-r;
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:100%;height:auto">';
+  s+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
+  const X=p=>l+pw*p/slen;
+  top.forEach((p,i)=>{
+    const y=48+i*34;
+    s+='<line x1="'+l+'" y1="'+y+'" x2="'+(l+pw)+'" y2="'+y+'" stroke="#dbe1e8" stroke-width="6"><title>'+esc(name)+' · '+slen+' bp</title></line>';
+    const fx1=X(p.f.start),fx2=X(p.f.end+1),rx1=X(p.r.start),rx2=X(p.r.end+1);
+    s+='<rect x="'+fx1+'" y="'+(y-6)+'" width="'+Math.max(2,fx2-fx1)+'" height="12" fill="#1668a8"><title>'+t('th_fwd')+': '+p.f.seq+' · '+(p.f.start+1)+'-'+(p.f.end+1)+'</title></rect>';
+    s+='<rect x="'+rx1+'" y="'+(y-6)+'" width="'+Math.max(2,rx2-rx1)+'" height="12" fill="#e08a1e"><title>'+t('th_rev')+': '+p.r.seq+' · '+(p.r.start+1)+'-'+(p.r.end+1)+'</title></rect>';
+    s+='<text x="'+(l-8)+'" y="'+(y+4)+'" font-size="11" text-anchor="end" fill="#61707d">#'+(i+1)+'</text>';
+    s+='<text x="'+(X(p.f.start)+X(p.r.end+1))/2+'" y="'+(y-10)+'" font-size="10" text-anchor="middle" fill="#0f548a">'+p.prod+' bp</text>';
+  });
+  s+='<text x="'+l+'" y="20" font-size="12" fill="#1f2933">'+esc(name)+' · '+slen+' bp</text>';
+  s+='</svg>';return s;
+}
+
+/* ================= V1.1.0 双链模板-引物对照视图 ================= */
+/* fs/rs 均为 0-based、在正链上的起点；f/r 为 5′→3′ 引物序列 */
+function seqView(tpl,fs,rs,f,r){
+  // SnapGene 式：两端引物区放大、中间长区段折叠为"⋯"，保证碱基可读
+  const WIN=10;
+  let A=Math.max(0,fs-WIN),B=Math.min(tpl.length,fs+f.length+WIN);
+  let C=Math.max(0,rs-WIN),D=Math.min(tpl.length,rs+r.length+WIN);
+  const merged=(B>=C-2);
+  if(merged){B=Math.max(B,D);C=-1;D=-1;}
+  const cols=[];
+  for(let p=A;p<B;p++)cols.push(p);
+  if(!merged){cols.push(-1,-1);for(let p=C;p<D;p++)cols.push(p);}
+  const N=cols.length;
+  const cell=15, lx=48, yF=44, yPlus=76, yPair=94, yMinus=112, yR=140;
+  const W=lx+N*cell+24, H=170;
+  const X=i=>lx+i*cell+cell/2;
+  const idxOf=p=>cols.indexOf(p);
+  const fa=idxOf(fs),fb=idxOf(fs+f.length-1),ra=idxOf(rs),rb=idxOf(rs+r.length-1);
+  const inF=i=>{const p=cols[i];return p>=0&&p>=fs&&p<fs+f.length;};
+  const inR=i=>{const p=cols[i];return p>=0&&p>=rs&&p<rs+r.length;};
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:100%;height:auto;font-family:Consolas,Menlo,monospace">';
+  s+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fbfdff"/>';
+  // 坐标刻度
+  for(let i=0;i<N;i++){
+    const p=cols[i];if(p<0||p%10!==0)continue;
+    s+='<text x="'+X(i)+'" y="14" font-size="9" text-anchor="middle" fill="#8493a0">'+(p+1)+'</text>';
+    s+='<line x1="'+X(i)+'" y1="18" x2="'+X(i)+'" y2="22" stroke="#c3cfda" stroke-width="1"/>';
+  }
+  // 产物区间淡绿底（两段分别画）
+  const segs=merged?[[A,B]]:[[A,B],[C,D]];
+  segs.forEach(g=>{
+    const ia=idxOf(g[0]),ib=idxOf(g[1]-1);
+    if(ia>=0&&ib>=ia)s+='<rect x="'+(lx+ia*cell)+'" y="'+(yF-16)+'" width="'+((ib-ia+1)*cell)+'" height="'+(yR-yF+34)+'" fill="#eef8f0" stroke="#bcdfc6" stroke-width="1" rx="3"/>';
+  });
+  // 正向引物条（蓝色，5′→3′ 向右，★ 在右端 3′）
+  if(fa>=0&&fb>=fa){
+    s+='<rect x="'+(lx+fa*cell)+'" y="'+(yF-11)+'" width="'+((fb-fa+1)*cell)+'" height="17" fill="#1668a8" rx="3"/>';
+    s+='<text x="'+X(fa)+'" y="'+(yF+2)+'" font-size="10" fill="#fff">5′</text>';
+    s+='<text x="'+X(fb)+'" y="'+(yF+2)+'" font-size="11" fill="#ffe082" text-anchor="middle">★</text>';
+    s+='<path d="M'+(lx+(fb+1)*cell+1)+' '+(yF-2)+' l6 4 -6 4 z" fill="#1668a8"/>';
+    s+='<text x="'+(lx+fa*cell-4)+'" y="'+(yF+2)+'" font-size="10" text-anchor="end" fill="#1668a8">F</text>';
+  }
+  // 正链碱基
+  s+='<text x="'+(lx-6)+'" y="'+(yPlus+4)+'" font-size="10" text-anchor="end" fill="#61707d">5′</text>';
+  for(let i=0;i<N;i++){
+    const p=cols[i],ch=p<0?'⋯':tpl[p];
+    if(inF(i))s+='<rect x="'+(lx+i*cell)+'" y="'+(yPlus-12)+'" width="'+cell+'" height="16" fill="#c8e0f3"/>';
+    s+='<text x="'+X(i)+'" y="'+yPlus+'" font-size="12" text-anchor="middle" fill="'+(p<0?'#9fb0bd':(inF(i)?'#0f548a':'#37474f'))+'" font-weight="'+(inF(i)?'bold':'normal')+'">'+ch+'</text>';
+  }
+  s+='<text x="'+(lx+N*cell+4)+'" y="'+(yPlus+4)+'" font-size="10" fill="#61707d">3′</text>';
+  // 配对线
+  for(let i=0;i<N;i++){
+    if(cols[i]<0)continue;
+    if(inF(i))s+='<text x="'+X(i)+'" y="'+yPair+'" font-size="10" text-anchor="middle" fill="#1668a8">|</text>';
+    if(inR(i))s+='<text x="'+X(i)+'" y="'+yPair+'" font-size="10" text-anchor="middle" fill="#e08a1e">⋮</text>';
+  }
+  // 负链碱基（正链互补）
+  s+='<text x="'+(lx-6)+'" y="'+(yMinus+4)+'" font-size="10" text-anchor="end" fill="#61707d">3′</text>';
+  for(let i=0;i<N;i++){
+    const p=cols[i],ch=p<0?'⋯':COMP[tpl[p]];
+    if(inR(i))s+='<rect x="'+(lx+i*cell)+'" y="'+(yMinus-12)+'" width="'+cell+'" height="16" fill="#fbe2c2"/>';
+    s+='<text x="'+X(i)+'" y="'+yMinus+'" font-size="12" text-anchor="middle" fill="'+(p<0?'#9fb0bd':(inR(i)?'#a85a16':'#37474f'))+'" font-weight="'+(inR(i)?'bold':'normal')+'">'+ch+'</text>';
+  }
+  s+='<text x="'+(lx+N*cell+4)+'" y="'+(yMinus+4)+'" font-size="10" fill="#61707d">5′</text>';
+  // 反向引物条（橙色，在负链下方；其 5′→3′ 方向从右向左，★ 在左端 3′）
+  if(ra>=0&&rb>=ra){
+    s+='<rect x="'+(lx+ra*cell)+'" y="'+(yR-11)+'" width="'+((rb-ra+1)*cell)+'" height="17" fill="#e08a1e" rx="3"/>';
+    s+='<text x="'+X(rb)+'" y="'+(yR+2)+'" font-size="10" fill="#fff" text-anchor="end">5′</text>';
+    s+='<text x="'+X(ra)+'" y="'+(yR+2)+'" font-size="11" fill="#fff" text-anchor="middle">★</text>';
+    s+='<path d="M'+(lx+ra*cell-1)+' '+(yR-2)+' l-6 4 6 4 z" fill="#e08a1e"/>';
+    s+='<text x="'+(lx+(rb+1)*cell+4)+'" y="'+(yR+2)+'" font-size="10" fill="#e08a1e">R</text>';
+  }
+  s+='<text x="'+lx+'" y="'+(H-6)+'" font-size="9" fill="#61707d">'+t('al_leg')+'</text>';
+  s+='</svg>';return s;
+}
+/* 滑块移动：按当前引物长度从模板重新取序列 */
+function slideP4(kind,delta,absolute){
+  const recs=parseFasta($('p4Input').value);
+  if(!recs.length)return;
+  const tpl=recs[0].seq;
+  const fl=normPrimer($('p4F').value).length,rl=normPrimer($('p4R').value).length;
+  if(fl<2||rl<2)return;
+  let fs=+$('p4Fs').value,rs=+$('p4Rs').value;
+  if(absolute!=null){if(kind==='f')fs=absolute;else rs=absolute;}
+  else if(kind==='f')fs+=delta;else rs+=delta;
+  fs=Math.max(0,Math.min(tpl.length-fl,fs));
+  rs=Math.max(0,Math.min(tpl.length-rl,rs));
+  $('p4Fs').value=fs;$('p4Rs').value=rs;
+  $('p4F').value=tpl.substr(fs,fl);
+  $('p4R').value=revcomp(tpl.substr(rs,rl));
+  runP4({fs:fs,rs:rs});
+}
+
+/* ================= 模式③ 简并引物 ================= */
+function runP3(){
+  const s=String($('p3Seq').value||'').toUpperCase().replace(/[^ACGTNRSWYKMBDHV]/g,'');
+  if(!s){setLog($('p3Log'),t('m_bad_primer'),'warn');return;}
+  const res=degeneracy(s);
+  if(!res){setLog($('p3Log'),t('m_bad_primer'),'warn');return;}
+  setLog($('p3Log'),t('m_p3_ok',res.deg),'ok');
+  if(res.deg>128)setLog($('p3Log'),'! '+t('r_deg_warn'),'warn',true);
+  let html='<div class="cards"><div class="card"><div class="v">'+res.deg+'</div><div class="k">'+t('r_deg')+'</div></div><div class="card"><div class="v">'+s.length+'</div><div class="k">'+t('r_len')+'</div></div></div>';
+  html+='<h3>'+t('r_deg_sites')+'</h3><table class="rt"><thead><tr><th>位点</th><th>IUB 码</th><th>可能碱基</th><th>简并数</th></tr></thead><tbody>';
+  res.sites.forEach((st,i)=>{html+='<tr><td class="num">'+(i+1)+'</td><td class="seqmono">'+st.code+'</td><td class="seqmono">'+st.bases+'</td><td class="num">'+st.n+'</td></tr>';});
+  html+='</tbody></table>';
+  $('p3Out').innerHTML=html;
+}
+
+/* ================= 模式④ PCR 模拟 ================= */
+let lastP4Svg='';
+function runP4(forced){
+  const recs=parseFasta($('p4Input').value);
+  if(!recs.length){setLog($('p4Log'),t('m_empty'),'warn');return;}
+  const tpl=recs[0].seq;
+  const f=normPrimer($('p4F').value),r=normPrimer($('p4R').value);
+  if(f.length<2||r.length<2){setLog($('p4Log'),t('m_bad_primer'),'warn');return;}
+  const fSites=findSites(tpl,f);       // 正向引物直接匹配模板的位置
+  const rSites=findSites(tpl,revcomp(r)); // 反向引物的反向互补在模板上的位置
+  if(!fSites.length||!rSites.length){setLog($('p4Log'),t('m_p4_nobind'),'warn');return;}
+  const na=50,ct=250;
+  const tf=tmNN(f,na,ct),tr=tmNN(r,na,ct);
+  // 取能形成产物的一对：正向位点 < 反向位点；滑块强制时用指定位点
+  let best=null;
+  if(forced&&forced.fs!=null&&forced.rs!=null){
+    best={fs:forced.fs,rs:forced.rs,prod:(forced.rs+r.length)-forced.fs};
+  }else{
+    fSites.forEach(fs=>{rSites.forEach(rs=>{
+      if(rs+f.length<=fs)return;
+      const prod=(rs+r.length)-fs;
+      if(!best||prod<best.prod)best={fs:fs,rs:rs,prod:prod};
+    });});
+  }
+  if(!best){setLog($('p4Log'),t('m_p4_nobind'),'warn');return;}
+  setLog($('p4Log'),t('m_p4_ok',best.prod,f.slice(-5),r.slice(-5)),'ok');
+  if(best.prod<=0)setLog($('p4Log'),'! '+t('m_p4_reverse'),'warn',true);
+  let html='<div class="cards"><div class="card"><div class="v">'+best.prod+'</div><div class="k">'+t('r_pcr_prod')+' (bp)</div></div>';
+  html+='<div class="card"><div class="v">'+(tf?fmt(tf.tm,1):'—')+' / '+(tr?fmt(tr.tm,1):'—')+'</div><div class="k">'+t('th_tmf')+'</div></div>';
+  html+='<div class="card"><div class="v">'+(tf?fmt(Math.min(tf.tm,tr.tm)-5,1):'—')+' °C</div><div class="k">'+t('r_anneal')+'</div></div></div>';
+  html+='<table class="rt"><thead><tr><th>'+t('r_pcr_bind')+'</th><th>'+t('th_fwd')+'</th><th>'+t('th_rev')+'</th></tr></thead><tbody>';
+  html+='<tr><td>1-based</td><td class="seqmono">'+(best.fs+1)+'-'+(best.fs+f.length)+' ('+f+')</td><td class="seqmono">'+(best.rs+1)+'-'+(best.rs+r.length)+' ('+r+')</td></tr>';
+  html+='</tbody></table>';
+  $('p4Out').innerHTML=html;
+  // V1.1.0 滑块初始化 + 双链对照图
+  $('p4Slide').hidden=false;
+  const fsEl=$('p4Fs'),rsEl=$('p4Rs');
+  fsEl.min=0;fsEl.max=Math.max(0,tpl.length-f.length);fsEl.value=best.fs;
+  rsEl.min=0;rsEl.max=Math.max(0,tpl.length-r.length);rsEl.value=best.rs;
+  $('p4FsPos').textContent=(best.fs+1);
+  $('p4RsPos').textContent=(best.rs+1);
+  $('p4Align').hidden=false;
+  $('p4AlignBody').innerHTML=seqView(tpl,best.fs,best.rs,f,r);
+  // SVG 产物图
+  const W=880,H=140,l=60,rp=40,pw=W-l-rp;
+  const X=p=>l+pw*p/tpl.length;
+  let sv='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:100%;height:auto">';
+  sv+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
+  sv+='<line x1="'+l+'" y1="70" x2="'+(l+pw)+'" y2="70" stroke="#9fb0bd" stroke-width="10"><title>'+esc(recs[0].name)+' · '+tpl.length+' bp</title></line>';
+  const fx1=X(best.fs),fx2=X(best.fs+f.length),rx1=X(best.rs),rx2=X(best.rs+r.length);
+  sv+='<rect x="'+fx1+'" y="64" width="'+Math.max(3,fx2-fx1)+'" height="12" fill="#1668a8"><title>'+t('th_fwd')+': '+f+'</title></rect>';
+  sv+='<rect x="'+rx1+'" y="64" width="'+Math.max(3,rx2-rx1)+'" height="12" fill="#e08a1e"><title>'+t('th_rev')+': '+r+'</title></rect>';
+  sv+='<line x1="'+fx2+'" y1="46" x2="'+rx1+'" y2="46" stroke="#1c7a3d" stroke-width="2"/>';
+  sv+='<text x="'+(fx2+rx1)/2+'" y="40" font-size="12" fill="#1c7a3d" text-anchor="middle">'+t('r_pcr_prod')+': '+best.prod+' bp</text>';
+  sv+='<text x="'+l+'" y="105" font-size="11" fill="#61707d">1</text>';
+  sv+='<text x="'+(l+pw)+'" y="105" font-size="11" fill="#61707d" text-anchor="end">'+tpl.length+' bp</text>';
+  sv+='</svg>';
+  lastP4Svg=sv;
+  $('p4Preview').innerHTML='<div class="hint"><b>'+t('r_map_title')+'</b> — '+t('r_map_leg')+'</div>'+sv;
+}
+
+/* ================= 事件绑定 ================= */
+function bindTab(){
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      $(b.dataset.tab).classList.add('active');
+    });
+  });
+}
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=t(el.dataset.i18n);if(typeof v==='string')el.textContent=v;});
+  document.querySelectorAll('[data-i18n="app_title2"]').forEach(function(el){var v=(typeof t==='function')?t('app_title2'):(L[lang]||L.zh).app_title2;var m=String(v).match(/^([A-Z])([\s\S]*)$/);if(m){el.innerHTML='<span class="ltr-badge">'+m[1]+'</span>'+m[2];}});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{const v=t(el.dataset.i18nPh);if(typeof v==='string')el.placeholder=v;});
+  document.querySelectorAll('[data-i18n-html]').forEach(el=>{const v=t(el.dataset.i18nHtml);if(typeof v==='string')el.innerHTML=v;});
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{const v=t(el.dataset.i18nTitle);if(typeof v==='string')el.title=v;});
+}
+function bindAll(){
+  bindTab();
+  $('btnLang').addEventListener('click',()=>{
+    lang=(lang==='zh')?'en':'zh';
+    $('btnLang').textContent=(lang==='zh')?'English':'中文';
+    applyI18n();
+    // 对照图内的图例词条随语言重渲染
+    if(!$('p2Align').hidden)showAlign2(lastP2Idx);
+    if(!$('p4Align').hidden){
+      const recs=parseFasta($('p4Input').value);
+      if(recs.length)$('p4AlignBody').innerHTML=seqView(recs[0].seq,+$('p4Fs').value,+$('p4Rs').value,normPrimer($('p4F').value),normPrimer($('p4R').value));
+    }
+  });
+  // 模式①
+  $('ex_p1').addEventListener('click',()=>{$('p1Seq').value=EX1;$('p1Seq').placeholder=t('p1Seq');setLog($('p1Log'),t('m_cleared'),null);});
+  $('clr_p1').addEventListener('click',()=>{$('p1Seq').value='';$('p1Out').innerHTML='';setLog($('p1Log'),t('m_cleared'),null);});
+  $('btnP1').addEventListener('click',runP1);
+  // 模式②
+  $('ex_p2').addEventListener('click',()=>{
+    const s='ATGAAAGCTTTGGCTACCTTCGAAGGCTAAGCTTAGGATCCGAATTCGGCTAGCTAGCATGGCCGATTACGATTAAGGCCGATATCGGATCCGAATTCGCTAGCATGCATGCGTACGGATCCATGACCGTGCTGACCTGAGGATCCATGGGCCGCGGCCGCATATATATATATGCATGCATGGTACCTCTAGACCCGGGCTGCA';
+    $('p2Input').value='>demo_template\n'+s;setLog($('p2Log'),t('m_cleared'),null);
+  });
+  $('clr_p2').addEventListener('click',()=>{$('p2Input').value='';$('p2Out').innerHTML='';$('p2Preview').innerHTML='';$('p2Align').hidden=true;$('p2AlignBody').innerHTML='';lastPairs=[];lastSvg='';setLog($('p2Log'),t('m_cleared'),null);});
+  readFile($('p2File'),txt=>{$('p2Input').value=txt;});
+  $('btnP2').addEventListener('click',designPairs);
+  $('btnP2Csv').addEventListener('click',()=>{
+    if(!lastPairs.length){setLog($('p2Log'),t('m_p2_no'),'warn');return;}
+    let csv='\ufeff'+[t('th_rank'),t('th_fwd'),t('th_rev'),t('th_fpos'),t('th_rpos'),t('th_prod'),t('th_tmf'),t('th_gcf'),t('th_3end'),t('th_struct'),t('th_penalty')].map(csvCell).join(',')+'\r\n';
+    lastPairs.forEach((p,i)=>{
+      csv+=[i+1,p.f.seq,p.r.seq,(p.f.start+1)+'-'+(p.f.end+1),(p.r.start+1)+'-'+(p.r.end+1),p.prod,fmt(p.f.tm,1)+'/'+fmt(p.r.tm,1),fmt(p.f.gc,0)+'/'+fmt(p.r.gc,0),p.f.p.clamp+'/'+p.r.p.clamp,riskText(riskLevel(Math.max(p.f.p.hp.len,p.r.p.hp.len),4,false)),fmt(p.total,1)].map(csvCell).join(',')+'\r\n';
+    });
+    if(download(csv,'primer_pairs_F100.csv','text/csv;charset=utf-8'))setLog($('p2Log'),t('m_export_svg'),'ok');
+  });
+  $('btnP2Svg').addEventListener('click',()=>{if(lastSvg)svgExport(lastSvg,'primer_map_F100.svg',false,$('p2Log'));});
+  $('btnP2Png').addEventListener('click',()=>{if(lastSvg)svgExport(lastSvg,'primer_map_F100.png',true,$('p2Log'));});
+  // 模式③
+  $('ex_p3').addEventListener('click',()=>{$('p3Seq').value='ATHGGNCC';});
+  $('clr_p3').addEventListener('click',()=>{$('p3Seq').value='';$('p3Out').innerHTML='';setLog($('p3Log'),t('m_cleared'),null);});
+  $('btnP3').addEventListener('click',runP3);
+  // 模式④
+  $('ex_p4').addEventListener('click',()=>{
+    const s='ATGAAAGCTTTGGCTACCTTCGAAGGCTAAGCTTAGGATCCGAATTCGGCTAGCTAGCATGGCCGATTACGATTAAGGCCGATATCGGATCCGAATTCGCTAGCATGCATGCGTACGGATCCATGACCGTGCTGACCTGAGGATCCATGGGCCGCGGCCGCATATATATATATGCATGCATGGTACCTCTAGACCCGGGCTGCA';
+    $('p4Input').value='>demo_template\n'+s;
+    $('p4F').value='ATGAAAGCTTTGGCTACCTTC';
+    $('p4R').value='CTAGAGGTACCATGCATGCAT';
+  });
+  $('clr_p4').addEventListener('click',()=>{$('p4Input').value='';$('p4F').value='';$('p4R').value='';$('p4Out').innerHTML='';$('p4Preview').innerHTML='';$('p4Slide').hidden=true;$('p4Align').hidden=true;$('p4AlignBody').innerHTML='';setLog($('p4Log'),t('m_cleared'),null);});
+  $('btnP4').addEventListener('click',()=>runP4());
+  // V1.1.0 结合位点滑块与微调按钮
+  $('p4Fs').addEventListener('input',()=>slideP4('f',0,+$('p4Fs').value));
+  $('p4Rs').addEventListener('input',()=>slideP4('r',0,+$('p4Rs').value));
+  $('p4Fm').addEventListener('click',()=>slideP4('f',-1));
+  $('p4Fp').addEventListener('click',()=>slideP4('f',1));
+  $('p4Rm').addEventListener('click',()=>slideP4('r',-1));
+  $('p4Rp').addEventListener('click',()=>slideP4('r',1));
+  // 弹窗
+  $('btnScope').addEventListener('click',()=>{$('mdScope').hidden=false;});
+  $('btnScopeClose').addEventListener('click',()=>{$('mdScope').hidden=true;});
+  $('btnHow').addEventListener('click',()=>{$('mdHow').hidden=false;});
+  $('btnHowClose').addEventListener('click',()=>{$('mdHow').hidden=true;});
+  // 占位符初始化
+  $('p1Seq').placeholder=t('p1Seq');$('p2Input').placeholder=t('p2Input');$('p3Seq').placeholder=t('p3Seq');$('p4Input').placeholder=t('p4Input');
+}
+applyI18n();
+bindAll();
+
+/* ===== 侧栏导航通用脚本（独立追加，不改原绑定） ===== */
+(function(){
+  var sb=document.getElementById('sidebar');if(!sb)return;
+  function upd(){
+    var bar=document.getElementById('tabIndicator'),act=document.querySelector('.tab-btn.active');
+    if(!bar||!act)return;
+    bar.style.transform='translateY('+act.offsetTop+'px)';
+    bar.style.height=act.offsetHeight+'px';
+  }
+  window.updateTabIndicator=upd;
+  var tog=document.getElementById('btnSidebarToggle');
+  if(tog)tog.addEventListener('click',function(){
+    var col=sb.classList.toggle('collapsed');
+    this.textContent=col?'\u203a':'\u2039';
+    setTimeout(upd,320);
+  });
+  document.addEventListener('click',function(e){
+    var el=e.target;
+    while(el&&el!==document&&!(el.classList&&el.classList.contains('tab-btn')))el=el.parentNode;
+    if(el)upd();
+  });
+  var langBtn=document.getElementById('btnLang');
+  if(langBtn)langBtn.addEventListener('click',function(){setTimeout(upd,0);});
+  window.addEventListener('resize',upd);
+  upd();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

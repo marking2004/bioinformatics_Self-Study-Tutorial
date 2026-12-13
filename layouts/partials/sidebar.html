@@ -18,6 +18,7 @@
 {{ end }}
 {{ $aboutURL := cond (eq .Lang "zh") "about.html" "en/about.html" }}
 {{ $refsURL := cond (eq .Lang "zh") "references.html" "en/references.html" }}
+{{ $toolsURL := cond (eq .Lang "zh") "tools.html" "en/tools.html" }}
 {{ $labels := dict
   "nav" (cond (eq .Lang "zh") "课程导航" "Course outline")
   "filter" (cond (eq .Lang "zh") "筛选：BLAST / 多序列 / Lab 7" "Filter: BLAST / alignment / Lab 7")
@@ -49,6 +50,7 @@ window.SIDEBAR_CFG = {
   counts: { modules: {{ len $posts }}, labs: {{ len $labs }} },
   urls: {
     home: {{ .Site.Home.RelPermalink }},
+    tools: {{ $toolsURL | relURL }},
     about: {{ $aboutURL | relURL }},
     refs: {{ $refsURL | relURL }}
   },
@@ -71,6 +73,7 @@ window.SIDEBAR_CFG = {
       <div class="drawer-nav">
         <a href="{{ .Site.Home.RelPermalink }}">{{ $labels.home }}</a>
         <a href="{{ .Site.Home.RelPermalink }}#labs">{{ $labels.labList }}</a>
+        <a href="{{ $toolsURL | relURL }}">{{ if eq .Lang "zh" }}教学工具{{ else }}Tools{{ end }}</a>
         <a href="{{ $aboutURL | relURL }}">{{ $labels.about }}</a>
         <a href="{{ $refsURL | relURL }}">{{ $labels.refs }}</a>
         <a href="{{ .Site.Params.github }}" target="_blank" rel="noopener">GitHub</a>
