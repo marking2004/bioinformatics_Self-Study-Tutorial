@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生物信息学小工具G：转录组与差异表达演示</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2933; --sub:#61707d;
+    --line:#dbe1e8; --pri:#0f6d63; --pri-d:#0a4d47; --ok:#1c7a3d; --warn:#a85a16;
+    --code-bg:#f0f3f6; --tab-active-bg:#e6f3f1; --up:#b3261e; --down:#1668a8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:linear-gradient(135deg,#13796d,#08443e);color:#fff;padding:16px 0}
+  .hdr-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:1340px;margin:0 auto;padding:0 20px}
+  header h1{margin:0 0 4px;font-size:20px}
+  .hdr-logo{font-size:32px;line-height:1;flex-shrink:0}
+  .hdr-logo svg{display:block}
+  .hdr-main{flex:1;min-width:0}
+  header p{margin:0;opacity:.85;font-size:13px}
+  .lang-btn{flex-shrink:0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:7px;padding:7px 16px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .lang-btn:hover{background:rgba(255,255,255,.28)}
+  a.lang-btn{text-decoration:none;display:inline-block}
+  .theory-btn{background:rgba(228,244,235,.22);border-color:rgba(190,238,205,.9)}
+  .wrap{max-width:1340px;margin:0 auto;padding:16px 20px 60px}
+  .tabs{display:flex;gap:6px;flex-wrap:nowrap;margin:14px 0 0}
+  .tab-btn{border:1px solid var(--line);background:#fff;padding:9px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;color:var(--sub);white-space:nowrap}
+  .tab-btn.active{background:var(--tab-active-bg);color:var(--pri);font-weight:bold;border-bottom-color:transparent}
+  .panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:18px 22px 24px}
+  .panel.active{display:block}
+  h2{font-size:17px;margin:2px 0 10px;color:var(--pri-d)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--pri-d);border-left:4px solid var(--pri);padding-left:8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+  .row[hidden]{display:none}
+  label.inline{display:flex;align-items:center;gap:6px;color:var(--ink)}
+  select,input[type=text],input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff;color:var(--ink)}
+  input[type=file]{font-size:13px;color:var(--sub)}
+  textarea{width:100%;min-height:150px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:12.5px;resize:vertical;background:var(--code-bg);color:var(--ink);line-height:1.5}
+  button{padding:8px 18px;border:none;border-radius:7px;background:var(--pri);color:#fff;font-size:14px;cursor:pointer}
+  button:hover{background:var(--pri-d)}
+  button.sec{background:#51606e}
+  button.sec:hover{background:#3c4854}
+  button:disabled{background:#9fb0bd;cursor:not-allowed}
+  .hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin:6px 0}
+  .log{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:60px;max-height:240px;overflow:auto;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;color:var(--ink)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+  legend{font-size:13px;color:var(--pri-d);padding:0 6px;font-weight:bold}
+  code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:12px}
+  .title-yellow{color:yellow}
+.ltr-badge{display:inline-block;width:1.5em;height:1.5em;border-radius:50%;background:#ffd23f;color:#173a25;font-weight:800;font-size:1.05em;line-height:1.5em;text-align:center;vertical-align:-0.24em;margin-right:.1em}
+  .copyright{margin-top:8px;font-weight:bold;color:var(--pri-d);text-align:center}
+  .mini{padding:3px 12px;font-size:12px;background:#7a8a99}
+  .mini:hover{background:#5d6c7b}
+  .modal{position:fixed;inset:0;background:rgba(15,35,55,.5);display:flex;align-items:center;justify-content:center;z-index:999}
+  .modal[hidden]{display:none}
+  .modal .box{background:#fff;border-radius:10px;padding:18px 22px;max-width:680px;min-width:360px;box-shadow:0 10px 34px rgba(0,0,0,.3);max-height:80vh;overflow:auto}
+  .modal h3{margin:0 0 8px;border:none;padding:0}
+  .scope h4{margin:12px 0 6px;color:var(--pri-d);font-size:14.5px}
+  .scope p{margin:4px 0;font-size:13.5px;line-height:1.7}
+  .scope ul,.scope ol{margin:4px 0 8px;padding-left:24px;font-size:13.5px;line-height:1.8}
+  .scope .warn{background:#fdf3ef;border:1px solid #f3c9b8;border-radius:6px;padding:6px 10px;color:#a34a17;margin:6px 0}
+  .scope .tip{background:#eef4fa;border:1px solid #c6dcf0;border-radius:6px;padding:6px 10px;font-size:12.5px;color:#33566f;margin-top:10px}
+  .rt{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+  .rt th,.rt td{border:1px solid var(--line);padding:4px 8px;text-align:left;line-height:1.5}
+  .rt th{background:var(--pri);color:#fff;font-weight:bold}
+  .rt td.num{font-family:Consolas,monospace;text-align:right}
+  .rt tbody tr:hover{background:#f2f7fc}
+  .rt tbody tr.clickable{cursor:pointer}
+  .rt td.up{color:var(--up);font-weight:bold}
+  .rt td.down{color:var(--down);font-weight:bold}
+  .svgbox{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px;overflow:auto;margin-top:6px}
+  .svgbox svg{display:block}
+  .cards{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .card{background:#edf6f4;border:1px solid #b9dbd5;border-radius:8px;padding:8px 14px;min-width:132px}
+  .card .v{font-size:18px;font-weight:bold;color:var(--pri-d);font-family:Consolas,monospace}
+  .card .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .tblwrap{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .tblwrap .rt{margin:0}
+  .tblwrap .rt th{position:sticky;top:0;z-index:1}
+
+  /* ===== 侧栏导航：滑动指示器 + 平滑折叠（通用版） ===== */
+  .app-shell{display:flex;align-items:stretch;max-width:1340px;margin:0 auto;padding:14px 20px 60px}
+  .sidebar{width:246px;flex:0 0 246px;position:relative;background:linear-gradient(180deg,#f8fbfd,#eef4f9);border:1px solid var(--line);border-right:none;border-radius:10px 0 0 10px;padding:14px 10px 16px;transition:width .28s cubic-bezier(.4,0,.2,1),flex-basis .28s cubic-bezier(.4,0,.2,1);overflow:hidden}
+  .sidebar.collapsed{width:62px;flex-basis:62px;padding:14px 6px}
+  .sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 4px 12px;color:var(--sub);font-size:12px;white-space:nowrap}
+  .sidebar.collapsed .sidebar-head{justify-content:center}
+  .sidebar.collapsed .sidebar-head span{display:none}
+  .sb-toggle{border:1px solid var(--line);background:#fff;color:var(--pri);border-radius:6px;width:28px;height:28px;padding:0;flex-shrink:0;font-size:16px;line-height:1;cursor:pointer}
+  .sb-toggle:hover{background:var(--tab-active-bg)}
+  .sidebar .tabs{position:relative;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0}
+  .sidebar .tab-btn{position:relative;z-index:1;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:11px 12px 11px 18px;color:var(--sub);white-space:normal;line-height:1.4;transition:color .2s,background .2s}
+  .sidebar .tab-btn:hover{background:rgba(43,93,138,.06)}
+  .sidebar .tab-btn.active{background:transparent;color:var(--pri);font-weight:700;border-bottom-color:transparent}
+  .tab-indicator{position:absolute;left:0;right:0;top:0;height:0;background:var(--tab-active-bg);border-left:3px solid var(--pri);border-radius:8px;transition:transform .3s cubic-bezier(.4,0,.2,1),height .3s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:0}
+  .sidebar.collapsed .tab-indicator{left:7px;right:auto;width:48px;border-left-width:0}
+  .sidebar.collapsed .tabs{align-items:center}
+  .sidebar.collapsed .tab-btn{width:48px;height:48px;padding:0;text-align:center;font-size:0;border-radius:10px}
+  .sidebar.collapsed .tab-btn::before{content:attr(data-num);display:block;font-size:17px;font-weight:700;color:var(--pri)}
+  .sidebar.collapsed .tab-btn.active::before{color:var(--pri-d)}
+  .sidebar-foot{margin:12px 4px 0;font-size:11px;color:var(--sub);line-height:1.6;border-top:1px dashed var(--line);padding-top:8px}
+  .sidebar.collapsed .sidebar-foot{display:none}
+  .wrap{flex:1;min-width:0;max-width:none;margin:0;padding:0 0 0 16px}
+  .wrap .panel{border-radius:0 10px 10px 0}
+  @media (max-width:900px){
+    .app-shell{display:block;padding:12px}
+    .sidebar{width:auto;flex-basis:auto;border-right:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 10px}
+    .sidebar.collapsed{width:auto;flex-basis:auto;padding:8px 10px}
+    .sidebar .tabs{flex-direction:row;flex-wrap:wrap;gap:6px}
+    .sidebar .tab-btn,.sidebar.collapsed .tab-btn{width:auto;height:auto;padding:9px 12px;font-size:14px;text-align:left}
+    .sidebar.collapsed .tab-btn::before{display:none}
+    .sidebar.collapsed .sidebar-foot{display:block}
+    .sidebar-head .sb-toggle{display:none}
+    .tab-indicator{display:none}
+    .wrap{padding:0}
+    .wrap .panel{border-radius:10px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-inner">
+    <div class="hdr-logo" id="hdrLogo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg"><path d="M7 2c0 5 10 5 10 10s-10 5-10 10"/><path d="M17 2c0 5-10 5-10 10s10 5 10 10"/><line x1="8" y1="5" x2="16" y2="5"/><line x1="8" y1="19" x2="16" y2="19"/></svg></div>
+    <div class="hdr-main">
+      <h1><span data-i18n="app_title1">生物信息学小工具 </span><span class="title-yellow" data-i18n="app_title2">G：转录组与差异表达演示</span></h1>
+      <p data-i18n="app_sub">—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）</p>
+    </div>
+    <a id="btnIndex" class="lang-btn" href="../../tools.html" title="工具目录 / Tools index">工具目录</a>
+    <a id="btnTheory" class="lang-btn theory-btn" href="theory.html" data-i18n="btn_theory">理论背景</a>
+    <button id="btnLang" class="lang-btn">English</button>
+  </div>
+</header>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head"><span data-i18n="sb_nav">模块导航</span><button id="btnSidebarToggle" class="sb-toggle" type="button" title="折叠 / 展开" aria-label="折叠或展开侧栏">‹</button></div>
+    <div class="tabs" id="kTabs">
+      <span class="tab-indicator" id="tabIndicator"></span>
+
+    <button class="tab-btn active" data-tab="t1" data-num="1" data-i18n="tab1">1. 数据矩阵与 QC</button>
+    <button class="tab-btn" data-tab="t2" data-num="2" data-i18n="tab2">2. 归一化</button>
+    <button class="tab-btn" data-tab="t3" data-num="3" data-i18n="tab3">3. 差异表达与火山图</button>
+    <button class="tab-btn" data-tab="t4" data-num="4" data-i18n="tab4">4. PCA 与热图</button>
+    <button class="tab-btn" data-tab="t5" data-num="5" data-i18n="tab5">5. 富集与导出</button>
+  
+    </div>
+    <div class="sidebar-foot" data-i18n="sb_tip">点击 ‹ 折叠 / › 展开侧栏。</div>
+  </aside>
+  <div class="wrap">
+
+
+  <!-- ============ Tab 1 ============ -->
+  <div class="panel active" id="t1">
+    <h2 data-i18n="t1_h2">① Count 矩阵导入与质量控制</h2>
+    <p class="hint" data-i18n="t1_hint">粘贴或上传基因 × 样本的 count 矩阵（TSV/CSV，首行表头，首列基因名，可选 Length 列）。QC 只做教学级统计：文库大小、检出基因数、零计数比例与低表达过滤，不替代 fastp 对原始 reads 的质量控制。</p>
+    <textarea id="g1Input" data-i18n-ph="g1Input" placeholder="Gene&#9;Length&#9;A1&#9;A2&#9;A3&#9;B1&#9;B2&#9;B3&#10;G01&#9;1200&#9;..."></textarea>
+    <div class="row"><button id="ex_g1" class="mini" data-i18n="btn_example">示例</button><button id="clr_g1" class="mini" data-i18n="btn_clear">清空</button>
+      <label class="inline"><span data-i18n="g1_file">或上传矩阵文件：</span><input type="file" id="g1File" accept=".txt,.tsv,.csv,.tab"></label>
+    </div>
+    <div class="row">
+      <label class="inline"><span data-i18n="g1_groupA">A 组前缀：</span><input type="text" id="gGroupA" value="A" style="width:70px"></label>
+      <label class="inline"><span data-i18n="g1_groupB">B 组前缀：</span><input type="text" id="gGroupB" value="B" style="width:70px"></label>
+      <label class="inline"><span data-i18n="g1_min">最低 count：</span><input type="number" id="gMinCount" value="10" min="0" max="100000" style="width:80px"></label>
+    </div>
+    <div class="row"><button id="btnG1" data-i18n="g1_run">解析并 QC</button><button id="btnG1Csv" class="sec" data-i18n="g1_csv">导出矩阵 CSV</button></div>
+    <div class="log" id="g1Log">…</div>
+    <div class="cards" id="g1Cards"></div>
+    <div id="g1Out"></div>
+    <div class="svgbox" id="g1Svg"></div>
+  </div>
+
+  <!-- ============ Tab 2 ============ -->
+  <div class="panel" id="t2">
+    <h2 data-i18n="t2_h2">② 归一化：让样本之间可比</h2>
+    <p class="hint" data-i18n="t2_hint">测序深度不同，原始 count 不能直接比较。CPM 按文库大小校正；TPM 再除以基因长度，使同一基因的转录本比例可跨基因比较。后续差异、PCA、热图统一使用 log2(归一化值 + 1)。</p>
+    <div class="row"><label class="inline"><span data-i18n="g2_method">归一化方法：</span><select id="gMethod"><option value="cpm">CPM</option><option value="tpm">TPM（需 Length 列）</option></select></label>
+      <button id="btnG2" data-i18n="g2_run">计算归一化</button><button id="btnG2Csv" class="sec" data-i18n="g2_csv">导出归一化表</button></div>
+    <div class="log" id="g2Log">…</div>
+    <div id="g2Out"></div>
+  </div>
+
+  <!-- ============ Tab 3 ============ -->
+  <div class="panel" id="t3">
+    <h2 data-i18n="t3_h2">③ 差异表达与火山图</h2>
+    <p class="hint" data-i18n="t3_hint">在 log2(CPM+1) 上做 Welch t 检验，再用 BH 校正得到 FDR；显著阈值由你设定。红点=上调，蓝点=下调，灰点=不显著。这里没有负二项离散度建模，属于教学近似，科研请使用 DESeq2 / edgeR。</p>
+    <div class="row">
+      <label class="inline"><span data-i18n="g3_fc">|log2FC| ≥</span><input type="number" id="gFc" value="1" min="0" max="10" step="0.1" style="width:70px"></label>
+      <label class="inline"><span data-i18n="g3_fdr">FDR ≤</span><input type="number" id="gFdr" value="0.05" min="0.001" max="1" step="0.01" style="width:80px"></label>
+      <label class="inline"><span data-i18n="g3_p">原始 p ≤</span><input type="number" id="gP" value="1" min="0.001" max="1" step="0.01" style="width:80px"></label>
+      <button id="btnG3" data-i18n="g3_run">计算差异表达</button>
+    </div>
+    <div class="row"><button id="btnG3Csv" class="sec" data-i18n="g3_csv">导出 DE 表 CSV</button><button id="btnG3Svg" class="sec" data-i18n="g3_svg">导出火山图 SVG</button><button id="btnG3Png" class="sec" data-i18n="g3_png">导出火山图 PNG</button></div>
+    <div class="log" id="g3Log">…</div>
+    <div class="cards" id="g3Cards"></div>
+    <div id="g3Out"></div>
+    <div class="svgbox" id="g3Svg"></div>
+  </div>
+
+  <!-- ============ Tab 4 ============ -->
+  <div class="panel" id="t4">
+    <h2 data-i18n="t4_h2">④ PCA 样本聚类与热图</h2>
+    <p class="hint" data-i18n="t4_hint">PCA 取高变基因，对基因中心化后做样本协方差的幂迭代，前两主成分画成散点；同组样本聚在一起说明处理效应强于噪声。热图显示差异最显著的基因在各样本中的行 z-score，蓝低红高。</p>
+    <div class="row">
+      <label class="inline"><span data-i18n="g4_var">高变基因数：</span><input type="number" id="gVarN" value="200" min="10" max="2000" style="width:80px"></label>
+      <label class="inline"><span data-i18n="g4_heat">热图基因数：</span><input type="number" id="gHeatN" value="20" min="5" max="80" style="width:70px"></label>
+      <button id="btnG4" data-i18n="g4_run">绘制 PCA 与热图</button>
+    </div>
+    <div class="row"><button id="btnG4PcaSvg" class="sec" data-i18n="g4_pca_svg">导出 PCA SVG</button><button id="btnG4PcaPng" class="sec" data-i18n="g4_pca_png">导出 PCA PNG</button><button id="btnG4HeatSvg" class="sec" data-i18n="g4_heat_svg">导出热图 SVG</button><button id="btnG4HeatPng" class="sec" data-i18n="g4_heat_png">导出热图 PNG</button></div>
+    <div class="log" id="g4Log">…</div>
+    <div class="svgbox" id="g4PcaSvg"></div>
+    <div class="svgbox" id="g4HeatSvg"></div>
+  </div>
+
+  <!-- ============ Tab 5 ============ -->
+  <div class="panel" id="t5">
+    <h2 data-i18n="t5_h2">⑤ 富集演示（玩具 GO + ORA）</h2>
+    <p class="hint" data-i18n="t5_hint">用内置 toy GO 注释做超几何过表达分析：显著基因列表中某Terms 的命中数是否高于随机期望。这里是算法演示，GO 表仅十余条、非真实注释，不产出生物学结论；科研请使用 clusterProfiler / g:Profiler。</p>
+    <div class="row"><label class="inline"><span data-i18n="g5_minsize">Term 最小基因数：</span><input type="number" id="gGoMin" value="3" min="2" max="20" style="width:70px"></label>
+      <button id="btnG5" data-i18n="g5_run">计算富集</button><button id="btnG5Csv" class="sec" data-i18n="g5_csv">导出富集 CSV</button><button id="btnG5Svg" class="sec" data-i18n="g5_svg">导出条形图 SVG</button><button id="btnG5Png" class="sec" data-i18n="g5_png">导出条形图 PNG</button></div>
+    <div class="log" id="g5Log">…</div>
+    <div id="g5Out"></div>
+    <div class="svgbox" id="g5Svg"></div>
+  </div>
+
+  <div class="row" style="justify-content:center;margin-top:18px">
+    <button id="btnScope" class="sec mini" data-i18n="btn_scope">使用范围说明</button>
+    <button id="btnHow" class="sec mini" data-i18n="btn_how">实现原理</button>
+  </div>
+  <div class="copyright" data-i18n="foot_copy">红河学院 生物信息学课程组 V1.1.0 @2026</div>
+</div></div>
+
+
+<div class="modal" id="mdScope" hidden><div class="box scope">
+  <h3 data-i18n="scope_h">使用范围说明</h3>
+  <div data-i18n-html="scope_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnScopeClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+<div class="modal" id="mdHow" hidden><div class="box scope">
+  <h3 data-i18n="how_h">实现原理</h3>
+  <div data-i18n-html="how_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnHowClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+var lang='zh';
+var L={zh:{},en:{}};
+var lastMatrix=null,lastGroups=null,lastNorm=null,lastDe=null,lastPca=null,lastHeat=null,lastOra=null;
+var lastQcSvg='',lastVolcanoSvg='',lastPcaSvg='',lastHeatSvg='',lastOraSvg='';
+
+L.zh={
+ app_title1:'生物信息学小工具 ',app_title2:'G：转录组与差异表达演示',
+ app_sub:'—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）',
+ tab1:'1. 数据矩阵与 QC',sb_nav:'模块导航',sb_tip:'点击 ‹ 折叠 / › 展开侧栏。',tab2:'2. 归一化',tab3:'3. 差异表达与火山图',tab4:'4. PCA 与热图',tab5:'5. 富集与导出',
+ t1_h2:'① Count 矩阵导入与质量控制',
+ t1_hint:'粘贴或上传基因 × 样本的 count 矩阵（TSV/CSV，首行表头，首列基因名，可选 Length 列）。QC 只做教学级统计：文库大小、检出基因数、零计数比例与低表达过滤，不替代 fastp 对原始 reads 的质量控制。',
+ g1Input:'Gene\tLength\tA1\tA2\tA3\tB1\tB2\tB3\nG01\t1200\t…',btn_example:'示例',btn_clear:'清空',g1_file:'或上传矩阵文件：',
+ g1_groupA:'A 组前缀：',g1_groupB:'B 组前缀：',g1_min:'最低 count：',g1_run:'解析并 QC',g1_csv:'导出矩阵 CSV',
+ t2_h2:'② 归一化：让样本之间可比',
+ t2_hint:'测序深度不同，原始 count 不能直接比较。CPM 按文库大小校正；TPM 再除以基因长度，使同一基因的转录本比例可跨基因比较。后续差异、PCA、热图统一使用 log2(归一化值 + 1)。',
+ g2_method:'归一化方法：',g2_run:'计算归一化',g2_csv:'导出归一化表',
+ t3_h2:'③ 差异表达与火山图',
+ t3_hint:'在 log2(CPM+1) 上做 Welch t 检验，再用 BH 校正得到 FDR；显著阈值由你设定。红点=上调，蓝点=下调，灰点=不显著。这里没有负二项离散度建模，属于教学近似，科研请使用 DESeq2 / edgeR。',
+ g3_fc:'|log2FC| ≥',g3_fdr:'FDR ≤',g3_p:'原始 p ≤',g3_run:'计算差异表达',g3_csv:'导出 DE 表 CSV',g3_svg:'导出火山图 SVG',g3_png:'导出火山图 PNG',
+ t4_h2:'④ PCA 样本聚类与热图',
+ t4_hint:'PCA 取高变基因，对基因中心化后做样本协方差的幂迭代，前两主成分画成散点；同组样本聚在一起说明处理效应强于噪声。热图显示差异最显著的基因在各样本中的行 z-score，蓝低红高。',
+ g4_var:'高变基因数：',g4_heat:'热图基因数：',g4_run:'绘制 PCA 与热图',g4_pca_svg:'导出 PCA SVG',g4_pca_png:'导出 PCA PNG',g4_heat_svg:'导出热图 SVG',g4_heat_png:'导出热图 PNG',
+ t5_h2:'⑤ 富集演示（玩具 GO + ORA）',
+ t5_hint:'用内置 toy GO 注释做超几何过表达分析：显著基因列表中某 Term 的命中数是否高于随机期望。这里是算法演示，GO 表仅十余条、非真实注释，不产出生物学结论；科研请使用 clusterProfiler / g:Profiler。',
+ g5_minsize:'Term 最小基因数：',g5_run:'计算富集',g5_csv:'导出富集 CSV',g5_svg:'导出条形图 SVG',g5_png:'导出条形图 PNG',
+ btn_scope:'使用范围说明',btn_how:'实现原理',btn_theory:'理论背景',btn_close:'关闭',
+ foot_copy:'红河学院 生物信息学课程组 V1.1.0 @2026',
+ scope_h:'使用范围说明',scope_body:'<h4>适合做什么</h4><p>用内置或自定义的小矩阵，完整走一遍 RNA-seq 数据分析链路：QC → 归一化 → 差异表达 → 火山图 / PCA / 热图 → 富集。适合课堂讲解与自主练习，每个数字都能在表里找到来源。</p><h4>不适合做什么</h4><p>不处理 FASTQ、不做 reads 比对与真实 featureCounts，不替代 fastp / HISAT2 / featureCounts；差异表达是教学近似，不是 DESeq2 / edgeR 的负二项模型；富集使用玩具 GO 表，不涉及 KEGG 版权图。</p><div class="warn">样本数太少（每组 &lt; 3）时 p 值与 FDR 极不稳定；本工具结果不可直接用于论文或实验决策。</div><div class="tip">科研流程建议：fastp → HISAT2/minimap2 → featureCounts → DESeq2/edgeR → clusterProfiler/g:Profiler。</div>',
+ how_h:'实现原理',how_body:'<h4>数据流</h4><p>矩阵解析 → 低表达过滤 → CPM / TPM 归一化 → log2(x+1) → Welch t 检验 → BH FDR → 火山图、PCA、热图 → 超几何 ORA。</p><h4>关键公式</h4><ul><li>CPM = count / 文库大小 × 10⁶；TPM = (count/长度) / Σ(count/长度) × 10⁶。</li><li>Welch t：t = (m₁−m₂)/√(s₁²/n₁+s₂²/n₂)，双侧 p 由不完全 beta 函数计算。</li><li>BH：qᵢ = min<sub>k≥i</sub>(pₖ·m/k)。</li><li>PCA：高变基因中心化 → 样本协方差 → 幂迭代求前两特征向量。</li><li>ORA：P(X≥x) = Σ C(M,k)C(N−M,n−k)/C(N,n)，用 logΓ 避免溢出。</li></ul><div class="tip">所有算法均为纯 JavaScript 本地实现，不上传数据、不依赖网络。</div>',
+ m_cleared:'已清空。',m_example:'已载入内置示例矩阵（2 条件 × 3 重复，18 基因）。',m_parse_err:'✗ 矩阵解析失败：表头或数字列格式不正确。',m_nodata:'✗ 请先完成模块①的矩阵解析。',m_group_warn:'! 组名前缀无法匹配，已按前后各半分组：',m_matrix_ok:(a,b,c)=>'✓ 解析成功：'+a+' 基因 × '+b+' 样本；过滤后保留 '+c+' 基因。',m_no_length:'! 未找到 Length 列，TPM 将退化为 CPM。',m_norm_ok:(a)=>'✓ 归一化完成：方法 '+a+'，用于后续分析。',m_de_ok:(a,b,c,d)=>'✓ 差异表达完成：显著 '+a+' 个（上调 '+b+' / 下调 '+c+'），共 '+d+' 基因。',m_node:'✗ 请先完成归一化。',m_small_n:'! 每组样本数 < 3，p 值与 FDR 仅供参考。',m_pca_ok:(a,b)=>'✓ PCA 完成：PC1 '+a+'% / PC2 '+b+'% 解释方差。',m_heat_ok:(a)=>'✓ 热图完成：显示 '+a+' 个基因。',m_ora_ok:(a)=>'✓ 富集完成：'+a+' 个 Term 的 BH FDR ≤ 0.05。',m_no_de:'✗ 请先完成差异表达。',m_export:'✓ 已导出文件。',m_nomap:'✗ 尚无图形可导出。',m_no_sig:'! 没有显著基因，富集分析无检验集。',
+ qc_title:'样本质量控制',qc_lib:'文库大小',qc_det:'检出基因',qc_zero:'零计数比例',qc_samples:'样本',qc_genes:'基因',qc_filtered:'过滤后基因数',qc_table:'Count 矩阵（前 30 行）',
+ n_gene:'基因',n_len:'Length',n_count:'Count',n_mean:'均值',n_cpm:'CPM',n_tpm:'TPM',n_log:'log2(x+1)',n_groupA:'A 组',n_groupB:'B 组',
+ de_gene:'基因',de_lfc:'log2FC',de_p:'p 值',de_q:'FDR',de_meanA:'A 均值',de_meanB:'B 均值',de_sig:'差异表达表',de_up:'上调',de_down:'下调',de_ns:'不显著',de_total:'显著基因',de_title:'火山图',
+ pca_title:'PCA 样本分布',heat_title:'差异基因热图（行 z-score）',pca_pc1:'PC1',pca_pc2:'PC2',heat_z:'行 z-score',
+ ora_term:'GO Term',ora_size:'Term 大小',ora_hit:'命中',ora_p:'p 值',ora_q:'FDR',ora_title:'富集条形图',ora_none:'无显著富集 Term',
+ strand_plus:'+',strand_minus:'−'
+};
+L.en={
+ app_title1:'Bioinformatics Tool ',app_title2:'G: Transcriptomics & Differential Expression',
+ app_sub:'— Runs locally in your browser, no installation required (for teaching and self-practice)',
+ tab1:'1. Matrix & QC',sb_nav:'Modules',sb_tip:'Click ‹ to collapse / › to expand the sidebar.',tab2:'2. Normalization',tab3:'3. DE & Volcano',tab4:'4. PCA & Heatmap',tab5:'5. Enrichment & Export',
+ t1_h2:'① Count matrix import and quality control',
+ t1_hint:'Paste or upload a gene × sample count matrix (TSV/CSV; header row, gene names in the first column, optional Length column). QC is teaching-level only: library sizes, detected genes, zero fraction and low-expression filtering. It does not replace fastp on raw reads.',
+ g1Input:'Gene\tLength\tA1\tA2\tA3\tB1\tB2\tB3\nG01\t1200\t…',btn_example:'Example',btn_clear:'Clear',g1_file:'Or upload matrix file:',
+ g1_groupA:'Group A prefix:',g1_groupB:'Group B prefix:',g1_min:'Minimum count:',g1_run:'Parse and QC',g1_csv:'Export matrix CSV',
+ t2_h2:'② Normalization: making samples comparable',
+ t2_hint:'Raw counts are not comparable when sequencing depths differ. CPM corrects for library size; TPM additionally divides by gene length. Downstream DE, PCA and heatmaps all use log2(normalized + 1).',
+ g2_method:'Method:',g2_run:'Normalize',g2_csv:'Export normalized table',
+ t3_h2:'③ Differential expression and volcano plot',
+ t3_hint:'Welch t-test on log2(CPM+1), followed by BH FDR. Red = up, blue = down, grey = not significant. There is no negative-binomial dispersion modelling: this is a teaching approximation, not DESeq2/edgeR.',
+ g3_fc:'|log2FC| >=',g3_fdr:'FDR <=',g3_p:'raw p <=',g3_run:'Run DE',g3_csv:'Export DE CSV',g3_svg:'Export volcano SVG',g3_png:'Export volcano PNG',
+ t4_h2:'④ PCA and heatmap',
+ t4_hint:'PCA uses highly variable genes; after centring genes, power iteration on the sample covariance gives the first two components. Samples from one group clustering together means the treatment effect exceeds noise. The heatmap shows row z-scores of top DE genes, blue low and red high.',
+ g4_var:'Top variable genes:',g4_heat:'Heatmap genes:',g4_run:'Draw PCA and heatmap',g4_pca_svg:'Export PCA SVG',g4_pca_png:'Export PCA PNG',g4_heat_svg:'Export heatmap SVG',g4_heat_png:'Export heatmap PNG',
+ t5_h2:'⑤ Enrichment demo (toy GO + ORA)',
+ t5_hint:'A hypergeometric over-representation test on a toy GO table: is a term hit more often than expected by chance? This is an algorithm demo with non-biological annotations and no KEGG figures. Use clusterProfiler / g:Profiler for research.',
+ g5_minsize:'Min term size:',g5_run:'Run enrichment',g5_csv:'Export enrichment CSV',g5_svg:'Export bar SVG',g5_png:'Export bar PNG',
+ btn_scope:'Scope',btn_how:'Implementation',btn_theory:'Theory background',btn_close:'Close',
+ foot_copy:'2026 | Bioinformatics Course Group | Honghe University | V1.1.0',
+ scope_h:'Scope',scope_body:'<h4>What it is good for</h4><p>Walk a small matrix through the RNA-seq analysis chain: QC → normalization → differential expression → volcano / PCA / heatmap → enrichment. Suitable for teaching and self-practice; every number can be traced back to the table.</p><h4>What it is not</h4><p>It does not process FASTQ, align reads or perform real featureCounts; it does not replace fastp / HISAT2 / featureCounts. DE is a teaching approximation, not a DESeq2 / edgeR negative-binomial model. Enrichment uses a toy GO table and no copyrighted KEGG figures.</p><div class="warn">With fewer than 3 replicates per group, p-values and FDR are highly unstable. Do not use results for publications or experimental decisions.</div><div class="tip">Research workflow: fastp → HISAT2/minimap2 → featureCounts → DESeq2/edgeR → clusterProfiler/g:Profiler.</div>',
+ how_h:'Implementation',how_body:'<h4>Data flow</h4><p>Parse matrix → filter low counts → CPM/TPM → log2(x+1) → Welch t-test → BH FDR → volcano, PCA, heatmap → hypergeometric ORA.</p><h4>Key formulas</h4><ul><li>CPM = count / library size × 10⁶; TPM = (count/length) / Σ(count/length) × 10⁶.</li><li>Welch t: t = (m₁−m₂)/√(s₁²/n₁+s₂²/n₂); two-sided p from the incomplete beta function.</li><li>BH: qᵢ = min<sub>k>=i</sub>(pₖ·m/k).</li><li>PCA: centre highly variable genes → sample covariance → power iteration for two eigenvectors.</li><li>ORA: P(X>=x) = Σ C(M,k)C(N−M,n−k)/C(N,n), computed with logΓ.</li></ul><div class="tip">Everything is pure local JavaScript: no upload, no network dependency.</div>',
+ m_cleared:'Cleared.',m_example:'Loaded the built-in example matrix (2 conditions × 3 replicates, 18 genes).',m_parse_err:'✗ Matrix parse failed: bad header or numeric columns.',m_nodata:'✗ Please parse a matrix in module 1 first.',m_group_warn:'! Group prefixes did not match; split samples into halves: ',m_matrix_ok:(a,b,c)=>'✓ Parsed '+a+' genes × '+b+' samples; '+c+' genes retained after filtering.',m_no_length:'! No Length column found; TPM falls back to CPM.',m_norm_ok:(a)=>'✓ Normalization done: '+a+'.',m_de_ok:(a,b,c,d)=>'✓ DE done: '+a+' significant ('+b+' up / '+c+' down) out of '+d+' genes.',m_node:'✗ Please normalize first.',m_small_n:'! Fewer than 3 replicates per group; p-values and FDR are indicative only.',m_pca_ok:(a,b)=>'✓ PCA done: PC1 '+a+'% / PC2 '+b+'% explained variance.',m_heat_ok:(a)=>'✓ Heatmap done: '+a+' genes shown.',m_ora_ok:(a)=>'✓ Enrichment done: '+a+' terms with BH FDR <= 0.05.',m_no_de:'✗ Please run differential expression first.',m_export:'✓ File exported.',m_nomap:'✗ No plot to export yet.',m_no_sig:'! No significant genes; no test set for enrichment.',
+ qc_title:'Sample QC',qc_lib:'Library size',qc_det:'Detected genes',qc_zero:'Zero fraction',qc_samples:'Sample',qc_genes:'Gene',qc_filtered:'Genes after filtering',qc_table:'Count matrix (first 30 rows)',
+ n_gene:'Gene',n_len:'Length',n_count:'Count',n_mean:'Mean',n_cpm:'CPM',n_tpm:'TPM',n_log:'log2(x+1)',n_groupA:'Group A',n_groupB:'Group B',
+ de_gene:'Gene',de_lfc:'log2FC',de_p:'p value',de_q:'FDR',de_meanA:'Mean A',de_meanB:'Mean B',de_sig:'Differential expression table',de_up:'Up',de_down:'Down',de_ns:'Not significant',de_total:'Significant genes',de_title:'Volcano plot',
+ pca_title:'PCA sample plot',heat_title:'DE gene heatmap (row z-score)',pca_pc1:'PC1',pca_pc2:'PC2',heat_z:'Row z-score',
+ ora_term:'GO Term',ora_size:'Term size',ora_hit:'Hits',ora_p:'p value',ora_q:'FDR',ora_title:'Enrichment bars',ora_none:'No significant GO term',
+ strand_plus:'+',strand_minus:'-'
+};
+function t(k,...args){const v=L[lang][k]!==undefined?L[lang][k]:L.zh[k];if(v===undefined)return k;return typeof v==='function'?(args.length?v(...args):v):v;}
+
+/* ---------- numeric helpers ---------- */
+const LG_COEF=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.001208650973866179,-0.000005395239384953];
+function logGamma(z){let x=z,y=z,tmp=z+5.5;tmp-=(z+0.5)*Math.log(tmp);let ser=1.000000000190015;for(let j=0;j<6;j++){y+=1;ser+=LG_COEF[j]/y;}return -tmp+Math.log(2.5066282746310005*ser/x);}
+function betacf(a,b,x){
+  const MAXIT=200,EPS=3e-14,FPMIN=1e-300;let qab=a+b,qap=a+1,qam=a-1;
+  let c=1,d=1-qab*x/qap;if(Math.abs(d)<FPMIN)d=FPMIN;d=1/d;let h=d;
+  for(let m=1;m<=MAXIT;m++){
+    const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+    d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;const del=d*c;h*=del;
+    if(Math.abs(del-1)<EPS)break;
+  }
+  return h;
+}
+function betai(a,b,x){
+  if(x<=0)return 0;if(x>=1)return 1;
+  const bt=Math.exp(logGamma(a+b)-logGamma(a)-logGamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;
+}
+function tPValue(t,df){
+  if(!isFinite(t)||!isFinite(df)||df<=0)return 1;
+  if(t===0)return 1;
+  const x=df/(df+t*t);return Math.max(0,Math.min(1,betai(df/2,0.5,x)));
+}
+function mean(a){let s=0;for(let i=0;i<a.length;i++)s+=a[i];return a.length?s/a.length:0;}
+function variance(a){const m=mean(a);if(a.length<2)return 0;let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-m)*(a[i]-m);return s/(a.length-1);}
+function welchT(a,b){
+  const na=a.length,nb=b.length;if(na<2||nb<2)return {t:0,df:1,p:1};
+  const va=variance(a)/na,vb=variance(b)/nb,den=va+vb;
+  if(den<=0)return {t:0,df:1,p:1};
+  const t=(mean(a)-mean(b))/Math.sqrt(den);
+  const df=den*den/((va*va)/(na-1)+(vb*vb)/(nb-1));
+  return {t,df,p:tPValue(t,df)};
+}
+function bhAdjust(ps){
+  const n=ps.length,idx=ps.map((p,i)=>({p,i})).sort((a,b)=>a.p-b.p);
+  const out=new Array(n);let best=1;
+  for(let k=n-1;k>=0;k--){const q=idx[k].p*n/(k+1);best=Math.min(best,q);out[idx[k].i]=Math.min(1,best);}
+  return out;
+}
+function log2fc(a,b){return Math.log2((mean(b)+1)/(mean(a)+1));}
+
+/* ---------- matrix ---------- */
+function demoMatrixText(){
+  let seed=20261128;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+  const lengths=[1200,2100,850,3400,1600,2750,980,4200,1350,1900,2600,740,3100,1150,2300,1750,2900,1050];
+  const up={1:4.2,4:3.6,8:5.0,13:3.2,16:4.5},down={3:0.24,10:0.3,15:0.22};
+  const sf=[0.82,1.04,1.14,0.91,1.08,1.01];
+  const lines=['Gene\tLength\tA1\tA2\tA3\tB1\tB2\tB3'];
+  for(let g=0;g<18;g++){
+    const base=120+Math.round(rnd()*700);const cells=['G'+String(g+1).padStart(2,'0'),lengths[g]];
+    for(let j=0;j<6;j++){
+      const fold=j<3?1:(up[g]||down[g]||1);
+      const mu=base*sf[j]*fold;
+      const noise=(rnd()+rnd()+rnd()+rnd()-2)*Math.sqrt(Math.max(mu,4))*0.9;
+      cells.push(Math.max(0,Math.round(mu+noise)));
+    }
+    lines.push(cells.join('\t'));
+  }
+  return lines.join('\n');
+}
+function parseMatrix(txt){
+  const lines=String(txt||'').split(/\r?\n/).map(s=>s.replace(/^\uFEFF/,'')).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
+  if(lines.length<3)throw new Error(t('m_parse_err'));
+  const d=lines[0].indexOf('\t')>=0?'\t':(lines[0].indexOf(',')>=0?',':'\t');
+  const head=lines[0].split(d).map(s=>s.trim());
+  if(head.length<4)throw new Error(t('m_parse_err'));
+  let lenIdx=-1;if(/^len(gth)?$/i.test(head[1]))lenIdx=1;
+  const idx=[];for(let i=1;i<head.length;i++)if(i!==lenIdx)idx.push(i);
+  const samples=idx.map(i=>head[i]);
+  const genes=[];
+  for(let li=1;li<lines.length;li++){
+    const c=lines[li].split(d).map(s=>s.trim());
+    if(c.length<head.length)continue;
+    const name=c[0];if(!name)continue;
+    const len=lenIdx>=0?Math.max(1,Math.round(Number(c[lenIdx]))||0):0;
+    const counts=idx.map(i=>{const v=Number(c[i]);if(!isFinite(v)||v<0)throw new Error(t('m_parse_err'));return Math.round(v);});
+    genes.push({name,len,counts});
+  }
+  if(genes.length<2||samples.length<4)throw new Error(t('m_parse_err'));
+  return {genes,samples,lenCol:lenIdx>=0};
+}
+function assignGroups(samples,pa,pb){
+  const norm=s=>String(s).replace(/\d+$/,'').trim().toLowerCase();
+  const a=norm(pa||'A'),b=norm(pb||'B');const g1=[],g2=[],other=[];
+  samples.forEach((s,i)=>{const k=norm(s);if(a&&k.indexOf(a)===0)g1.push(i);else if(b&&k.indexOf(b)===0)g2.push(i);else other.push(i);});
+  if(g1.length<2||g2.length<2){
+    const h=Math.floor(samples.length/2);const g1b=[],g2b=[];
+    for(let i=0;i<samples.length;i++)(i<h?g1b:g2b).push(i);
+    return {g1:g1b,g2:g2b,warn:samples.filter((s,i)=>other.indexOf(i)>=0).join(', ')};
+  }
+  return {g1,g2,warn:''};
+}
+function filterGenes(genes,minCount){
+  const min=Math.max(0,Number(minCount)||0);
+  return genes.filter(g=>g.counts.filter(c=>c>=min).length>=2);
+}
+function normMatrix(genes,samples,method,groups){
+  const ns=samples.length,lib=new Array(ns).fill(0),rateSum=new Array(ns).fill(0);
+  genes.forEach(g=>{for(let j=0;j<ns;j++){lib[j]+=g.counts[j];if(g.len>0)rateSum[j]+=g.counts[j]/g.len;}});
+  const rows=genes.map(g=>{
+    const cpm=g.counts.map((c,j)=>lib[j]>0?c/lib[j]*1e6:0);
+    const tpm=g.counts.map((c,j)=>(g.len>0&&rateSum[j]>0)?(c/g.len)/rateSum[j]*1e6:cpm[j]);
+    const use=method==='tpm'?tpm:cpm;
+    return {name:g.name,len:g.len,counts:g.counts,cpm,tpm,log:use.map(v=>Math.log2(v+1))};
+  });
+  return {rows,method,lib,groups};
+}
+function computeDe(norm){
+  const g1=norm.groups.g1,g2=norm.groups.g2;
+  const rows=norm.rows.map(r=>{
+    const a=g1.map(j=>r.log[j]),b=g2.map(j=>r.log[j]);
+    const tt=welchT(a,b);
+    const cpmA=g1.map(j=>r.cpm[j]),cpmB=g2.map(j=>r.cpm[j]);
+    return {name:r.name,len:r.len,log2FC:log2fc(cpmA,cpmB),p:tt.p,t:tt.t,df:tt.df,meanA:mean(cpmA),meanB:mean(cpmB),sig:false,q:1};
+  });
+  const q=bhAdjust(rows.map(r=>r.p));rows.forEach((r,i)=>{r.q=q[i];});return rows;
+}
+function topVariance(rows,n){
+  return rows.map(r=>({r,v:variance(r.log)})).sort((a,b)=>b.v-a.v).slice(0,Math.min(n,rows.length)).map(x=>x.r);
+}
+function pca(rows,k){
+  const ns=rows[0].log.length,ng=rows.length;
+  const centered=rows.map(r=>{const m=mean(r.log);return r.log.map(v=>v-m);});
+  const cov=[];for(let i=0;i<ns;i++){cov.push(new Array(ns).fill(0));}
+  for(let i=0;i<ns;i++)for(let j=i;j<ns;j++){let s=0;for(let g=0;g<ng;g++)s+=centered[g][i]*centered[g][j];const v=s/Math.max(1,ng-1);cov[i][j]=v;cov[j][i]=v;}
+  let trace=0;for(let i=0;i<ns;i++)trace+=cov[i][i];
+  const comps=[];let M=cov.map(r=>r.slice());
+  for(let c=0;c<k;c++){
+    let v=new Array(ns).fill(0);for(let i=0;i<ns;i++)v[i]=Math.cos(i*1.7+c)+1;
+    for(let it=0;it<300;it++){
+      const nv=new Array(ns).fill(0);
+      for(let i=0;i<ns;i++)for(let j=0;j<ns;j++)nv[i]+=M[i][j]*v[j];
+      const len=Math.sqrt(nv.reduce((s,x)=>s+x*x,0));if(len<1e-12)break;
+      for(let i=0;i<ns;i++)v[i]=nv[i]/len;
+    }
+    let eig=0;const Av=new Array(ns).fill(0);
+    for(let i=0;i<ns;i++)for(let j=0;j<ns;j++)Av[i]+=M[i][j]*v[j];
+    for(let i=0;i<ns;i++)eig+=v[i]*Av[i];
+    let mi=0;for(let i=1;i<ns;i++)if(Math.abs(v[i])>Math.abs(v[mi]))mi=i;
+    if(v[mi]<0)for(let i=0;i<ns;i++)v[i]=-v[i];
+    comps.push({vec:v,eig,ratio:trace>0?eig/trace:0});
+    for(let i=0;i<ns;i++)for(let j=0;j<ns;j++)M[i][j]-=eig*v[i]*v[j];
+  }
+  const coords=new Array(ns).fill(null).map(()=>new Array(k).fill(0));
+  for(let s=0;s<ns;s++)for(let c=0;c<k;c++)for(let g=0;g<ng;g++)coords[s][c]+=centered[g][s]*comps[c].vec[s];
+  return {comps,coords};
+}
+function zscoreRow(v){const m=mean(v),sd=Math.sqrt(variance(v));return sd<1e-12?v.map(()=>0):v.map(x=>(x-m)/sd);}
+
+/* ---------- toy GO / ORA ---------- */
+const GO_TERMS=[
+ {id:'GO:0007049',zh:'细胞周期',en:'cell cycle',genes:['G01','G02','G04','G06','G09','G12','G14']},
+ {id:'GO:0006281',zh:'DNA 修复',en:'DNA repair',genes:['G02','G03','G05','G08','G11','G14']},
+ {id:'GO:0006412',zh:'翻译',en:'translation',genes:['G03','G06','G07','G10','G13','G16','G18']},
+ {id:'GO:0006091',zh:'能量代谢',en:'energy metabolism',genes:['G01','G05','G07','G11','G15','G17']},
+ {id:'GO:0006950',zh:'应激反应',en:'stress response',genes:['G02','G04','G08','G09','G11','G17']},
+ {id:'GO:0007165',zh:'信号转导',en:'signal transduction',genes:['G03','G06','G10','G13','G16','G18']},
+ {id:'GO:0006260',zh:'DNA 复制',en:'DNA replication',genes:['G01','G02','G05','G12','G14','G17']},
+ {id:'GO:0006396',zh:'RNA 加工',en:'RNA processing',genes:['G04','G07','G09','G11','G15','G18']},
+ {id:'GO:0006468',zh:'蛋白磷酸化',en:'protein phosphorylation',genes:['G03','G06','G08','G13','G16','G18']},
+ {id:'GO:0006810',zh:'物质运输',en:'transport',genes:['G01','G05','G10','G12','G15','G17']},
+ {id:'GO:0007010',zh:'细胞骨架',en:'cytoskeleton',genes:['G04','G06','G09','G11','G14']},
+ {id:'GO:0009058',zh:'生物合成',en:'biosynthesis',genes:['G02','G07','G08','G13','G15','G16']}
+];
+function logChoose(n,k){if(k<0||k>n)return -Infinity;return logGamma(n+1)-logGamma(k+1)-logGamma(n-k+1);}
+function hyperP(N,M,n,x){
+  const lo=Math.max(0,n-(N-M)),hi=Math.min(n,M);let s=-Infinity;
+  for(let k=Math.max(x,lo);k<=hi;k++){
+    const v=logChoose(M,k)+logChoose(N-M,n-k)-logChoose(N,n);
+    s=(s===-Infinity?v:s+Math.log1p(Math.exp(v-s)));
+  }
+  return s===-Infinity?0:Math.max(0,Math.min(1,Math.exp(s)));
+}
+function runOra(de,minSize){
+  const universe=de.map(r=>r.name),Test=de.filter(r=>r.sig).map(r=>r.name);
+  const N=universe.length,n=Test.length;const out=[];
+  GO_TERMS.forEach(g=>{
+    const set=g.genes.filter(x=>universe.indexOf(x)>=0),M=set.length;
+    if(M<(Number(minSize)||3)||M===0)return;
+    const hit=set.filter(x=>Test.indexOf(x)>=0).length;
+    out.push({id:g.id,name:lang==='en'?g.en:g.zh,p:hyperP(N,M,n,hit),size:M,hit});
+  });
+  const q=bhAdjust(out.map(r=>r.p));out.forEach((r,i)=>{r.q=q[i];});
+  return out.sort((a,b)=>a.p-b.p);
+}
+
+/* ---------- output helpers ---------- */
+function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmt(n,d){const v=Number(n)||0;const p=Math.pow(10,d===undefined?3:d);return (Math.round(v*p)/p).toLocaleString('en-US');}
+function csvCell(v){const s=String(v==null?'':v);return /[",\r\n]/.test(s)?('"'+s.replace(/"/g,'""')+'"'):s;}
+function csvText(rows){return '\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';}
+function setLog(el,msg,cls,add){if(!el)return;if(!add)el.textContent='';el.textContent+=(el.textContent?'\n':'')+msg;if(cls)el.className='log '+cls;}
+function readFile(inputEl,cb){const f=inputEl.files&&inputEl.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>cb(String(rd.result),f.name);rd.readAsText(f);}
+function download(text,fn,mime){
+  try{
+    const blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+    const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=fn;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(u),1000);return true;
+  }catch(e){return false;}
+}
+function svgExport(svg,fn,isPng,logEl){
+  if(!svg){setLog(logEl,t('m_nomap'),'warn');return false;}
+  try{
+    const vb=svg.getAttribute('viewBox')||'0 0 800 400';const nums=vb.split(/[\s,]+/).map(Number);
+    if(!isPng)return download(new XMLSerializer().serializeToString(svg),fn,'image/svg+xml;charset=utf-8');
+    const scale=2,canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(nums[2]*scale));canvas.height=Math.max(1,Math.round(nums[3]*scale));
+    const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.fillRect(0,0,nums[2],nums[3]);
+    const img=new Image();const str=new XMLSerializer().serializeToString(svg);
+    img.onload=()=>{ctx.drawImage(img,0,0);try{download(canvas.toDataURL('image/png').split(',')[1],fn,'image/png');}catch(e){setLog(logEl,String(e),'warn');}};
+    img.onerror=()=>setLog(logEl,String(new Error('svg image load failed')),'warn');
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);return true;
+  }catch(e){setLog(logEl,String(e),'warn');return false;}
+}
+function cards(items){return '<div class="cards">'+items.map(x=>'<div class="card"><div class="v">'+esc(x.v)+'</div><div class="k">'+esc(x.k)+'</div></div>').join('')+'</div>';}
+
+/* ---------- SVG plots ---------- */
+function qcSvg(matrix,groups){
+  const W=860,H=250,L0=80,R=30,T=30,B=70;const ns=matrix.samples.length;
+  const maxLib=Math.max(1,...matrix.genes.map(g=>g.counts.reduce((a,b)=>a+b,0)));
+  const cw=(W-L0-R)/ns;let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Microsoft YaHei,Arial" font-size="12">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+  s+='<text x="'+(W/2)+'" y="20" text-anchor="middle" font-size="14" font-weight="bold" fill="#0a4d47">'+esc(t('qc_title'))+'</text>';
+  for(let i=0;i<=4;i++){const y=T+(H-T-B)*i/4;const val=maxLib*(1-i/4);s+='<line x1="'+L0+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="#e8edf2"/><text x="'+(L0-6)+'" y="'+(y+4)+'" text-anchor="end" fill="#61707d">'+Math.round(val/1000)+'k</text>';}
+  matrix.samples.forEach((name,j)=>{
+    const lib=matrix.genes.reduce((a,g)=>a+g.counts[j],0);const h=(H-T-B)*lib/maxLib;const x=L0+j*cw+cw*0.18;
+    const col=groups.g1.indexOf(j)>=0?'#1668a8':'#b3261e';
+    s+='<rect x="'+x+'" y="'+(H-B-h)+'" width="'+(cw*0.64)+'" height="'+h+'" fill="'+col+'" opacity="0.82"><title>'+esc(name)+' lib='+fmt(lib,0)+'</title></rect>';
+    s+='<text x="'+(x+cw*0.32)+'" y="'+(H-B+18)+'" text-anchor="middle" font-size="11">'+esc(name)+'</text>';
+  });
+  s+='<text x="'+(W/2)+'" y="'+(H-16)+'" text-anchor="middle" fill="#61707d">'+esc(t('qc_lib'))+'</text>';
+  s+='</svg>';return s;
+}
+function volcanoSvg(de,fcCut,fdrCut){
+  const W=880,H=470,L0=70,R=30,T=30,B=60;
+  const maxX=Math.max(2,...de.map(r=>Math.abs(r.log2FC))),maxY=Math.max(2,...de.map(r=>-Math.log10(Math.max(r.p,1e-300))));
+  const sx=x=>L0+(x+maxX)/(2*maxX)*(W-L0-R),sy=y=>H-B-y/maxY*(H-T-B);
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Microsoft YaHei,Arial" font-size="12">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+  s+='<text x="'+(W/2)+'" y="20" text-anchor="middle" font-size="14" font-weight="bold" fill="#0a4d47">'+esc(t('de_title'))+'</text>';
+  for(let i=-4;i<=4;i++){const x=i;if(Math.abs(x)>maxX)continue;const xx=sx(x);s+='<line x1="'+xx+'" y1="'+T+'" x2="'+xx+'" y2="'+(H-B)+'" stroke="'+(x===0?'#9fb0bd':'#eef1f4')+'"/><text x="'+xx+'" y="'+(H-B+18)+'" text-anchor="middle" fill="#61707d">'+x+'</text>';}
+  for(let i=0;i<=5;i++){const y=maxY*i/5,yy=sy(y);s+='<line x1="'+L0+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#eef1f4"/><text x="'+(L0-6)+'" y="'+(yy+4)+'" text-anchor="end" fill="#61707d">'+fmt(y,1)+'</text>';}
+  const fcLine=sy(-Math.log10(Math.max(fdrCut,1e-300)));
+  s+='<line x1="'+L0+'" y1="'+fcLine+'" x2="'+(W-R)+'" y2="'+fcLine+'" stroke="#a85a16" stroke-dasharray="6 4"/>';
+  const sig=de.filter(r=>r.sig).slice().sort((a,b)=>b.p-a.p).slice(0,6);
+  de.forEach(r=>{
+    const col=r.sig?(r.log2FC>0?'#b3261e':'#1668a8'):'#9fb0bd';
+    s+='<circle cx="'+sx(r.log2FC)+'" cy="'+sy(-Math.log10(Math.max(r.p,1e-300)))+'" r="'+(r.sig?4:2.6)+'" fill="'+col+'" opacity="'+(r.sig?0.9:0.55)+'"><title>'+esc(r.name)+' log2FC='+fmt(r.log2FC,2)+' p='+r.p.toExponential(2)+' FDR='+fmt(r.q,4)+'</title></circle>';
+  });
+  sig.forEach((r,i)=>{const x=sx(r.log2FC)+(r.log2FC>0?-8:8),y=sy(-Math.log10(Math.max(r.p,1e-300)))-8;s+='<text x="'+x+'" y="'+y+'" text-anchor="'+(r.log2FC>0?'end':'start')+'" font-size="10" fill="#1f2933">'+esc(r.name)+'</text>';});
+  s+='<text x="'+(W/2)+'" y="'+(H-16)+'" text-anchor="middle" fill="#61707d">log2FC</text>';
+  s+='<text x="14" y="'+(H/2)+'" transform="rotate(-90 14 '+(H/2)+')" text-anchor="middle" fill="#61707d">-log10(p)</text>';
+  s+='<circle cx="'+(W-180)+'" cy="40" r="4" fill="#b3261e"/><text x="'+(W-170)+'" y="44" fill="#b3261e">'+esc(t('de_up'))+'</text>';
+  s+='<circle cx="'+(W-110)+'" cy="40" r="4" fill="#1668a8"/><text x="'+(W-100)+'" y="44" fill="#1668a8">'+esc(t('de_down'))+'</text>';
+  s+='<text x="'+L0+'" y="'+(fcLine-6)+'" font-size="10" fill="#a85a16">FDR='+fdrCut+'</text>';
+  s+='</svg>';return s;
+}
+function pcaSvg(pcaRes,samples,groups){
+  const W=620,H=470,L0=70,R=30,T=30,B=60;
+  const xs=pcaRes.coords.map(c=>c[0]),ys=pcaRes.coords.map(c=>c[1]);
+  const mx=Math.max(1,...xs.map(Math.abs)),my=Math.max(1,...ys.map(Math.abs));
+  const sx=x=>L0+(x+mx)/(2*mx)*(W-L0-R),sy=y=>H-B-(y+my)/(2*my)*(H-T-B);
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Microsoft YaHei,Arial" font-size="12">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+  s+='<text x="'+(W/2)+'" y="20" text-anchor="middle" font-size="14" font-weight="bold" fill="#0a4d47">'+esc(t('pca_title'))+'</text>';
+  s+='<line x1="'+sx(0)+'" y1="'+T+'" x2="'+sx(0)+'" y2="'+(H-B)+'" stroke="#dbe1e8"/><line x1="'+L0+'" y1="'+sy(0)+'" x2="'+(W-R)+'" y2="'+sy(0)+'" stroke="#dbe1e8"/>';
+  samples.forEach((name,i)=>{
+    const col=groups.g1.indexOf(i)>=0?'#1668a8':'#b3261e';const x=sx(xs[i]),y=sy(ys[i]);
+    s+='<circle cx="'+x+'" cy="'+y+'" r="7" fill="'+col+'" opacity="0.85"><title>'+esc(name)+' PC1='+fmt(xs[i],2)+' PC2='+fmt(ys[i],2)+'</title></circle>';
+    s+='<text x="'+(x+10)+'" y="'+(y+4)+'" font-size="11" fill="#1f2933">'+esc(name)+'</text>';
+  });
+  const r1=pcaRes.comps[0]?pcaRes.comps[0].ratio:0,r2=pcaRes.comps[1]?pcaRes.comps[1].ratio:0;
+  s+='<text x="'+(W/2)+'" y="'+(H-16)+'" text-anchor="middle" fill="#61707d">'+esc(t('pca_pc1'))+' '+fmt(r1*100,1)+'%</text>';
+  s+='<text x="14" y="'+(H/2)+'" transform="rotate(-90 14 '+(H/2)+')" text-anchor="middle" fill="#61707d">'+esc(t('pca_pc2'))+' '+fmt(r2*100,1)+'%</text>';
+  s+='</svg>';return s;
+}
+function heatColor(z){
+  const v=Math.max(-1,Math.min(1,z/2.5));
+  if(v>=0){const q=v;return 'rgb(255,'+Math.round(255-210*q)+','+Math.round(255-210*q)+')';}
+  const q=-v;return 'rgb('+Math.round(255-210*q)+','+Math.round(255-150*q)+',255)';
+}
+function heatmapSvg(rows,samples,groups){
+  const cell=24,left=86,top=64,W=Math.max(420,left+samples.length*cell+120),H=top+rows.length*cell+56;
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Microsoft YaHei,Arial" font-size="11">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+  s+='<text x="'+(W/2)+'" y="20" text-anchor="middle" font-size="14" font-weight="bold" fill="#0a4d47">'+esc(t('heat_title'))+'</text>';
+  samples.forEach((name,j)=>{s+='<text x="'+(left+j*cell+cell/2)+'" y="'+(top-8)+'" text-anchor="middle" font-size="10" transform="rotate(-50 '+(left+j*cell+cell/2)+' '+(top-8)+')">'+esc(name)+'</text>';});
+  rows.forEach((r,i)=>{
+    const z=zscoreRow(r.log);const y=top+i*cell;
+    s+='<text x="'+(left-6)+'" y="'+(y+cell/2+4)+'" text-anchor="end">'+esc(r.name)+'</text>';
+    z.forEach((v,j)=>{s+='<rect x="'+(left+j*cell)+'" y="'+y+'" width="'+cell+'" height="'+cell+'" fill="'+heatColor(v)+'" stroke="#fff"><title>'+esc(r.name)+' / '+esc(samples[j])+' z='+fmt(v,2)+'</title></rect>';});
+  });
+  const lx=left+samples.length*cell+24;
+  s+='<text x="'+lx+'" y="'+top+'" font-size="11" fill="#61707d">'+esc(t('heat_z'))+'</text>';
+  for(let i=0;i<=10;i++){const z=-2.5+5*i/10;s+='<rect x="'+lx+'" y="'+(top+14+i*12)+'" width="14" height="12" fill="'+heatColor(z)+'"/>';}
+  s+='<text x="'+(lx+20)+'" y="'+(top+20)+'" fill="#61707d">-2.5</text><text x="'+(lx+20)+'" y="'+(top+134)+'" fill="#61707d">+2.5</text>';
+  s+='</svg>';return s;
+}
+function oraSvg(list){
+  const W=860,rowH=30,top=46,H=Math.max(120,top+list.length*rowH+36);
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Microsoft YaHei,Arial" font-size="12">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+  s+='<text x="'+(W/2)+'" y="20" text-anchor="middle" font-size="14" font-weight="bold" fill="#0a4d47">'+esc(t('ora_title'))+'</text>';
+  if(!list.length){s+='<text x="'+(W/2)+'" y="'+(top+30)+'" text-anchor="middle" fill="#61707d">'+esc(t('ora_none'))+'</text></svg>';return s;}
+  const maxY=Math.max(1,...list.map(r=>-Math.log10(Math.max(r.p,1e-300)))),barMax=W-360;
+  list.forEach((r,i)=>{
+    const y=top+i*rowH,v=-Math.log10(Math.max(r.p,1e-300));
+    s+='<text x="10" y="'+(y+18)+'" font-size="11">'+esc(r.id+' '+r.name)+'</text>';
+    s+='<rect x="280" y="'+y+'" width="'+(barMax*v/maxY)+'" height="20" fill="'+(r.q<=0.05?'#b3261e':'#9fb0bd')+'" opacity="0.85"><title>'+esc(r.id)+' hit='+r.hit+'/'+r.size+' p='+r.p.toExponential(2)+' FDR='+fmt(r.q,4)+'</title></rect>';
+    s+='<text x="'+(290+barMax)+'" y="'+(y+15)+'" font-size="11" fill="#61707d">'+fmt(v,2)+'</text>';
+  });
+  s+='</svg>';return s;
+}
+
+/* ---------- renderers / actions ---------- */
+function renderQc(){
+  const m=lastMatrix;if(!m)return;
+  $('g1Cards').innerHTML=cards([
+    {k:t('qc_samples'),v:m.samples.length},{k:t('qc_genes'),v:m.genes.length},
+    {k:t('qc_filtered'),v:m.rows.length},
+    {k:t('qc_zero'),v:fmt(100*m.genes.reduce((s,g)=>s+g.counts.filter(c=>c===0).length,0)/(m.genes.length*m.samples.length),1)+'%'}
+  ]);
+  let h='<h3>'+esc(t('qc_table'))+'</h3><div class="tblwrap"><table class="rt"><thead><tr><th>'+esc(t('n_gene'))+'</th>'+(m.lenCol?'<th>'+esc(t('n_len'))+'</th>':'')+m.samples.map(x=>'<th class="num">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>';
+  m.genes.slice(0,30).forEach(g=>{h+='<tr><td>'+esc(g.name)+'</td>'+(m.lenCol?'<td class="num">'+g.len+'</td>':'')+g.counts.map(c=>'<td class="num">'+c+'</td>').join('')+'</tr>';});
+  h+='</tbody></table></div>';$('g1Out').innerHTML=h;
+  $('g1Svg').innerHTML=qcSvg(m,lastGroups);lastQcSvg=$('g1Svg').innerHTML;
+}
+function runQc(){
+  try{
+    lastMatrix=parseMatrix($('g1Input').value);
+    lastGroups=assignGroups(lastMatrix.samples,$('gGroupA').value,$('gGroupB').value);
+    lastMatrix.rows=filterGenes(lastMatrix.genes,$('gMinCount').value);
+    if(!lastMatrix.rows.length)throw new Error(t('m_parse_err'));
+    lastNorm=null;lastDe=null;lastPca=null;lastHeat=null;lastOra=null;
+    renderQc();setLog($('g1Log'),t('m_matrix_ok',lastMatrix.genes.length,lastMatrix.samples.length,lastMatrix.rows.length),'ok');
+    if(lastGroups.warn)setLog($('g1Log'),t('m_group_warn')+lastGroups.warn,'warn',true);
+    if(!lastMatrix.lenCol)setLog($('g1Log'),t('m_no_length'),'warn',true);
+    if(lastGroups.g1.length<3||lastGroups.g2.length<3)setLog($('g1Log'),t('m_small_n'),'warn',true);
+  }catch(e){setLog($('g1Log'),e.message||t('m_parse_err'),'warn');}
+}
+function renderNorm(){
+  if(!lastNorm)return;
+  const rows=lastNorm.rows.slice(0,40);const use=lastNorm.method==='tpm'?t('n_tpm'):t('n_cpm');
+  let h='<h3>'+esc(use)+' / log2(x+1)</h3><div class="tblwrap"><table class="rt"><thead><tr><th>'+esc(t('n_gene'))+'</th><th>'+esc(t('n_len'))+'</th><th>'+esc(use)+' '+esc(t('n_mean'))+'</th><th>'+esc(t('n_log'))+' '+esc(t('n_mean'))+'</th><th>'+esc(t('n_count'))+'</th></tr></thead><tbody>';
+  rows.forEach(r=>{const vals=lastNorm.method==='tpm'?r.tpm:r.cpm;h+='<tr><td>'+esc(r.name)+'</td><td class="num">'+(r.len||'-')+'</td><td class="num">'+fmt(mean(vals),1)+'</td><td class="num">'+fmt(mean(r.log),3)+'</td><td class="num">'+r.counts.reduce((a,b)=>a+b,0)+'</td></tr>';});
+  h+='</tbody></table></div>';$('g2Out').innerHTML=h;
+}
+function runNorm(){
+  if(!lastMatrix){setLog($('g2Log'),t('m_nodata'),'warn');return;}
+  lastNorm=normMatrix(lastMatrix.rows,lastMatrix.samples,$('gMethod').value,lastGroups);
+  lastDe=null;lastPca=null;lastHeat=null;lastOra=null;renderNorm();
+  setLog($('g2Log'),t('m_norm_ok',lastNorm.method==='tpm'?t('n_tpm'):t('n_cpm')),'ok');
+}
+function renderDe(){
+  const d=lastDe;if(!d)return;
+  const up=d.filter(r=>r.sig&&r.log2FC>0).length,down=d.filter(r=>r.sig&&r.log2FC<0).length,sig=d.filter(r=>r.sig).length;
+  $('g3Cards').innerHTML=cards([{k:t('de_total'),v:sig},{k:t('de_up'),v:up},{k:t('de_down'),v:down}]);
+  let h='<h3>'+esc(t('de_sig'))+'</h3><div class="tblwrap"><table class="rt"><thead><tr><th>'+esc(t('de_gene'))+'</th><th class="num">'+esc(t('de_lfc'))+'</th><th class="num">'+esc(t('de_meanA'))+'</th><th class="num">'+esc(t('de_meanB'))+'</th><th class="num">'+esc(t('de_p'))+'</th><th class="num">'+esc(t('de_q'))+'</th><th>'+esc(t('de_sig'))+'</th></tr></thead><tbody>';
+  d.slice().sort((a,b)=>a.p-b.p).slice(0,80).forEach(r=>{
+    const lab=r.sig?(r.log2FC>0?t('de_up'):t('de_down')):t('de_ns');const cls=r.sig?(r.log2FC>0?'up':'down'):'';
+    h+='<tr><td>'+esc(r.name)+'</td><td class="num '+cls+'">'+fmt(r.log2FC,2)+'</td><td class="num">'+fmt(r.meanA,1)+'</td><td class="num">'+fmt(r.meanB,1)+'</td><td class="num">'+r.p.toExponential(2)+'</td><td class="num">'+fmt(r.q,4)+'</td><td class="'+cls+'">'+esc(lab)+'</td></tr>';
+  });
+  h+='</tbody></table></div>';$('g3Out').innerHTML=h;
+  $('g3Svg').innerHTML=volcanoSvg(d,Math.abs(Number($('gFc').value)||0),Number($('gFdr').value)||0.05);lastVolcanoSvg=$('g3Svg').innerHTML;
+}
+function runDe(){
+  if(!lastNorm){setLog($('g3Log'),t('m_node'),'warn');return;}
+  const fc=Math.abs(Number($('gFc').value)||0),fdr=Number($('gFdr').value)||0.05,p=Number($('gP').value)||1;
+  lastDe=computeDe(lastNorm);
+  lastDe.forEach(r=>{r.sig=Math.abs(r.log2FC)>=fc&&r.q<=fdr&&r.p<=p;});
+  lastPca=null;lastHeat=null;lastOra=null;renderDe();
+  const sig=lastDe.filter(r=>r.sig).length,up=lastDe.filter(r=>r.sig&&r.log2FC>0).length;
+  setLog($('g3Log'),t('m_de_ok',sig,up,sig-up,lastDe.length),'ok');
+}
+function renderPcaHeat(){
+  if(lastPca&&lastMatrix){$('g4PcaSvg').innerHTML=pcaSvg(lastPca,lastMatrix.samples,lastGroups);lastPcaSvg=$('g4PcaSvg').innerHTML;}
+  if(lastHeat&&lastMatrix){$('g4HeatSvg').innerHTML=heatmapSvg(lastHeat,lastMatrix.samples,lastGroups);lastHeatSvg=$('g4HeatSvg').innerHTML;}
+}
+function runPcaHeat(){
+  if(!lastNorm){setLog($('g4Log'),t('m_node'),'warn');return;}
+  const nVar=Math.max(10,Number($('gVarN').value)||200),nHeat=Math.max(5,Number($('gHeatN').value)||20);
+  const varRows=topVariance(lastNorm.rows,nVar);
+  lastPca=pca(varRows,2);
+  let heatRows=[];
+  if(lastDe){heatRows=lastDe.filter(r=>r.sig).slice().sort((a,b)=>Math.abs(b.log2FC)-Math.abs(a.log2FC)).slice(0,nHeat).map(r=>lastNorm.rows.find(x=>x.name===r.name)).filter(Boolean);}
+  if(!heatRows.length)heatRows=varRows.slice(0,nHeat);
+  lastHeat=heatRows;renderPcaHeat();
+  setLog($('g4Log'),t('m_pca_ok',fmt(lastPca.comps[0].ratio*100,1),fmt(lastPca.comps[1].ratio*100,1)),'ok');
+  setLog($('g4Log'),t('m_heat_ok',lastHeat.length),null,true);
+}
+function renderOra(){
+  if(!lastOra)return;
+  let h='<h3>'+esc(t('ora_title'))+'</h3><div class="tblwrap"><table class="rt"><thead><tr><th>'+esc(t('ora_term'))+'</th><th class="num">'+esc(t('ora_size'))+'</th><th class="num">'+esc(t('ora_hit'))+'</th><th class="num">'+esc(t('ora_p'))+'</th><th class="num">'+esc(t('ora_q'))+'</th></tr></thead><tbody>';
+  lastOra.forEach(r=>{h+='<tr><td>'+esc(r.id+' '+r.name)+'</td><td class="num">'+r.size+'</td><td class="num">'+r.hit+'</td><td class="num">'+r.p.toExponential(2)+'</td><td class="num '+(r.q<=0.05?'up':'')+'">'+fmt(r.q,4)+'</td></tr>';});
+  h+='</tbody></table></div>';$('g5Out').innerHTML=h;
+  $('g5Svg').innerHTML=oraSvg(lastOra);lastOraSvg=$('g5Svg').innerHTML;
+}
+function runOraAction(){
+  if(!lastDe){setLog($('g5Log'),t('m_no_de'),'warn');return;}
+  if(!lastDe.some(r=>r.sig)){setLog($('g5Log'),t('m_no_sig'),'warn');return;}
+  lastOra=runOra(lastDe,$('gGoMin').value);renderOra();
+  setLog($('g5Log'),t('m_ora_ok',lastOra.filter(r=>r.q<=0.05).length),'ok');
+}
+
+/* ---------- i18n & bindings ---------- */
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=t(el.dataset.i18n);if(typeof v==='string')el.textContent=v;});
+  document.querySelectorAll('[data-i18n="app_title2"]').forEach(function(el){var v=(typeof t==='function')?t('app_title2'):(L[lang]||L.zh).app_title2;var m=String(v).match(/^([A-Z])([\s\S]*)$/);if(m){el.innerHTML='<span class="ltr-badge">'+m[1]+'</span>'+m[2];}});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{const v=t(el.dataset.i18nPh);if(typeof v==='string')el.placeholder=v;});
+  document.querySelectorAll('[data-i18n-html]').forEach(el=>{const v=t(el.dataset.i18nHtml);if(typeof v==='string')el.innerHTML=v;});
+}
+function bindTab(){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');$(b.dataset.tab).classList.add('active');
+  }));
+}
+function bindAll(){
+  bindTab();
+  $('btnLang').addEventListener('click',()=>{
+    lang=(lang==='zh')?'en':'zh';$('btnLang').textContent=(lang==='zh')?'English':'中文';applyI18n();
+    if(lastDe)renderDe();if(lastPca||lastHeat)renderPcaHeat();if(lastOra)renderOra();if(lastMatrix)renderQc();if(lastNorm)renderNorm();
+  });
+  $('ex_g1').addEventListener('click',()=>{$('g1Input').value=demoMatrixText();setLog($('g1Log'),t('m_example'),null);});
+  $('clr_g1').addEventListener('click',()=>{
+    $('g1Input').value='';lastMatrix=null;lastGroups=null;lastNorm=null;lastDe=null;lastPca=null;lastHeat=null;lastOra=null;
+    lastQcSvg='';lastVolcanoSvg='';lastPcaSvg='';lastHeatSvg='';lastOraSvg='';
+    ['g1Out','g1Cards','g1Svg','g2Out','g3Out','g3Cards','g3Svg','g4PcaSvg','g4HeatSvg','g5Out','g5Svg'].forEach(id=>$(id).innerHTML='');
+    ['g1Log','g2Log','g3Log','g4Log','g5Log'].forEach(id=>$(id).textContent='…');setLog($('g1Log'),t('m_cleared'),null);
+  });
+  readFile($('g1File'),txt=>{$('g1Input').value=txt;});
+  $('btnG1').addEventListener('click',runQc);
+  $('btnG1Csv').addEventListener('click',()=>{
+    if(!lastMatrix){setLog($('g1Log'),t('m_nodata'),'warn');return;}
+    const head=[t('n_gene')].concat(lastMatrix.lenCol?[t('n_len')]:[]).concat(lastMatrix.samples);
+    const rows=[head].concat(lastMatrix.genes.map(g=>[g.name].concat(lastMatrix.lenCol?[g.len]:[]).concat(g.counts)));
+    if(download(csvText(rows),'transcriptome_matrix_G100.csv','text/csv;charset=utf-8'))setLog($('g1Log'),t('m_export'),'ok');
+  });
+  $('btnG2').addEventListener('click',runNorm);
+  $('btnG2Csv').addEventListener('click',()=>{
+    if(!lastNorm){setLog($('g2Log'),t('m_node'),'warn');return;}
+    const rows=[[t('n_gene'),t('n_len'),t('n_count'),t('n_cpm'),t('n_tpm'),t('n_log')]].concat(lastNorm.rows.map(r=>[r.name,r.len,r.counts.reduce((a,b)=>a+b,0),fmt(mean(r.cpm),3),fmt(mean(r.tpm),3),fmt(mean(r.log),3)]));
+    if(download(csvText(rows),'transcriptome_normalized_G100.csv','text/csv;charset=utf-8'))setLog($('g2Log'),t('m_export'),'ok');
+  });
+  $('btnG3').addEventListener('click',runDe);
+  $('btnG3Csv').addEventListener('click',()=>{
+    if(!lastDe){setLog($('g3Log'),t('m_no_de'),'warn');return;}
+    const rows=[[t('de_gene'),t('de_lfc'),t('de_meanA'),t('de_meanB'),t('de_p'),t('de_q'),t('de_sig')]].concat(lastDe.map(r=>[r.name,fmt(r.log2FC,4),fmt(r.meanA,3),fmt(r.meanB,3),r.p.toPrecision(4),r.q.toPrecision(4),r.sig?(r.log2FC>0?t('de_up'):t('de_down')):t('de_ns')]));
+    if(download(csvText(rows),'transcriptome_de_G100.csv','text/csv;charset=utf-8'))setLog($('g3Log'),t('m_export'),'ok');
+  });
+  $('btnG3Svg').addEventListener('click',()=>{if(lastVolcanoSvg)svgExport(lastVolcanoSvg,'transcriptome_volcano_G100.svg',false,$('g3Log'));else setLog($('g3Log'),t('m_nomap'),'warn');});
+  $('btnG3Png').addEventListener('click',()=>{if(lastVolcanoSvg)svgExport(lastVolcanoSvg,'transcriptome_volcano_G100.png',true,$('g3Log'));else setLog($('g3Log'),t('m_nomap'),'warn');});
+  $('btnG4').addEventListener('click',runPcaHeat);
+  $('btnG4PcaSvg').addEventListener('click',()=>{if(lastPcaSvg)svgExport(lastPcaSvg,'transcriptome_pca_G100.svg',false,$('g4Log'));else setLog($('g4Log'),t('m_nomap'),'warn');});
+  $('btnG4PcaPng').addEventListener('click',()=>{if(lastPcaSvg)svgExport(lastPcaSvg,'transcriptome_pca_G100.png',true,$('g4Log'));else setLog($('g4Log'),t('m_nomap'),'warn');});
+  $('btnG4HeatSvg').addEventListener('click',()=>{if(lastHeatSvg)svgExport(lastHeatSvg,'transcriptome_heatmap_G100.svg',false,$('g4Log'));else setLog($('g4Log'),t('m_nomap'),'warn');});
+  $('btnG4HeatPng').addEventListener('click',()=>{if(lastHeatSvg)svgExport(lastHeatSvg,'transcriptome_heatmap_G100.png',true,$('g4Log'));else setLog($('g4Log'),t('m_nomap'),'warn');});
+  $('btnG5').addEventListener('click',runOraAction);
+  $('btnG5Csv').addEventListener('click',()=>{
+    if(!lastOra){setLog($('g5Log'),t('m_no_de'),'warn');return;}
+    const rows=[[t('ora_term'),t('ora_size'),t('ora_hit'),t('ora_p'),t('ora_q')]].concat(lastOra.map(r=>[r.id+' '+r.name,r.size,r.hit,r.p.toPrecision(4),r.q.toPrecision(4)]));
+    if(download(csvText(rows),'transcriptome_enrichment_G100.csv','text/csv;charset=utf-8'))setLog($('g5Log'),t('m_export'),'ok');
+  });
+  $('btnG5Svg').addEventListener('click',()=>{if(lastOraSvg)svgExport(lastOraSvg,'transcriptome_enrichment_G100.svg',false,$('g5Log'));else setLog($('g5Log'),t('m_nomap'),'warn');});
+  $('btnG5Png').addEventListener('click',()=>{if(lastOraSvg)svgExport(lastOraSvg,'transcriptome_enrichment_G100.png',true,$('g5Log'));else setLog($('g5Log'),t('m_nomap'),'warn');});
+  $('btnScope').addEventListener('click',()=>{$('mdScope').hidden=false;});
+  $('btnScopeClose').addEventListener('click',()=>{$('mdScope').hidden=true;});
+  $('btnHow').addEventListener('click',()=>{$('mdHow').hidden=false;});
+  $('btnHowClose').addEventListener('click',()=>{$('mdHow').hidden=true;});
+  $('g1Input').placeholder=t('g1Input');
+}
+applyI18n();
+bindAll();
+
+/* ===== 侧栏导航通用脚本（独立追加，不改原绑定） ===== */
+(function(){
+  var sb=document.getElementById('sidebar');if(!sb)return;
+  function upd(){
+    var bar=document.getElementById('tabIndicator'),act=document.querySelector('.tab-btn.active');
+    if(!bar||!act)return;
+    bar.style.transform='translateY('+act.offsetTop+'px)';
+    bar.style.height=act.offsetHeight+'px';
+  }
+  window.updateTabIndicator=upd;
+  var tog=document.getElementById('btnSidebarToggle');
+  if(tog)tog.addEventListener('click',function(){
+    var col=sb.classList.toggle('collapsed');
+    this.textContent=col?'\u203a':'\u2039';
+    setTimeout(upd,320);
+  });
+  document.addEventListener('click',function(e){
+    var el=e.target;
+    while(el&&el!==document&&!(el.classList&&el.classList.contains('tab-btn')))el=el.parentNode;
+    if(el)upd();
+  });
+  var langBtn=document.getElementById('btnLang');
+  if(langBtn)langBtn.addEventListener('click',function(){setTimeout(upd,0);});
+  window.addEventListener('resize',upd);
+  upd();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

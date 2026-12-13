@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生物信息学小工具K：RNA 工具集</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2933; --sub:#61707d;
+    --line:#dbe1e8; --pri:#2b5d8a; --pri-d:#1c4162; --ok:#1c7a3d; --warn:#a85a16;
+    --code-bg:#f0f3f6; --tab-active-bg:#e9f1f8; --hot:#b3261e; --cool:#2b5d8a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:linear-gradient(135deg,#3a7a5f,#1a4234);color:#fff;padding:16px 0}
+  .hdr-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:1340px;margin:0 auto;padding:0 20px}
+  header h1{margin:0 0 4px;font-size:20px}
+  .hdr-logo{font-size:32px;line-height:1;flex-shrink:0}
+  .hdr-logo svg{display:block}
+  .hdr-main{flex:1;min-width:0}
+  header p{margin:0;opacity:.85;font-size:13px}
+  .lang-btn{flex-shrink:0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:7px;padding:7px 16px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .lang-btn:hover{background:rgba(255,255,255,.28)}
+  a.lang-btn{text-decoration:none;display:inline-block}
+  .theory-btn{background:rgba(228,244,235,.22);border-color:rgba(190,238,205,.9)}
+  .wrap{max-width:1340px;margin:0 auto;padding:16px 20px 60px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 0}
+  .tab-btn{border:1px solid var(--line);background:#fff;padding:9px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;color:var(--sub);white-space:nowrap}
+  .tab-btn.active{background:var(--tab-active-bg);color:var(--pri);font-weight:bold;border-bottom-color:transparent}
+  .panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:18px 22px 24px}
+  .panel.active{display:block}
+  h2{font-size:17px;margin:2px 0 10px;color:var(--pri-d)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--pri-d);border-left:4px solid var(--pri);padding-left:8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+  .row[hidden]{display:none}
+  label.inline{display:flex;align-items:center;gap:6px;color:var(--ink)}
+  select,input[type=text],input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff;color:var(--ink)}
+  input[type=file]{font-size:13px;color:var(--sub)}
+  textarea{width:100%;min-height:130px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:12.5px;resize:vertical;background:var(--code-bg);color:var(--ink);line-height:1.5}
+  button{padding:8px 18px;border:none;border-radius:7px;background:var(--pri);color:#fff;font-size:14px;cursor:pointer}
+  button:hover{background:var(--pri-d)}
+  button.sec{background:#51606e}
+  button.sec:hover{background:#3c4854}
+  button:disabled{background:#9fb0bd;cursor:not-allowed}
+  .hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin:6px 0}
+  .caution{background:#fdf3ef;border:1px solid #f3c9b8;border-radius:6px;padding:7px 11px;color:#a34a17;font-size:12.5px;line-height:1.7;margin:8px 0}
+  .log{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:56px;max-height:220px;overflow:auto;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;color:var(--ink)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+  legend{font-size:13px;color:var(--pri-d);padding:0 6px;font-weight:bold}
+  code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:12px}
+  .title-yellow{color:yellow}
+.ltr-badge{display:inline-block;width:1.5em;height:1.5em;border-radius:50%;background:#ffd23f;color:#173a25;font-weight:800;font-size:1.05em;line-height:1.5em;text-align:center;vertical-align:-0.24em;margin-right:.1em}
+  .copyright{margin-top:8px;font-weight:bold;color:var(--pri-d);text-align:center}
+  .mini{padding:3px 12px;font-size:12px;background:#7a8a99}
+  .mini:hover{background:#5d6c7b}
+  .modal{position:fixed;inset:0;background:rgba(15,35,55,.5);display:flex;align-items:center;justify-content:center;z-index:999}
+  .modal[hidden]{display:none}
+  .modal .box{background:#fff;border-radius:10px;padding:18px 22px;max-width:720px;min-width:360px;box-shadow:0 10px 34px rgba(0,0,0,.3);max-height:80vh;overflow:auto}
+  .modal h3{margin:0 0 8px;border:none;padding:0}
+  .scope h4{margin:12px 0 6px;color:var(--pri-d);font-size:14.5px}
+  .scope p{margin:4px 0;font-size:13.5px;line-height:1.7}
+  .scope ul,.scope ol{margin:4px 0 8px;padding-left:24px;font-size:13.5px;line-height:1.8}
+  .scope .warn{background:#fdf3ef;border:1px solid #f3c9b8;border-radius:6px;padding:6px 10px;color:#a34a17;margin:6px 0}
+  .scope .tip{background:#eef4fa;border:1px solid #c6dcf0;border-radius:6px;padding:6px 10px;font-size:12.5px;color:#33566f;margin-top:10px}
+  .rt{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+  .rt th,.rt td{border:1px solid var(--line);padding:4px 8px;text-align:left;line-height:1.5}
+  .rt th{background:var(--pri);color:#fff;font-weight:bold}
+  .rt td.num{font-family:Consolas,monospace;text-align:right}
+  .rt tbody tr:hover{background:#f2f7fc}
+  .svgbox{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px;overflow:auto;margin-top:6px}
+  .svgbox svg{display:block}
+  .cards{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .card{background:#edf3f9;border:1px solid #c3d8ea;border-radius:8px;padding:8px 14px;min-width:138px}
+  .card .v{font-size:18px;font-weight:bold;color:var(--pri-d);font-family:Consolas,monospace}
+  .card .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .tblwrap{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .tblwrap .rt{margin:0}
+  .tblwrap .rt th{position:sticky;top:0;z-index:1}
+  .outlink{display:inline-block;margin:4px 8px 0 0;padding:8px 12px;border:1px solid #9ab8d1;border-radius:5px;color:#204d72;text-decoration:none;background:#f2f8fd;font-size:13px}
+  .outlink:hover{background:#dcecf8}
+  #k4Links{display:flex;flex-wrap:wrap;column-gap:20px;row-gap:16px;align-items:flex-start}
+  .outrow{display:flex;flex-direction:column;gap:4px;align-items:stretch}
+  .outrow .outlink{margin:0;text-align:center}
+  .outinfo{padding:8px 10px;border:1px solid #bfd9c8;border-radius:5px;background:#f2faf5;color:#1b4d2e;font-size:12.5px;cursor:pointer}
+  .outinfo:hover{background:#e2f2e8}
+  .outdesc{flex:0 0 100%;margin:0;padding:8px 12px;background:#f4f9f6;border:1px solid #cfe3d6;border-left:3px solid #2f9160;border-radius:5px;font-size:12.5px;color:#2c4a38;white-space:pre-line;max-width:860px}
+  .bracket{font-family:Consolas,Menlo,monospace;font-size:13px;word-break:break-all;line-height:1.9;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:170px;overflow:auto}
+  .bracket .stem{color:var(--pri);font-weight:bold}
+
+  /* ===== 侧栏导航：滑动指示器 + 平滑折叠 + 模块④手风琴 ===== */
+  .app-shell{display:flex;align-items:stretch;max-width:1340px;margin:0 auto;padding:14px 20px 60px}
+  .sidebar{width:246px;flex:0 0 246px;position:relative;background:linear-gradient(180deg,#f8fbfd,#eef4f9);border:1px solid var(--line);border-right:none;border-radius:10px 0 0 10px;padding:14px 10px 16px;transition:width .28s cubic-bezier(.4,0,.2,1),flex-basis .28s cubic-bezier(.4,0,.2,1);overflow:hidden}
+  .sidebar.collapsed{width:62px;flex-basis:62px;padding:14px 6px}
+  .sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 4px 12px;color:var(--sub);font-size:12px;white-space:nowrap}
+  .sidebar.collapsed .sidebar-head{justify-content:center}
+  .sidebar.collapsed .sidebar-head span{display:none}
+  .sb-toggle{border:1px solid var(--line);background:#fff;color:var(--pri);border-radius:6px;width:28px;height:28px;padding:0;flex-shrink:0;font-size:16px;line-height:1;cursor:pointer}
+  .sb-toggle:hover{background:var(--tab-active-bg)}
+  .sidebar .tabs{position:relative;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0}
+  .sidebar .tab-btn{position:relative;z-index:1;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:11px 12px 11px 18px;color:var(--sub);white-space:normal;line-height:1.4;transition:color .2s,background .2s}
+  .sidebar .tab-btn:hover{background:rgba(43,93,138,.06)}
+  .sidebar .tab-btn.active{background:transparent;color:var(--pri);font-weight:700;border-bottom-color:transparent}
+  .tab-indicator{position:absolute;left:0;right:0;top:0;height:0;background:var(--tab-active-bg);border-left:3px solid var(--pri);border-radius:8px;transition:transform .3s cubic-bezier(.4,0,.2,1),height .3s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:0}
+  .sidebar.collapsed .tab-indicator{left:7px;right:auto;width:48px;border-left-width:0}
+  .sidebar.collapsed .tabs{align-items:center}
+  .sidebar.collapsed .tab-btn{width:48px;height:48px;padding:0;text-align:center;font-size:0;border-radius:10px}
+  .sidebar.collapsed .tab-btn::before{content:attr(data-num);display:block;font-size:17px;font-weight:700;color:var(--pri)}
+  .sidebar.collapsed .tab-btn.active::before{color:var(--pri-d)}
+  .sub-wrap{margin:10px 4px 0;border-top:1px dashed var(--line);padding-top:8px}
+  .sidebar.collapsed .sub-wrap{display:none}
+  .sub-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;border:0;color:var(--sub);font-size:12.5px;padding:6px 8px;cursor:pointer;border-radius:6px}
+  .sub-toggle:hover{background:rgba(43,93,138,.06);color:var(--pri)}
+  .sub-toggle .arrow{transition:transform .25s}
+  .sub-wrap.open .sub-toggle .arrow{transform:rotate(90deg)}
+  .submenu{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease;overflow:hidden}
+  .sub-wrap.open .submenu{grid-template-rows:1fr}
+  .submenu-inner{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;padding-left:10px}
+  .submenu button{background:transparent;border:0;color:var(--sub);text-align:left;font-size:12px;padding:5px 8px;border-radius:5px;cursor:pointer}
+  .submenu button:hover{background:var(--tab-active-bg);color:var(--pri)}
+  .sidebar-foot{margin:12px 4px 0;font-size:11px;color:var(--sub);line-height:1.6;border-top:1px dashed var(--line);padding-top:8px}
+  .sidebar.collapsed .sidebar-foot{display:none}
+  .wrap{flex:1;min-width:0;max-width:none;margin:0;padding:0 0 0 16px}
+  .wrap .panel{border-radius:0 10px 10px 0}
+  @media (max-width:900px){
+    .app-shell{display:block;padding:12px}
+    .sidebar{width:auto;flex-basis:auto;border-right:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 10px}
+    .sidebar.collapsed{width:auto;flex-basis:auto;padding:8px 10px}
+    .sidebar .tabs{flex-direction:row;flex-wrap:wrap;gap:6px}
+    .sidebar .tab-btn,.sidebar.collapsed .tab-btn{width:auto;height:auto;padding:9px 12px;font-size:14px;text-align:left}
+    .sidebar.collapsed .tab-btn::before{display:none}
+    .sidebar.collapsed .sidebar-head span,.sidebar.collapsed .sidebar-foot,.sidebar.collapsed .sub-wrap{display:flex}
+    .sidebar.collapsed .sidebar-foot{display:block}
+    .sidebar-head .sb-toggle{display:none}
+    .tab-indicator{display:none}
+    .wrap{padding:0}
+    .wrap .panel{border-radius:10px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-inner">
+    <div class="hdr-logo" id="hdrLogo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg"><path d="M7 2c0 5 10 5 10 10s-10 5-10 10"/><path d="M17 2c0 5-10 5-10 10s10 5 10 10"/><line x1="8" y1="5" x2="16" y2="5"/><line x1="8" y1="19" x2="16" y2="19"/></svg></div>
+    <div class="hdr-main">
+      <h1><span data-i18n="app_title1">生物信息学小工具 </span><span class="title-yellow" data-i18n="app_title2">K：RNA 工具集</span></h1>
+      <p data-i18n="app_sub">—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）</p>
+    </div>
+    <a id="btnIndex" class="lang-btn" href="../../tools.html" title="工具目录 / Tools index">工具目录</a>
+    <a id="btnTheory" class="lang-btn theory-btn" href="theory.html" data-i18n="btn_theory">理论背景</a>
+    <button id="btnLang" class="lang-btn">English</button>
+  </div>
+</header>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head"><span data-i18n="sb_nav">模块导航</span><button id="btnSidebarToggle" class="sb-toggle" type="button" title="折叠 / 展开" aria-label="折叠或展开侧栏">‹</button></div>
+    <div class="tabs" id="kTabs">
+      <span class="tab-indicator" id="tabIndicator"></span>
+      <button class="tab-btn active" data-tab="t1" data-num="1" data-i18n="tab1">1. RNA 序列处理与组成</button>
+      <button class="tab-btn" data-tab="t2" data-num="2" data-i18n="tab2">2. 二级结构（Nussinov 简版）</button>
+      <button class="tab-btn" data-tab="t3" data-num="3" data-i18n="tab3">3. ncRNA 简易特征检测</button>
+      <button class="tab-btn" data-tab="t4" data-num="4" data-i18n="tab4">4. 在线服务与导出</button>
+    </div>
+    <div class="sub-wrap" id="subWrap4">
+      <button class="sub-toggle" id="subToggle4" type="button"><span data-i18n="sb_services">④ 在线服务快捷入口</span><span class="arrow">▸</span></button>
+      <div class="submenu"><div class="submenu-inner">
+        <button type="button" data-goto="k4d_rfam">Rfam</button>
+        <button type="button" data-goto="k4d_rnacentral">RNAcentral</button>
+        <button type="button" data-goto="k4d_rnafold">RNAfold web</button>
+        <button type="button" data-goto="k4d_trnascan">tRNAscan-SE</button>
+        <button type="button" data-goto="k4d_mirbase">miRBase</button>
+        <button type="button" data-goto="k4d_targetscan">TargetScan</button>
+        <button type="button" data-goto="k4d_starbase">starBase</button>
+        <button type="button" data-goto="k4d_eva">EVA (AI 设计)</button>
+      </div></div>
+    </div>
+    <div class="sidebar-foot" data-i18n="sb_tip">点击 ‹ 折叠 / › 展开侧栏；模块④可展开快捷入口。</div>
+  </aside>
+  <div class="wrap">
+  <div class="panel active" id="t1">
+    <h2 data-i18n="t1_h2">① RNA 序列处理与组成</h2>
+    <p class="hint" data-i18n="t1_hint">粘贴或上传 DNA/RNA FASTA（多序列只用第一条）。提供转录（编码链 / 模板链）、反向互补与碱基组成统计。</p>
+    <textarea id="k1Input" data-i18n-ph="k1_ph"></textarea>
+    <div class="row"><button id="ex_k1" class="mini" data-i18n="btn_example">示例1（tRNA 样 71 nt）</button><button id="ex2_k1" class="mini" data-i18n="btn_example2">示例2（pre-miRNA 样 72 nt）</button><button id="clr_k1" class="mini" data-i18n="btn_clear">清空</button>
+      <label class="inline"><span data-i18n="k1_file">或上传 FASTA：</span><input type="file" id="k1File" accept=".fa,.fasta,.fna,.txt,.seq"></label>
+    </div>
+    <div class="row">
+      <label class="inline"><span data-i18n="k1_mode">转录模式：</span><select id="k1Mode"><option value="coding" data-i18n="k1_coding">编码链 DNA→mRNA（T→U）</option><option value="template" data-i18n="k1_template">模板链 DNA→mRNA（反向互补+T→U）</option><option value="off" data-i18n="k1_off">不转录</option></select></label>
+      <button id="btnK1" data-i18n="k1_run">分析序列</button><button id="btnK1Csv" class="sec" data-i18n="k1_csv">导出组成 CSV</button>
+    </div>
+    <div class="caution" data-i18n="t1_caution">提示：序列中同时含 T 与 U 时按 DNA 处理并提示；反向互补对 DNA（A↔T）与 RNA（A↔U）通用。</div>
+    <div class="log" id="k1Log">…</div>
+    <div class="cards" id="k1Cards"></div>
+    <div class="tblwrap" id="k1Out"></div>
+  </div>
+
+  <div class="panel" id="t2">
+    <h2 data-i18n="t2_h2">② RNA 二级结构（Nussinov 简版）</h2>
+    <p class="hint" data-i18n="t2_hint">动态规划最大化碱基对数：A-U 计 1、G-C 计 2、G-U 摆动默认不计；最小发夹环 3 nt。输出点括号、配对列表、弧线图与 mfold 风格结构图。这是教学算法，不是最小自由能（MFE）折叠。</p>
+    <div class="row">
+      <label class="inline"><span data-i18n="k2_loop">最小发夹环：</span><input type="number" id="k2Loop" value="3" min="1" max="10" style="width:65px"></label>
+      <label class="inline"><span data-i18n="k2_wobble">计 G-U 摆动：</span><input type="checkbox" id="k2Wobble"></label>
+      <button id="btnK2" data-i18n="k2_run">预测二级结构</button>
+    </div>
+    <div class="row"><button id="btnK2Csv" class="sec" data-i18n="k2_csv">导出配对 CSV</button><button id="btnK2Svg" class="sec" data-i18n="k2_svg">导出弧线图 SVG</button><button id="btnK2Png" class="sec" data-i18n="k2_png">导出 PNG</button></div>
+    <div class="caution" data-i18n="t2_caution">Nussinov 只最大化配对数，结果常比真实结构更"多配"；精确 MFE 请用模块④的 RNAfold web。DP 上限 500 nt。</div>
+    <div class="log" id="k2Log">…</div>
+    <div class="cards" id="k2Cards"></div>
+    <div class="bracket" id="k2Bracket" hidden></div>
+    <div class="tblwrap" id="k2Out"></div>
+    <div class="svgbox" id="k2SvgBox"></div>
+    <p class="hint" data-i18n="k2_ss" style="margin-top:12px">mfold 风格结构图</p>
+    <div class="svgbox" id="k2SSBox" hidden></div>
+    <div class="row"><button id="btnK2Svg2" class="sec" data-i18n="k2_svg2">导出结构图 SVG</button><button id="btnK2Png2" class="sec" data-i18n="k2_png2">导出结构图 PNG</button></div>
+  </div>
+
+  <div class="panel" id="t3">
+    <h2 data-i18n="t3_h2">③ ncRNA 简易特征检测（规则打分卡）</h2>
+    <p class="hint" data-i18n="t3_hint">搜索候选茎环（反向重复 ≥4 bp、环 3–10 nt），并按 tRNA / miRNA 前体特征给出打分卡与 AAUAAA 信号计数。这只是规则特征，不是 Rfam 协方差模型或 tRNAscan-SE。</p>
+    <div class="row">
+      <label class="inline"><span data-i18n="k3_stem">最小茎长：</span><input type="number" id="k3Stem" value="4" min="3" max="12" style="width:65px"></label>
+      <button id="btnK3" data-i18n="k3_run">运行特征检测</button>
+    </div>
+    <div class="caution" data-i18n="t3_caution">结论只作教学提示；全类 ncRNA 家族检索请用 Rfam（Infernal 协方差模型，模块④有入口）。</div>
+    <div class="log" id="k3Log">…</div>
+    <div class="cards" id="k3Cards"></div>
+    <div class="tblwrap" id="k3Out"></div>
+  </div>
+
+  <div class="panel" id="t4">
+    <h2 data-i18n="t4_h2">④ 在线 RNA 资源与导出</h2>
+    <p class="hint" data-i18n="t4_hint">精确折叠、家族检索与专业注释需在线服务。点击下方入口会离开本页（需要联网；机房网络可能限制访问）。本页负责演示原理与整理输入。</p>
+    <div id="k4Links">
+      <div class="outrow"><a class="outlink" href="https://rfam.org/" target="_blank" rel="noopener">Rfam ↗</a><button type="button" class="outinfo" data-target="k4d_rfam" data-i18n="k4_info">简介</button></div>
+      <div class="outdesc" id="k4d_rfam" hidden data-i18n="d_rfam">Rfam：RNA 家族数据库。用协方差模型检索 ncRNA 家族，可查一段序列是否属于已知家族、查看共识二级结构与多序列比对。</div>
+      <div class="outrow"><a class="outlink" href="https://rnacentral.org/" target="_blank" rel="noopener">RNAcentral ↗</a><button type="button" class="outinfo" data-target="k4d_rnacentral" data-i18n="k4_info">简介</button></div>
+      <div class="outdesc" id="k4d_rnacentral" hidden data-i18n="d_rnacentral">RNAcentral：非编码 RNA 序列综合库，聚合 Rfam、miRBase、tRNAscan 等多个数据源的注释，可按物种、关键词检索。</div>
+      <div class="outrow"><a class="outlink" href="http://rna.tbi.univie.ac.at//cgi-bin/RNAWebSuite/RNAfold.cgi" target="_blank" rel="noopener">RNAfold web ↗</a><button type="button" class="outinfo" data-target="k4d_rnafold" data-i18n="k4_info">简介</button></div>
+      <div class="outdesc" id="k4d_rnafold" hidden data-i18n="d_rnafold">RNAfold web（ViennaRNA）：最小自由能（MFE）折叠预测，输出点括号结构与碱基配对概率，比本工具的 Nussinov 教学算法精确得多。</div>
+      <div class="outrow"><a class="outlink" href="http://lowelab.ucsc.edu/tRNAscan-SE/" target="_blank" rel="noopener">tRNAscan-SE ↗</a><button type="button" class="outinfo" data-target="k4d_trnascan" data-i18n="k4_info">简介</button></div>
+      <div class="outdesc" id="k4d_trnascan" hidden data-i18n="d_trnascan">tRNAscan-SE：tRNA 专业鉴定工具，基于统计模型给出 tRNA 类型、二级结构与反密码子，是 tRNA 鉴定的金标准。</div>
+      <div class="outrow"><a class="outlink" href="https://mirbase.org/" target="_blank" rel="noopener">miRBase ↗</a><button type="button" class="outinfo" data-target="k4d_mirbase" data-i18n="k4_info">简介</button></div>
+      <div class="outdesc" id="k4d_mirbase" hidden data-i18n="d_mirbase">miRBase：miRNA 官方数据库，可查成熟 miRNA 与前体（pre-miRNA）的序列、命名与家族归属。</div>
+      <div class="outrow"><a class="outlink" href="https://www.targetscan.org/" target="_blank" rel="noopener">TargetScan ↗</a><button type="button" class="outinfo" data-target="k4d_targetscan" data-i18n="k4_info">简介</button></div>
+      <div class="outdesc" id="k4d_targetscan" hidden data-i18n="d_targetscan">TargetScan：miRNA 靶基因预测，基于种子序列匹配与靶点保守性预测哺乳动物 miRNA 的靶基因。</div>
+      <div class="outrow"><a class="outlink" href="https://starbase.sysu.edu.cn/" target="_blank" rel="noopener">starBase ↗</a><button type="button" class="outinfo" data-target="k4d_starbase" data-i18n="k4_info">简介</button></div>
+      <div class="outdesc" id="k4d_starbase" hidden data-i18n="d_starbase">starBase：基于大规模 CLIP 与降解组数据的 miRNA–靶标 / ncRNA 相互作用检索平台，提供有实验证据支持的相互作用。</div>
+      <div class="outrow"><a class="outlink" href="https://github.com/GENTEL-lab/EVA" target="_blank" rel="noopener">EVA (AI 设计) ↗</a><button type="button" class="outinfo" data-target="k4d_eva" data-i18n="k4_info">简介</button></div>
+      <div class="outdesc" id="k4d_eva" hidden data-i18n="d_eva">EVA：长上下文生成式 RNA 基础大模型（Nature Machine Intelligence 2026，1.14 亿条全长 RNA 训练，8192 nt 上下文），可从头设计适配体、tRNA、gRNA 并优化 mRNA/circRNA；体外实验验证设计适配体荧光与亲和力约提升 2 倍。注意：无网页版，需本地部署（Python + NVIDIA GPU，权重在 HuggingFace GENTEL-Lab/EVA）。</div>
+    </div>
+    <div class="caution" data-i18n="t4_caution">跳转结果由对应服务给出，本工具不上传任何序列，也不保证链接长期有效。</div>
+    <div class="row"><button id="btnK4Csv" data-i18n="k4_csv">导出本轮运行摘要 CSV</button></div>
+    <div class="log" id="k4Log">…</div>
+    <div id="k4Out"></div>
+  </div>
+
+  <div class="row" style="justify-content:center;margin-top:18px">
+    <button id="btnScope" class="sec mini" data-i18n="btn_scope">使用范围说明</button>
+    <button id="btnHow" class="sec mini" data-i18n="btn_how">实现原理</button>
+  </div>
+  <div class="copyright" data-i18n="foot_copy">红河学院 生物信息学课程组 V1.1.0 @2026</div>
+</div></div>
+
+
+<div class="modal" id="mdScope" hidden><div class="box scope">
+  <h3 data-i18n="scope_h">使用范围说明</h3>
+  <div data-i18n-html="scope_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnScopeClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+<div class="modal" id="mdHow" hidden><div class="box scope">
+  <h3 data-i18n="how_h">实现原理</h3>
+  <div data-i18n-html="how_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnHowClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+
+<script>
+var $=function(id){return document.getElementById(id);};
+var lang='zh';
+function setLog(el,msg,cls,add){if(!el)return;if(add){el.textContent=el.textContent+'\n'+msg;}else{el.textContent=msg;}el.className='log'+(cls?' '+cls:'');}
+var L={
+zh:{
+  app_title1:'生物信息学小工具 ',app_title2:'K：RNA 工具集',
+  app_sub:'—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）',
+  tab1:'1. RNA 序列处理与组成',tab2:'2. 二级结构（Nussinov 简版）',tab3:'3. ncRNA 简易特征检测',tab4:'4. 在线服务与导出',sb_nav:'模块导航',sb_services:'④ 在线服务快捷入口',sb_tip:'点击 ‹ 折叠 / › 展开侧栏；模块④可展开快捷入口。',
+  btn_example:'示例1（tRNA 样 71 nt）',btn_example2:'示例2（pre-miRNA 样 72 nt）',btn_clear:'清空',
+  btn_scope:'使用范围说明',btn_how:'实现原理',btn_close:'关闭',btn_theory:'理论背景',
+  foot_copy:'红河学院 生物信息学课程组 V1.1.0 @2026',
+  k1_ph:'>seq\nGGGCGUGUAGCUCAGCUGGUAGAGCGCCACCUUGACCGGGUGGUCGUUGGUUCGAUCCACGCACCGCCCCA',
+  k1_file:'或上传 FASTA：',k1_mode:'转录模式：',
+  k1_coding:'编码链 DNA→mRNA（T→U）',k1_template:'模板链 DNA→mRNA（反向互补+T→U）',k1_off:'不转录',
+  k1_run:'分析序列',k1_csv:'导出组成 CSV',
+  t1_h2:'① RNA 序列处理与组成',
+  t1_hint:'粘贴或上传 DNA/RNA FASTA（多序列只用第一条）。提供转录（编码链 / 模板链）、反向互补与碱基组成统计。',
+  t1_caution:'提示：序列中同时含 T 与 U 时按 DNA 处理并提示；反向互补对 DNA（A↔T）与 RNA（A↔U）通用。',
+  c_len:'长度',c_gc:'GC 含量',c_purine:'嘌呤 A+G',c_coding:'编码序列长度',
+  s1_comp:'碱基组成',s1_proc:'序列变换结果',
+  th_base:'碱基',th_count:'计数',th_pct:'占比',th_item:'项目',th_seq:'序列',
+  p_trans:'转录产物（mRNA）',p_revcomp:'反向互补',p_input:'输入',
+  m_k1_ok:(n,t)=>'✓ 分析完成：'+n+' nt'+(t?'（'+t+'）':'')+'。',
+  m_mixed:'! 序列同时含 T 与 U，按 DNA 处理。',
+  m_already:'序列已是 RNA，转录保持原序列。',
+  m_multifasta:(n,name)=>'（输入含 '+n+' 条序列，仅使用第一条：'+name+'）',
+  m_k2_ok:(n,p,st)=>'✓ Nussinov 完成：'+n+' nt，'+p+' 对碱基，'+st+' 个茎。',
+  m_k2_cut:(n)=>'! 序列超过 DP 上限，仅取前 '+n+' nt 参与折叠。',
+  k2_loop:'最小发夹环：',k2_wobble:'计 G-U 摆动：',k2_run:'预测二级结构',
+  k2_csv:'导出配对 CSV',k2_svg:'导出弧线图 SVG',k2_png:'导出 PNG',k2_ss:'mfold 风格结构图',k2_svg2:'导出结构图 SVG',k2_png2:'导出结构图 PNG',k4_info:'简介',
+  t2_h2:'② RNA 二级结构（Nussinov 简版）',
+  t2_hint:'动态规划最大化碱基对数：A-U 计 1、G-C 计 2、G-U 摆动默认不计；最小发夹环 3 nt。输出点括号、配对列表与弧线图。这是教学算法，不是最小自由能（MFE）折叠。',
+  t2_caution:'Nussinov 只最大化配对数，结果常比真实结构更"多配"；精确 MFE 请用模块④的 RNAfold web。DP 上限 500 nt。',
+  c_pairs:'碱基对数',c_stems:'茎数',c_score:'配对得分',c_len:'长度',
+  s2_bracket:'点括号表示',s2_pairs:'碱基对列表',
+  th_pos5:"5' 位置",th_pos3:"3' 位置",th_type:'类型',th_stem:'茎长',th_loop:'环长',th_start:'起点',th_end:'终点',
+  au_ua:'A-U',gc_cg:'G-C',gu_ug:'G-U 摆动',
+  m_k3_ok:(n,h)=>'✓ 特征检测完成：'+n+' nt，'+h+' 个候选茎环。',
+  k3_stem:'最小茎长：',k3_run:'运行特征检测',
+  t3_h2:'③ ncRNA 简易特征检测（规则打分卡）',
+  t3_hint:'搜索候选茎环（反向重复 ≥4 bp、环 3–10 nt），并按 tRNA / miRNA 前体特征给出打分卡与 AAUAAA 信号计数。这只是规则特征，不是 Rfam 协方差模型或 tRNAscan-SE。',
+  t3_caution:'结论只作教学提示；全类 ncRNA 家族检索请用 Rfam（Infernal 协方差模型，模块④有入口）。',
+  s3_stems:'候选茎环',s3_feat:'特征打分卡',
+  f_trna:'tRNA 样特征',f_mirna:'miRNA 前体样特征',f_other:'其他信号',
+  f_trna_len:'长度 70–90 nt',f_trna_cca:"3' 端 CCA",f_trna_gc:'GC 55–75%',f_trna_pairs:'结构配对丰富',
+  f_mirna_len:'长度 60–110 nt',f_mirna_stem:'存在 ≥12 bp 主茎',f_mirna_loop:'环 3–10 nt',
+  f_polya:'AAUAAA 多聚腺苷酸信号',f_urich:'U 富集（>35%）',
+  yes:'✓ 是',no:'✗ 否',na:'— 不适用',
+  hint_rule:'提示：以上为规则特征匹配，不能替代 Rfam / tRNAscan-SE。',
+  m_k4_ok:'✓ 摘要 CSV 已导出。',
+  k4_csv:'导出本轮运行摘要 CSV',
+  t4_h2:'④ 在线 RNA 资源与导出',
+  t4_hint:'精确折叠、家族检索与专业注释需在线服务。点击工具名打开网站，点击"简介"在下方展开功能说明。EVA 为 AI 大模型，需本地部署后使用。本页负责演示原理与整理输入。',
+  d_rfam:'Rfam：RNA 家族数据库。用协方差模型检索 ncRNA 家族，可查一段序列是否属于已知家族、查看共识二级结构与多序列比对。\n适合：判断候选 ncRNA 的家族归属。',
+  d_rnacentral:'RNAcentral：非编码 RNA 序列综合库，聚合 Rfam、miRBase、tRNAscan 等多个数据源的注释，可按物种、关键词检索。\n适合：一站式查询某条 ncRNA 的全部注释来源。',
+  d_rnafold:'RNAfold web（ViennaRNA）：最小自由能（MFE）折叠预测，输出点括号结构与碱基配对概率，比本工具的 Nussinov 教学算法精确得多。\n适合：课后把同一序列提交进去，对比教学结果与真实预测的差异。',
+  d_trnascan:'tRNAscan-SE：tRNA 专业鉴定工具，基于统计模型给出 tRNA 类型、二级结构与反密码子，是 tRNA 鉴定的金标准。\n适合：确认 tRNA 候选序列的真伪。',
+  d_mirbase:'miRBase：miRNA 官方数据库，可查成熟 miRNA 与前体（pre-miRNA）的序列、命名与家族归属。\n适合：小 RNA 测序结果注释的第一站。',
+  d_targetscan:'TargetScan：miRNA 靶基因预测，基于种子序列匹配与靶点保守性预测哺乳动物 miRNA 的靶基因。\n适合：找某个 miRNA 可能调控哪些基因。',
+  d_starbase:'starBase：基于大规模 CLIP 与降解组数据的 miRNA–靶标 / ncRNA 相互作用检索平台，提供有实验证据支持的相互作用。\n适合：查找并筛选经过验证的 miRNA–mRNA 相互作用。',
+  d_eva:'EVA：长上下文生成式 RNA 基础大模型（Nature Machine Intelligence 2026，1.14 亿条全长 RNA 训练，8192 nt 上下文），可从头设计适配体、tRNA、gRNA 并优化 mRNA/circRNA；体外实验验证设计适配体荧光与亲和力约提升 2 倍。注意：无网页版，需本地部署（Python + NVIDIA GPU，权重在 HuggingFace GENTEL-Lab/EVA）。\n适合：了解 AI 时代的 RNA 设计前沿；有 GPU 环境时可作为进阶实践。',
+  t4_caution:'跳转结果由对应服务给出，本工具不上传任何序列，也不保证链接长期有效。',
+  sum_seq:'输入序列',sum_pairs:'Nussinov 配对数',sum_stems:'候选茎环数',sum_gc:'GC%',
+  scope_h:'使用范围说明',how_h:'实现原理',
+  scope_body:'<h4>适用范围</h4><ul><li>RNA 序列的课堂演示：转录、反向互补、碱基组成。</li><li>Nussinov 教学算法理解动态规划折叠思想（不是 MFE）。</li><li>ncRNA 规则特征打分卡（不是协方差模型检索）。</li><li>纯浏览器本地运行，不上传任何序列；适合课堂教学和自主练习。</li></ul><p class="warn">不适用：精确 RNA 二级结构与能量（请用 ViennaRNA RNAfold）、ncRNA 家族检索（请用 Rfam/Infernal）、tRNA 专业鉴定（请用 tRNAscan-SE）。本工具结果不能作为科研结论。</p><p class="tip">两者结合即可覆盖课堂教学的典型场景。</p>',
+  how_body:'<h4>算法概览</h4><ul><li>转录与反向互补：按碱基互补规则逐字符映射（DNA A↔T / RNA A↔U，G↔C），模板链先反向互补再 T→U。</li><li>Nussinov：区间 DP，dp[i][j] 为 i..j 区间最大配对得分（A-U=1、G-C=2、G-U 可选），最小发夹环限制 j−i≥loop+1；回溯得点括号与配对列表。</li><li>茎环搜索：对每对互补位点向两侧延伸，茎 ≥4 bp 且环 3–10 nt 记为候选。</li><li>特征打分卡：长度区间、3′ CCA、GC 区间、配对密度、AAUAAA 计数等规则逐项判定。</li></ul><h4>实现</h4><ul><li>单文件 HTML + 内联 SVG，无外部依赖；数据不出浏览器。</li><li>DP 上限 500 nt；弧线图对长序列自动采样。</li><li>导出统一 BOM + RFC4180 CSV / SVG / PNG（2× DPI）。</li></ul>',
+  m_nomap:'✗ 没有可导出的结果，请先运行分析。',
+  m_export:'✓ 导出成功。',m_fail:'✗ 导出失败（浏览器不支持）。'
+},
+en:{
+  app_title1:'Bioinformatics Teaching Tool ',app_title2:'K: RNA Toolkit',
+  app_sub:'— Runs locally in your browser; nothing to install (for classroom teaching and self-study)',
+  tab1:'1. RNA sequence processing & composition',tab2:'2. Secondary structure (Nussinov)',tab3:'3. Simple ncRNA feature check',tab4:'4. Online services & export',sb_nav:'Modules',sb_services:'04 Online service shortcuts',sb_tip:'Click ‹ to collapse / › to expand the sidebar. Module 4 has shortcuts.',
+  btn_example:'Example 1 (tRNA-like 71 nt)',btn_example2:'Example 2 (pre-miRNA-like 72 nt)',btn_clear:'Clear',
+  btn_scope:'Scope',btn_how:'How it works',btn_close:'Close',btn_theory:'Theory background',
+  foot_copy:'2026 | Bioinformatics Course Group | Honghe University | V1.1.0',
+  k1_ph:'>seq\nGGGCGUGUAGCUCAGCUGGUAGAGCGCCACCUUGACCGGGUGGUCGUUGGUUCGAUCCACGCACCGCCCCA',
+  k1_file:'or upload FASTA:',k1_mode:'Transcription mode:',
+  k1_coding:'coding strand DNA→mRNA (T→U)',k1_template:'template strand DNA→mRNA (rev-comp + T→U)',k1_off:'no transcription',
+  k1_run:'Analyze sequence',k1_csv:'Export composition CSV',
+  t1_h2:'① RNA sequence processing & composition',
+  t1_hint:'Paste or upload a DNA/RNA FASTA (only the first record is used). Provides transcription (coding/template strand), reverse complement, and base composition.',
+  t1_caution:'Note: sequences containing both T and U are treated as DNA with a warning; reverse complement works for DNA (A↔T) and RNA (A↔U).',
+  c_len:'Length',c_gc:'GC content',c_purine:'Purine A+G',c_coding:'Coding length',
+  s1_comp:'Base composition',s1_proc:'Sequence transformations',
+  th_base:'Base',th_count:'Count',th_pct:'Fraction',th_item:'Item',th_seq:'Sequence',
+  p_trans:'Transcript (mRNA)',p_revcomp:'Reverse complement',p_input:'Input',
+  m_k1_ok:(n,t)=>'✓ Analysis done: '+n+' nt'+(t?' ('+t+')':'')+'.',
+  m_mixed:'! Both T and U present; treated as DNA.',
+  m_already:'Sequence is already RNA; transcript kept as-is.',
+  m_multifasta:(n,name)=>'(Input has '+n+' records; only the first is used: '+name+')',
+  m_k2_ok:(n,p,st)=>'✓ Nussinov done: '+n+' nt, '+p+' pairs, '+st+' stems.',
+  m_k2_cut:(n)=>'! Sequence exceeds the DP limit; only the first '+n+' nt were folded.',
+  k2_loop:'Min hairpin loop:',k2_wobble:'Count G-U wobble:',k2_run:'Predict secondary structure',
+  k2_csv:'Export pairs CSV',k2_svg:'Export arc diagram SVG',k2_png:'Export PNG',k2_ss:'mfold-style structure plot',k2_svg2:'Export structure SVG',k2_png2:'Export structure PNG',k4_info:'Info',
+  t2_h2:'② RNA secondary structure (simplified Nussinov)',
+  t2_hint:'Dynamic programming maximizing base pairs: A-U=1, G-C=2, G-U wobble off by default; min hairpin loop 3 nt. Outputs dot-bracket, pair list, arc diagram, and an mfold-style structure plot. This is a teaching algorithm, not minimum free energy (MFE) folding.',
+  t2_caution:'Nussinov only maximizes the number of pairs and tends to over-pair; for real MFE use RNAfold web in module ④. DP limit 500 nt.',
+  c_pairs:'Base pairs',c_stems:'Stems',c_score:'Pairing score',c_len:'Length',
+  s2_bracket:'Dot-bracket',s2_pairs:'Base-pair list',
+  th_pos5:"5' position",th_pos3:"3' position",th_type:'Type',th_stem:'Stem length',th_loop:'Loop length',th_start:'Start',th_end:'End',
+  au_ua:'A-U',gc_cg:'G-C',gu_ug:'G-U wobble',
+  m_k3_ok:(n,h)=>'✓ Feature check done: '+n+' nt, '+h+' candidate hairpins.',
+  k3_stem:'Min stem length:',k3_run:'Run feature check',
+  t3_h2:'③ Simple ncRNA feature check (rule scorecard)',
+  t3_hint:'Finds candidate stem-loops (inverted repeats ≥4 bp, loop 3–10 nt) and scores tRNA / pre-miRNA-like features plus AAUAAA signals. Rules only — not Rfam covariance models or tRNAscan-SE.',
+  t3_caution:'Conclusions are teaching hints only; for family-level search use Rfam (Infernal covariance models, see module ④).',
+  s3_stems:'Candidate hairpins',s3_feat:'Feature scorecard',
+  f_trna:'tRNA-like features',f_mirna:'pre-miRNA-like features',f_other:'Other signals',
+  f_trna_len:'Length 70–90 nt',f_trna_cca:"3' CCA end",f_trna_gc:'GC 55–75%',f_trna_pairs:'Rich base pairing',
+  f_mirna_len:'Length 60–110 nt',f_mirna_stem:'Main stem ≥12 bp',f_mirna_loop:'Loop 3–10 nt',
+  f_polya:'AAUAAA polyadenylation signal',f_urich:'U-rich (>35%)',
+  yes:'✓ yes',no:'✗ no',na:'— n/a',
+  hint_rule:'Hint: rule-based features only; not a substitute for Rfam / tRNAscan-SE.',
+  m_k4_ok:'✓ Summary CSV exported.',
+  k4_csv:'Export run summary CSV',
+  t4_h2:'④ Online RNA resources and export',
+  t4_hint:'Accurate folding, family search and expert annotation need online services. Click a tool name to open its site, or "Info" for a description below. EVA is an AI model that needs local deployment. This page demonstrates principles and prepares inputs.',
+  d_rfam:'Rfam: RNA family database. Uses covariance models to search ncRNA families; check whether a sequence belongs to a known family and view consensus structures and alignments.\nBest for: assigning a candidate ncRNA to a family.',
+  d_rnacentral:'RNAcentral: comprehensive ncRNA sequence database aggregating annotations from Rfam, miRBase, tRNAscan and more; search by species or keyword.\nBest for: one-stop lookup of all annotations for a given ncRNA.',
+  d_rnafold:'RNAfold web (ViennaRNA): minimum free energy (MFE) folding; outputs dot-bracket structure and base-pair probabilities, far more accurate than the teaching Nussinov algorithm.\nBest for: submitting the same sequence and comparing teaching results with a real prediction.',
+  d_trnascan:'tRNAscan-SE: expert tRNA identification based on statistical models; reports tRNA type, secondary structure and anticodon. The gold standard for tRNA.\nBest for: verifying candidate tRNA sequences.',
+  d_mirbase:'miRBase: the primary miRNA database; look up mature miRNA and precursor (pre-miRNA) sequences, names and family membership.\nBest for: the first stop for annotating small RNA-seq results.',
+  d_targetscan:'TargetScan: miRNA target prediction based on seed-site matching and conservation; predicts targets of mammalian miRNAs.\nBest for: finding which genes a miRNA may regulate.',
+  d_starbase:'starBase: large CLIP-seq and degradome-data powered platform for retrieving miRNA-target / ncRNA interactions with experimental support.\nBest for: finding verified miRNA-mRNA interactions.',
+  d_eva:'EVA: a long-context generative RNA foundation model (Nature Machine Intelligence 2026; 114M full-length RNAs, 8,192-nt context) for de novo design of aptamers, tRNAs and gRNAs and optimization of mRNA/circRNA; best designed aptamers show ~2-fold gains in fluorescence and affinity in wet-lab assays. Note: no web UI - requires local deployment (Python + NVIDIA GPU; weights on HuggingFace GENTEL-Lab/EVA).\nBest for: exploring the AI frontier of RNA design; advanced practice with a GPU environment.',
+  t4_caution:'Results come from the respective services; this tool uploads nothing and cannot guarantee link availability.',
+  sum_seq:'Input sequence',sum_pairs:'Nussinov pairs',sum_stems:'Hairpin stems',sum_gc:'GC%',
+  scope_h:'Scope',how_h:'How it works',
+  scope_body:'<h4>Scope</h4><ul><li>Classroom demos of RNA sequence handling: transcription, reverse complement, base composition.</li><li>The Nussinov teaching algorithm to understand DP folding (not MFE).</li><li>Rule-based ncRNA feature scorecard (not covariance-model search).</li><li>Runs locally; no sequence upload; for teaching and self-study.</li></ul><p class="warn">Not for: accurate RNA structure/energies (use ViennaRNA RNAfold), ncRNA family search (use Rfam/Infernal), professional tRNA identification (use tRNAscan-SE). Results are not research conclusions.</p><p class="tip">Together with those services, typical classroom scenarios are covered.</p>',
+  how_body:'<h4>Algorithms</h4><ul><li>Transcription & reverse complement: per-character complement mapping (DNA A↔T / RNA A↔U, G↔C); template strand is reverse-complemented then T→U.</li><li>Nussinov: interval DP, dp[i][j] = max pairing score in i..j (A-U=1, G-C=2, optional G-U), min hairpin loop j−i≥loop+1; backtrace yields dot-bracket and pair list.</li><li>Stem search: extend complementary pairs outward; stems ≥4 bp with loop 3–10 nt are candidates.</li><li>Feature scorecard: length ranges, 3′ CCA, GC range, pairing density, AAUAAA counts, etc.</li></ul><h4>Implementation</h4><ul><li>Single-file HTML + inline SVG, no external dependencies; data never leaves the browser.</li><li>DP limit 500 nt; arc diagram auto-samples long sequences.</li><li>Exports use BOM + RFC4180 CSV / SVG / PNG (2× DPI).</li></ul>',
+  m_nomap:'✗ Nothing to export; run an analysis first.',
+  m_export:'✓ Exported.',m_fail:'✗ Export failed (browser unsupported).'
+}};
+function t(k){var v=(lang==='zh'?L.zh:L.en)[k];if(v===undefined)v=L.zh[k];if(typeof v==='function'){var a=Array.prototype.slice.call(arguments,1);return v.apply(null,a);}return v;}
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(function(el){var v=t(el.getAttribute('data-i18n'));if(typeof v==='string')el.textContent=v;});
+  document.querySelectorAll('[data-i18n="app_title2"]').forEach(function(el){var v=(typeof t==='function')?t('app_title2'):(L[lang]||L.zh).app_title2;var m=String(v).match(/^([A-Z])([\s\S]*)$/);if(m){el.innerHTML='<span class="ltr-badge">'+m[1]+'</span>'+m[2];}});
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el){el.setAttribute('placeholder',t(el.getAttribute('data-i18n-ph')));});
+  document.querySelectorAll('[data-i18n-html]').forEach(function(el){el.innerHTML=t(el.getAttribute('data-i18n-html'));});
+  document.querySelectorAll('option[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
+}
+
+/* ---------- 示例数据（合成教学序列） ---------- */
+var K_EX_TRNA='>tRNA-like_synthetic_71nt\nGGGCGUGUAGCUCAGCUGGUAGAGCGCCACCUUGACCGGGUGGUCGUUGGUUCGAUCCACGCACCGCCCCA';
+var K_EX_PRE='>pre-miRNA-like_synthetic_72nt\nCUGUCCCUUCAUCAAUCAAGUGAAGGACAUUAGUUUGUGCUAAUGUCCUUCACUUGAUUGAUGAAGGGACAG';
+
+/* ---------- 通用 ---------- */
+function parseFasta(txt){
+  var lines=String(txt||'').replace(/\r/g,'').split('\n');
+  var recs=[],name='',buf=[];
+  lines.forEach(function(l){
+    if(l.charAt(0)==='>'){if(buf.length)recs.push({name:name,seq:buf.join('')});name=l.slice(1).trim()||'seq';buf=[];}
+    else if(l.trim())buf.push(l.trim());
+  });
+  if(buf.length)recs.push({name:name,seq:buf.join('')});
+  if(!recs.length&&lines.join('').trim())recs.push({name:'seq',seq:lines.join('').trim()});
+  return recs;
+}
+function cleanSeq(s){return String(s||'').toUpperCase().replace(/[^ACGTU]/g,'');}
+function fmt(x,d){return Number(x).toFixed(d===undefined?2:d);}
+function isRna(s){return s.indexOf('U')>=0&&s.indexOf('T')<0;}
+function complement(c,rna){var m=rna?{A:'U',U:'A',T:'A',G:'C',C:'G'}:{A:'T',T:'A',U:'T',G:'C',C:'G'};return m[c]||c;}
+function revcomp(s){var rna=isRna(s);return s.split('').reverse().map(function(c){return complement(c,rna);}).join('');}
+function transcribe(s,mode){if(mode==='off')return s;if(isRna(s))return s;
+  if(mode==='coding')return s.replace(/T/g,'U');
+  return revcomp(s).replace(/T/g,'U');}
+function composition(s){
+  var cnt={A:0,T:0,U:0,G:0,C:0};
+  for(var i=0;i<s.length;i++){if(cnt[s[i]]!==undefined)cnt[s[i]]++;}
+  var at=cnt.A+cnt.T+cnt.U,gc=cnt.G+cnt.C,tot=at+gc;
+  return {cnt:cnt,len:s.length,gc:tot?gc/tot*100:0,purine:tot?(cnt.A+cnt.G)/tot*100:0};
+}
+function download(text,fn,mime){try{var blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(url);},1000);return true;}catch(e){return false;}}
+function svgExport(svg,fn,isPng,logEl){
+  if(!svg){setLog(logEl,t('m_nomap'),'warn');return;}
+  var src=String(svg).replace(/<svg([^>]*)>/,'<svg$1 xmlns="http://www.w3.org/2000/svg">');
+  if(!isPng){if(download(src,fn,'image/svg+xml;charset=utf-8'))setLog(logEl,t('m_export'),'ok');return;}
+  try{
+    var vb=String(src).match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    var W=Math.round(Number(vb[1])*2),H=Math.round(Number(vb[2])*2);
+    var img=new Image();var blob=new Blob([src],{type:'image/svg+xml;charset=utf-8'});var url=URL.createObjectURL(blob);
+    img.onload=function(){var cv=document.createElement('canvas');cv.width=W;cv.height=H;var cx=cv.getContext('2d');
+      cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H);cx.drawImage(img,0,0,W,H);URL.revokeObjectURL(url);
+      if(cv.toBlob){cv.toBlob(function(b){if(b&&download(URL.createObjectURL(b),fn,'image/png'))setLog(logEl,t('m_export'),'ok');});}};
+    img.onerror=function(){URL.revokeObjectURL(url);setLog(logEl,t('m_export'),'warn');};
+    img.src=url;
+  }catch(e){setLog(logEl,t('m_export'),'warn');}
+}
+function csvOut(rows){var esc=function(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  return '\uFEFF'+rows.map(function(r){return r.map(esc).join(',');}).join('\r\n');}
+
+/* ---------- Nussinov ---------- */
+function pairScore(a,b,wobble){
+  var p=a+b;
+  if(p==='AU'||p==='UA')return 1;
+  if(p==='GC'||p==='CG')return 2;
+  if((p==='GU'||p==='UG')&&wobble)return 1;
+  return 0;
+}
+function nussinov(seq,minLoop,wobble){
+  var n=seq.length,LOOP=Math.max(1,minLoop|0);
+  var dp=[];for(var i=0;i<n;i++){dp.push(new Array(n).fill(0));}
+  for(var k=LOOP+1;k<n;k++){
+    for(i=0;i+k<n;i++){
+      var j=i+k;var best=dp[i][j-1];
+      if(dp[i+1][j]>best)best=dp[i+1][j];
+      var v=pairScore(seq[i],seq[j],wobble);
+      if(v>0&&j-i-1>=LOOP){var c=dp[i+1][j-1]+v;if(c>best)best=c;}
+      for(var m=i+1;m<j;m++){var d=dp[i][m]+dp[m+1][j];if(d>best)best=d;}
+      dp[i][j]=best;
+    }
+  }
+  var pairs=[];var st=[[0,n-1]];
+  while(st.length){
+    var seg=st.pop();i=seg[0];j=seg[1];
+    if(i>=j||j-i<LOOP+1)continue;
+    if(dp[i][j]===dp[i][j-1]){st.push([i,j-1]);continue;}
+    if(dp[i][j]===dp[i+1][j]){st.push([i+1,j]);continue;}
+    v=pairScore(seq[i],seq[j],wobble);
+    if(v>0&&dp[i][j]===dp[i+1][j-1]+v){pairs.push([i,j]);st.push([i+1,j-1]);continue;}
+    for(m=i+1;m<j;m++){if(dp[i][m]+dp[m+1][j]===dp[i][j]){st.push([i,m]);st.push([m+1,j]);break;}}
+  }
+  pairs.sort(function(a,b){return a[0]-b[0];});
+  var br=new Array(n).fill('.');
+  pairs.forEach(function(p){br[p[0]]='(';br[p[1]]=')';});
+  var score=0;pairs.forEach(function(p){score+=pairScore(seq[p[0]],seq[p[1]],wobble);});
+  var stems=0,prev=0;
+  for(i=0;i<n;i++){if(br[i]==='('){stems++;while(i+1<n&&br[i+1]==='(')i++;}}
+  return {pairs:pairs,bracket:br.join(''),score:score,stems:stems};
+}
+/* ---------- 弧线图 ---------- */
+function arcDiagram(seq,pairs,bracket){
+  var n=Math.min(seq.length,220),step=Math.max(1,Math.ceil(seq.length/220));
+  var W=880,H=360,pad=44,cw=Math.min(14,(W-2*pad)/n);
+  var x0=(W-n*cw)/2,y=H-56;
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Segoe UI,Arial,sans-serif">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  var labs='';
+  for(var i=0;i<n;i++){
+    if(step===1||i%step===0){
+      var x=x0+i*cw+cw/2;
+      var col=seq[i]==='A'?'#3a8a3a':seq[i]==='U'?'#b3541e':seq[i]==='G'?'#2b5d8a':'#8a2b5d';
+      s+='<circle cx="'+x+'" cy="'+y+'" r="4" fill="'+col+'"/>';
+      if(n<=60||(i%5===0))labs+='<text x="'+x+'" y="'+(y+16)+'" font-size="9" fill="#61707d" text-anchor="middle">'+(i+1)+'</text>';
+    }
+  }
+  pairs.forEach(function(p){
+    if(p[0]>=n)return;
+    var a=x0+p[0]*cw+cw/2,b=x0+Math.min(n-1,p[1])*cw+cw/2;
+    var r=Math.abs(b-a)/2;if(r<2)r=2;
+    var cx=(a+b)/2,yy=y-r;
+    s+='<path d="M '+a+' '+y+' A '+r+' '+r+' 0 0 1 '+b+' '+y+'" fill="none" stroke="#2b5d8a" stroke-width="1.1" opacity="0.55"><title>'+t('th_pos5')+' '+(p[0]+1)+' · '+t('th_pos3')+' '+(p[1]+1)+' · '+seq[p[0]]+'-'+seq[p[1]]+'</title></path>';
+  });
+  s+=labs;
+  var lg=[['#3a8a3a','A'],['#b3541e','U'],['#2b5d8a','G'],['#8a2b5d','C']];
+  var lx=16;lg.forEach(function(e){s+='<rect x="'+lx+'" y="14" width="10" height="10" rx="2" fill="'+e[0]+'"/><text x="'+(lx+14)+'" y="23" font-size="10" fill="#61707d">'+e[1]+'</text>';lx+=44;});
+  s+='<text x="'+W+'" y="23" font-size="10" fill="#61707d" text-anchor="end">'+(step>1?'sampled 1/'+step:'')+'</text>';
+  s+='</svg>';
+  return s;
+}
+
+
+/* ---------- mfold 风格结构图（茎直线 + 环圆弧布局） ---------- */
+function ssPlot(seq,pairs){
+  var n=seq.length,STEP=17,TAU=Math.PI*2;
+  var paired=new Array(n).fill(-1);
+  pairs.forEach(function(p){paired[p[0]]=p[1];paired[p[1]]=p[0];});
+  var stems=[],inS=new Array(n).fill(false),stemAt={};
+  for(var i=0;i<n;i++){
+    var j=paired[i];
+    if(j>i&&!inS[i]){
+      var len=0;while(i+len<n&&paired[i+len]===j-len)len++;
+      var st={i0:i,j0:j,len:len};stems.push(st);stemAt[i]=st;
+      for(var q=0;q<len;q++){inS[i+q]=true;inS[j-q]=true;}
+    }
+  }
+  var pos=new Array(n);
+  var stack=[],ext=[];
+  for(var i=0;i<n;i++){
+    if(paired[i]>i){if(stack.length===0)ext.push(i);stack.push(i);}
+    else if(paired[i]>=0&&paired[i]<i){if(stack.length===1)ext.push(i);stack.pop();}
+    else if(stack.length===0)ext.push(i);
+  }
+  ext.forEach(function(k,idx){pos[k]={x:40+idx*STEP,y:0};});
+  function drawStem(st,dir){
+    for(var q=1;q<st.len;q++){
+      pos[st.i0+q]={x:pos[st.i0].x+dir.x*STEP*q,y:pos[st.i0].y+dir.y*STEP*q};
+      pos[st.j0-q]={x:pos[st.j0].x+dir.x*STEP*q,y:pos[st.j0].y+dir.y*STEP*q};
+    }
+    var ie=st.i0+st.len-1,je=st.j0-st.len+1;
+    if(ie+1<je)drawLoop(ie,je,dir);
+  }
+  function drawLoop(a,b,dir){
+    var PA=pos[a],PB=pos[b];
+    var nodes=[],k=a+1;
+    while(k<b){
+      if(paired[k]<0){nodes.push({t:'b',k:k});k++;}
+      else if(paired[k]>k){var st=stemAt[k];nodes.push({t:'s',st:st});k=st.j0;}
+      else k++;
+    }
+    var nS=0;nodes.forEach(function(nd){if(nd.t==='s')nS++;});
+    var slots=[];
+    nodes.forEach(function(nd){if(nd.t==='b')slots.push(nd);else{slots.push({t:'s1',st:nd.st});slots.push({t:'s2',st:nd.st});}});
+    var S=Math.max(slots.length,1);
+    var cx=(PA.x+PB.x)/2,cy=(PA.y+PB.y)/2;
+    var abx=PB.x-PA.x,aby=PB.y-PA.y,c=Math.hypot(abx,aby)||1e-9;
+    var ux=abx/c,uy=aby/c;
+    var bx=dir.x,by=dir.y;                    // 环沿茎主方向鼓出（发夹/内部/多分支统一）
+    var dot=bx*ux+by*uy,dx0=bx-dot*ux,dy0=by-dot*uy,nl=Math.hypot(dx0,dy0);
+    if(nl<1e-6){dx0=-uy;dy0=ux;nl=1;}
+    dx0/=nl;dy0/=nl;
+    var L=S*STEP;
+    // 解弧角：sinφ/φ = c/L（弧长 L、弦长 c），φ→0 浅弧、φ→π 近整圆
+    var tgt=Math.min(0.9999,Math.max(1e-4,c/L));
+    var phi;
+    if(tgt>0.999){phi=Math.sqrt(6*(1-tgt));}
+    else{var lo=1e-4,hi=Math.PI-1e-4;for(var it=0;it<60;it++){var mm=(lo+hi)/2;if(Math.sin(mm)/mm>tgt)lo=mm;else hi=mm;}phi=(lo+hi)/2;}
+    var r=L/(2*phi);
+    var Cx=cx-dx0*r*Math.cos(phi),Cy=cy-dy0*r*Math.cos(phi);
+    var aT=Math.atan2(dy0,dx0);
+    var pa=Math.atan2(PA.y-Cy,PA.x-Cx);
+    var e1=((pa-(aT-phi))%TAU+TAU)%TAU,e2=((pa-(aT+phi))%TAU+TAU)%TAU;
+    if(e1>Math.PI)e1=TAU-e1;if(e2>Math.PI)e2=TAU-e2;
+    var sgn=(e1<=e2)?1:-1;
+    slots.forEach(function(nd,idx){
+      var ang=aT+sgn*phi*(2*(idx+1)/(S+1)-1);
+      var px=Cx+r*Math.cos(ang),py=Cy+r*Math.sin(ang);
+      if(nd.t==='b')pos[nd.k]={x:px,y:py};
+      else if(nd.t==='s1')pos[nd.st.i0]={x:px,y:py};
+      else pos[nd.st.j0]={x:px,y:py};
+    });
+    nodes.forEach(function(nd){if(nd.t==='s'){
+      var st=nd.st;
+      var dd;
+      if(nS===1){dd=dir;}
+      else{
+        var mx=(pos[st.i0].x+pos[st.j0].x)/2,my=(pos[st.i0].y+pos[st.j0].y)/2;
+        var vx=mx-Cx,vy=my-Cy,vl=Math.hypot(vy,vx)||1;
+        dd={x:vx/vl,y:vy/vl};
+      }
+      drawStem(st,dd);
+    }});
+  }
+  stems.forEach(function(st){if(pos[st.i0]&&pos[st.i0].y===0&&stemAt[st.i0]===st)drawStem(st,{x:0,y:-1});});
+  var missing=0;for(var i=0;i<n;i++)if(!pos[i])missing++;
+  if(missing)throw new Error('unplaced '+missing);
+  var mnX=1e9,mnY=1e9,mxX=-1e9,mxY=-1e9;
+  pos.forEach(function(p){mnX=Math.min(mnX,p.x);mnY=Math.min(mnY,p.y);mxX=Math.max(mxX,p.x);mxY=Math.max(mxY,p.y);});
+  var pad=44,W=Math.max(Math.ceil(mxX-mnX)+2*pad+24,250),H=Math.ceil(mxY-mnY)+2*pad+34;
+  function PX(p){return (p.x-mnX+pad).toFixed(1);}
+  function PY(p){return (p.y-mnY+pad+10).toFixed(1);}
+  function bcol(ch){return ch==='A'?'#3a8a3a':ch==='U'?'#b3541e':ch==='G'?'#2b5d8a':'#8a2b5d';}
+  var out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Segoe UI,Arial,sans-serif">';
+  out+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  for(var i=0;i+1<n;i++){
+    out+='<line x1="'+PX(pos[i])+'" y1="'+PY(pos[i])+'" x2="'+PX(pos[i+1])+'" y2="'+PY(pos[i+1])+'" stroke="#445" stroke-width="1.4"/>';
+  }
+  pairs.forEach(function(p){
+    var ch1=seq[p[0]],ch2=seq[p[1]],pr=ch1+ch2;
+    var col=(pr==='GC'||pr==='CG')?'#c9302c':(pr==='GU'||pr==='UG')?'#3a8a3a':'#3b6fc9';
+    out+='<line data-bp="'+(p[0]+1)+'-'+(p[1]+1)+'" x1="'+PX(pos[p[0]])+'" y1="'+PY(pos[p[0]])+'" x2="'+PX(pos[p[1]])+'" y2="'+PY(pos[p[1]])+'" stroke="'+col+'" stroke-width="1.8"><title>'+(p[0]+1)+' · '+(p[1]+1)+' · '+pr+'</title></line>';
+  });
+  for(var i=0;i<n;i++){
+    out+='<text x="'+PX(pos[i])+'" y="'+PY(pos[i])+'" font-size="11.5" font-weight="600" fill="'+bcol(seq[i])+'" text-anchor="middle" dominant-baseline="central">'+seq[i]+'</text>';
+    if((i+1)%10===0)out+='<text x="'+(Number(PX(pos[i]))+16)+'" y="'+(Number(PY(pos[i]))-12)+'" font-size="9.5" fill="#61707d">'+(i+1)+'</text>';
+  }
+  out+='<text x="'+(Number(PX(pos[0]))-20)+'" y="'+(Number(PY(pos[0]))+14)+'" font-size="10.5" fill="#333">5&#8242;</text>';
+  out+='<text x="'+(Number(PX(pos[n-1]))+14)+'" y="'+(Number(PY(pos[n-1]))+16)+'" font-size="10.5" fill="#333">3&#8242;</text>';
+  var lg=[['#c9302c','G-C'],['#3b6fc9','A-U'],['#3a8a3a','G-U']];
+  var lx=14;lg.forEach(function(e){
+    out+='<line x1="'+lx+'" y1="16" x2="'+(lx+22)+'" y2="16" stroke="'+e[0]+'" stroke-width="2"/><text x="'+(lx+27)+'" y="20" font-size="10.5" fill="#61707d">'+e[1]+'</text>';lx+=64;
+  });
+  out+='<text x="'+W+'" y="'+(H-8)+'" font-size="10.5" fill="#61707d" text-anchor="end">'+t('s2_pairs').replace(/<[^>]*>/g,'')+'：'+pairs.length+'</text>';
+  out+='</svg>';
+  return out;
+}
+
+/* ---------- 茎环搜索 ---------- */
+function stemSearch(seq,minStem){
+  var n=seq.length,min=Math.max(3,minStem|0),out=[];
+  for(var i=0;i<n;i++){
+    for(var j=i+2*min+2;j<n;j++){
+      if(!pairScore(seq[i],seq[j],false))continue;
+      var len=0;
+      while(i+len<j-len&&pairScore(seq[i+len],seq[j-len],false))len++;
+      if(len>=min){
+        var loop=j-i-2*len+1;
+        if(loop>=3&&loop<=10)out.push({start:i+1,end:j+1,len:len,loop:loop});
+      }
+    }
+  }
+  return out.slice(0,60);
+}
+function maxStemRun(bracket){
+  var mx=0,cur=0;
+  for(var i=0;i<bracket.length;i++){
+    if(bracket[i]==='('){cur++;if(cur>mx)mx=cur;}else cur=0;
+  }
+  return mx;
+}
+function featureCheck(seq,fold){
+  var len=seq.length,gc=composition(seq).gc,pairsN=fold?fold.pairs.length:0;
+  var polyA=0,idx=0,probe=seq.replace(/T/g,'U');
+  while((idx=probe.indexOf('AAUAAA',idx))>=0){polyA++;idx++;}
+  var uPct=probe.length?probe.split('U').length-1:0;uPct=uPct/probe.length*100;
+  var maxStem=fold?maxStemRun(fold.bracket):0;
+  function mark(ok){return ok?t('yes'):t('no');}
+  function na(){return t('na');}
+  var rows=[];
+  rows.push([t('f_trna'),t('f_trna_len'),len>=70&&len<=90?mark(true):mark(false)]);
+  rows.push([t('f_trna'),t('f_trna_cca'),len>=3&&seq.slice(-3)==='CCA'?mark(true):mark(false)]);
+  rows.push([t('f_trna'),t('f_trna_gc'),(gc>=55&&gc<=75)?mark(true):mark(false)]);
+  rows.push([t('f_trna'),t('f_trna_pairs'),(len&&pairsN/len>0.3)?mark(true):mark(false)]);
+  rows.push([t('f_mirna'),t('f_mirna_len'),(len>=60&&len<=110)?mark(true):mark(false)]);
+  rows.push([t('f_mirna'),t('f_mirna_stem'),maxStem>=12?mark(true):mark(false)]);
+  rows.push([t('f_mirna'),t('f_mirna_loop'),fold&&fold.stems>0?mark(true):na()]);
+  rows.push([t('f_other'),t('f_polya'),polyA>0?mark(true):mark(false)]);
+  rows.push([t('f_other'),t('f_urich'),uPct>35?mark(true):mark(false)]);
+  return {rows:rows,polyA:polyA,maxStem:maxStem,uPct:uPct};
+}
+
+/* ---------- 全局状态 ---------- */
+var lastSeq='',lastName='',lastComp=null,lastMode='off',lastTrans='',lastRev='',lastFold=null,lastStems=[],lastFeat=null;
+
+/* ---------- 模块① ---------- */
+function runK1(){
+  var recs=parseFasta($('k1Input').value);
+  if(!recs.length){setLog($('k1Log'),t('m_nomap'),'warn');return;}
+  if(recs.length>1)setLog($('k1Log'),t('m_multifasta',recs.length,recs[0].name||'seq'),'warn');
+  var seq=cleanSeq(recs[0].seq);
+  if(!seq.length){setLog($('k1Log'),t('m_nomap'),'warn');return;}
+  lastName=recs[0].name||'seq';lastSeq=seq;
+  var rna=isRna(seq);
+  var mixed=seq.indexOf('T')>=0&&seq.indexOf('U')>=0;
+  lastMode=$('k1Mode').value;
+  lastTrans=transcribe(seq,lastMode);
+  lastRev=revcomp(seq);
+  lastComp=composition(seq);
+  var cards=[['<b>'+lastName+'</b> '+seq.length+' nt',t('c_len')],[fmt(lastComp.gc,1)+'%',t('c_gc')],[fmt(lastComp.purine,1)+'%',t('c_purine')],[lastTrans.length+' nt',t('c_coding')]];
+  $('k1Cards').innerHTML=cards.map(function(c){return '<div class="card"><div class="v">'+c[0]+'</div><div class="k">'+c[1]+'</div></div>';}).join('');
+  var cnt=lastComp.cnt,tot=lastComp.len||1;
+  var h='<h3>'+t('s1_comp')+'</h3><table class="rt"><thead><tr><th>'+t('th_base')+'</th><th>'+t('th_count')+'</th><th>'+t('th_pct')+'</th></tr></thead><tbody>';
+  ['A','G','C','T','U'].forEach(function(b){
+    if(!cnt[b])return;
+    h+='<tr><td>'+b+'</td><td class="num">'+cnt[b]+'</td><td class="num">'+fmt(cnt[b]/tot*100,1)+'%</td></tr>';
+  });
+  h+='</tbody></table><h3>'+t('s1_proc')+'</h3><table class="rt"><thead><tr><th>'+t('th_item')+'</th><th>'+t('th_seq')+'</th></tr></thead><tbody>';
+  h+='<tr><td>'+t('p_input')+'</td><td class="num">'+seq+'</td></tr>';
+  if(lastMode!=='off')h+='<tr><td>'+t('p_trans')+'</td><td class="num">'+lastTrans+'</td></tr>';
+  h+='<tr><td>'+t('p_revcomp')+'</td><td class="num">'+lastRev+'</td></tr>';
+  h+='</tbody></table>';
+  $('k1Out').innerHTML=h;
+  var msg=t('m_k1_ok',seq.length,rna?t('m_already'):'');
+  if(mixed)msg+='\n'+t('m_mixed');
+  setLog($('k1Log'),msg,'ok');
+}
+function k1Csv(){
+  if(!lastComp){setLog($('k1Log'),t('m_nomap'),'warn');return;}
+  var rows=[[t('th_base'),t('th_count'),t('th_pct')]];
+  var cnt=lastComp.cnt;
+  ['A','G','C','T','U'].forEach(function(b){if(cnt[b])rows.push([b,cnt[b],fmt(cnt[b]/lastComp.len*100,1)+'%']);});
+  rows.push([t('c_gc'),fmt(lastComp.gc,1)+'%',''],[t('p_trans'),lastTrans,''],[t('p_revcomp'),lastRev,'']);
+  download(csvOut(rows),'K1_composition.csv','text/csv;charset=utf-8');
+  setLog($('k1Log'),t('m_export'),'ok');
+}
+
+/* ---------- 模块② ---------- */
+function runK2(){
+  if(!lastSeq){setLog($('k2Log'),t('m_nomap'),'warn');return;}
+  var seq=lastSeq,DP_MAX=500;
+  var cut=false;
+  if(seq.length>DP_MAX){seq=seq.slice(0,DP_MAX);cut=true;}
+  var fold=nussinov(seq,Number($('k2Loop').value)||3,$('k2Wobble').checked);
+  lastFold={pairs:fold.pairs,bracket:fold.bracket,score:fold.score,stems:fold.stems,seq:seq};
+  $('k2Cards').innerHTML=[[fold.pairs.length,t('c_pairs')],[fold.stems,t('c_stems')],[fold.score,t('c_score')],[seq.length+' nt',t('c_len')]].map(function(c){return '<div class="card"><div class="v">'+c[0]+'</div><div class="k">'+c[1]+'</div></div>';}).join('');
+  $('k2Bracket').hidden=false;$('k2Bracket').innerHTML='<b>'+t('s2_bracket')+'</b>\n'+fold.bracket;
+  var h='<h3>'+t('s2_pairs')+'</h3><table class="rt"><thead><tr><th>'+t('th_pos5')+'</th><th>'+t('th_pos3')+'</th><th>'+t('th_type')+'</th></tr></thead><tbody>';
+  fold.pairs.forEach(function(p){h+='<tr><td class="num">'+(p[0]+1)+'</td><td class="num">'+(p[1]+1)+'</td><td>'+seq[p[0]]+'-'+seq[p[1]]+'</td></tr>';});
+  h+='</tbody></table>';
+  $('k2Out').innerHTML=h;
+  $('k2SvgBox').innerHTML=arcDiagram(seq,fold.pairs,fold.bracket);
+  try{$('k2SSBox').hidden=false;$('k2SSBox').innerHTML=ssPlot(seq,fold.pairs);}catch(e){$('k2SSBox').hidden=false;$('k2SSBox').innerHTML='<p class="warn">layout error</p>';}
+  setLog($('k2Log'),(cut?t('m_k2_cut',DP_MAX)+'\n':'')+t('m_k2_ok',seq.length,fold.pairs.length,fold.stems),'ok');
+}
+function k2Csv(){
+  if(!lastFold){setLog($('k2Log'),t('m_nomap'),'warn');return;}
+  var rows=[[t('th_pos5'),t('th_pos3'),t('th_type')]];
+  lastFold.pairs.forEach(function(p){rows.push([p[0]+1,p[1]+1,lastFold.seq[p[0]]+'-'+lastFold.seq[p[1]]]);});
+  rows.push([t('s2_bracket'),lastFold.bracket,'']);
+  download(csvOut(rows),'K2_pairs.csv','text/csv;charset=utf-8');
+  setLog($('k2Log'),t('m_export'),'ok');
+}
+function k2Svg(png){
+  var el=$('k2SvgBox').querySelector('svg');
+  svgExport(el?el.outerHTML:'',png?'K2_arc.png':'K2_arc.svg',png,$('k2Log'));
+}
+
+/* ---------- 模块③ ---------- */
+function runK3(){
+  if(!lastSeq){setLog($('k3Log'),t('m_nomap'),'warn');return;}
+  var minStem=Number($('k3Stem').value)||4;
+  lastStems=stemSearch(lastSeq,minStem);
+  lastFeat=featureCheck(lastSeq,lastFold);
+  $('k3Cards').innerHTML=[[lastStems.length,t('c_stems')],[lastFeat.polyA,'AAUAAA'],[fmt(lastFeat.uPct,1)+'%','U%'],[lastFeat.maxStem,t('th_stem')]].map(function(c){return '<div class="card"><div class="v">'+c[0]+'</div><div class="k">'+c[1]+'</div></div>';}).join('');
+  var h='<h3>'+t('s3_stems')+'</h3><table class="rt"><thead><tr><th>'+t('th_start')+'</th><th>'+t('th_end')+'</th><th>'+t('th_stem')+'</th><th>'+t('th_loop')+'</th></tr></thead><tbody>';
+  lastStems.forEach(function(s){h+='<tr><td class="num">'+s.start+'</td><td class="num">'+s.end+'</td><td class="num">'+s.len+'</td><td class="num">'+s.loop+'</td></tr>';});
+  h+='</tbody></table><h3>'+t('s3_feat')+'</h3><table class="rt"><thead><tr><th>'+t('th_item')+'</th></tr></thead><tbody>';
+  lastFeat.rows.forEach(function(r){h+='<tr><td><b>'+r[0]+'</b> · '+r[1]+'</td><td>'+r[2]+'</td></tr>';});
+  h+='</tbody></table><p class="hint">'+t('hint_rule')+'</p>';
+  $('k3Out').innerHTML=h;
+  setLog($('k3Log'),t('m_k3_ok',lastSeq.length,lastStems.length),'ok');
+}
+
+/* ---------- 模块④ ---------- */
+function k4Csv(){
+  if(!lastSeq){setLog($('k4Log'),t('m_nomap'),'warn');return;}
+  var rows=[[t('th_item'),t('th_seq')],[t('sum_seq'),'>'+lastName+' '+lastSeq],[t('sum_pairs'),lastFold?lastFold.pairs.length:''],[t('s2_bracket'),lastFold?lastFold.bracket:''],[t('sum_stems'),lastStems.length],[t('sum_gc'),lastComp?fmt(lastComp.gc,1)+'%':'']];
+  download(csvOut(rows),'K_summary.csv','text/csv;charset=utf-8');
+  setLog($('k4Log'),t('m_k4_ok'),'ok');
+}
+
+/* ---------- 绑定 ---------- */
+/* 侧栏导航：滑动指示器 / 折叠 / 手风琴 */
+function updateTabIndicator(){
+  var bar=$('tabIndicator'), act=document.querySelector('.tab-btn.active');
+  if(!bar||!act)return;
+  bar.style.transform='translateY('+act.offsetTop+'px)';
+  bar.style.height=act.offsetHeight+'px';
+}
+$('btnSidebarToggle').addEventListener('click',function(){
+  var sb=$('sidebar'), col=sb.classList.toggle('collapsed');
+  this.textContent=col?'\u203a':'\u2039';
+  setTimeout(updateTabIndicator,320);
+});
+$('subToggle4').addEventListener('click',function(){
+  $('subWrap4').classList.toggle('open');
+});
+document.querySelectorAll('.submenu button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var t4=document.querySelector('.tab-btn[data-tab="t4"]');if(t4)t4.click();
+    document.querySelectorAll('.outdesc').forEach(function(x){x.hidden=true;});
+    var d=$(b.getAttribute('data-goto'));if(d){d.hidden=false;if(d.scrollIntoView)d.scrollIntoView({block:'center',behavior:'smooth'});}
+  });
+});
+window.addEventListener('resize',updateTabIndicator);
+document.querySelectorAll('.tab-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+    btn.classList.add('active');
+    var id=btn.getAttribute('data-tab');var panel=$(id);panel.classList.add('active');
+    if($('subWrap4'))$('subWrap4').classList.toggle('open',id==='t4'&&!$('sidebar').classList.contains('collapsed'));
+    updateTabIndicator();
+  });
+});
+$('btnLang').addEventListener('click',function(){
+  lang=lang==='zh'?'en':'zh';
+  $('btnLang').textContent=lang==='zh'?'English':'中文';
+  applyI18n();
+  updateTabIndicator();
+  if(lastFold&&lastFold.pairs.length)$('k2SvgBox').innerHTML=arcDiagram(lastFold.seq,lastFold.pairs,lastFold.bracket);
+});
+$('ex_k1').addEventListener('click',function(){$('k1Input').value=K_EX_TRNA;lastSeq='';lastComp=null;lastFold=null;lastStems=[];lastFeat=null;});
+$('ex2_k1').addEventListener('click',function(){$('k1Input').value=K_EX_PRE;lastSeq='';lastComp=null;lastFold=null;lastStems=[];lastFeat=null;});
+$('clr_k1').addEventListener('click',function(){
+  $('k1Input').value='';$('k1Cards').innerHTML='';$('k1Out').innerHTML='';$('k1Log').textContent='…';
+  $('k2Cards').innerHTML='';$('k2Bracket').hidden=true;$('k2Out').innerHTML='';$('k2SvgBox').innerHTML='';$('k2SSBox').hidden=true;$('k2SSBox').innerHTML='';$('k2Log').textContent='…';
+  $('k3Cards').innerHTML='';$('k3Out').innerHTML='';$('k3Log').textContent='…';
+  lastSeq='';lastName='';lastComp=null;lastTrans='';lastRev='';lastFold=null;lastStems=[];lastFeat=null;
+});
+$('btnK1').addEventListener('click',runK1);
+$('btnK1Csv').addEventListener('click',k1Csv);
+$('k1File').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){$('k1Input').value=String(r.result);lastSeq='';lastComp=null;lastFold=null;lastStems=[];lastFeat=null;};
+  r.readAsText(f);
+});
+$('btnK2').addEventListener('click',runK2);
+$('btnK2Csv').addEventListener('click',k2Csv);
+$('btnK2Svg').addEventListener('click',function(){k2Svg(false);});
+$('btnK2Png').addEventListener('click',function(){k2Svg(true);});
+function k2Svg2(png){var el=$('k2SSBox').querySelector('svg');svgExport(el?el.outerHTML:'',png?'K2_ssplot.png':'K2_ssplot.svg',png,$('k2Log'));}
+$('btnK2Svg2').addEventListener('click',function(){k2Svg2(false);});
+$('btnK2Png2').addEventListener('click',function(){k2Svg2(true);});
+document.querySelectorAll('.outinfo').forEach(function(b){b.addEventListener('click',function(){var d=document.getElementById(b.getAttribute('data-target'));var open=!d.hidden;document.querySelectorAll('.outdesc').forEach(function(x){x.hidden=true;});d.hidden=open;});});
+$('btnK3').addEventListener('click',runK3);
+$('btnK4Csv').addEventListener('click',k4Csv);
+$('btnScope').onclick=function(){$('mdScope').hidden=false;};
+$('btnScopeClose').onclick=function(){$('mdScope').hidden=true;};
+$('btnHow').onclick=function(){$('mdHow').hidden=false;};
+$('btnHowClose').onclick=function(){$('mdHow').hidden=true;};
+applyI18n();
+updateTabIndicator();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

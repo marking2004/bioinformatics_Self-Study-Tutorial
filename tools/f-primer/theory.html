@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F 引物设计与 PCR 模拟 · 理论背景 / Theory Background</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f8;color:#1f2933;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 48px}
+header{background:linear-gradient(135deg,#1b6b3a,#2f9160);color:#fff;margin:0 -18px 22px;padding:22px 28px;display:flex;align-items:center;gap:18px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.badge{width:54px;height:54px;border-radius:12px;background:#ffd23f;color:#173a25;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+header h1{margin:0;font-size:22px;font-weight:700}
+header p{margin:4px 0 0;font-size:13px;opacity:.92}
+#langBtn{margin-left:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px}
+.toc{background:#fff;border:1px solid #dde6e0;border-radius:8px;padding:10px 14px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px}
+.toc a{color:#1668a8;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+article{background:#fff;border:1px solid #dde6e0;border-radius:10px;padding:10px 28px 28px}
+h2{font-size:18px;margin:26px 0 10px;padding-left:10px;border-left:4px solid #2f9160;color:#1b4d2e}
+p{margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border:1px solid #d7e2da;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef5f0;color:#1b4d2e}
+code,pre{font-family:Consolas,Menlo,monospace;font-size:12.5px}
+pre{background:#f5f8f6;border:1px solid #dde6e0;border-left:3px solid #7fb894;padding:12px;border-radius:6px;overflow:auto}
+ul{padding-left:22px}
+li{margin:6px 0}
+.links a{color:#1668a8;text-decoration:none}
+.links a:hover{text-decoration:underline}
+svg{margin:10px 0;border:1px solid #e2ebe4;border-radius:8px}
+footer{margin-top:22px;border-top:1px solid #cfdcd3;padding-top:14px;font-size:12px;color:#5b6b62;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:#1668a8;text-decoration:none}
+.backlinks{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.back{display:inline-block;background:#2f9160;color:#fff;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px}
+.back.alt{background:#1668a8}
+[hidden]{display:none!important}
+@media(max-width:640px){.wrap{padding:0 10px 30px}header{margin:0 -10px 18px;padding:16px}header h1{font-size:18px}article{padding:8px 16px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="badge">F</div>
+ <div>
+  <h1><span data-lang="zh">引物设计与 PCR 模拟：让扩增按你的意图发生</span><span data-lang="en" hidden>Primer Design & PCR Simulation: making amplification happen as intended</span></h1>
+  <p data-line="sub">理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组</p>
+ </div>
+ <a id="btnIndex" href="../../tools.html" title="工具目录 / Tools index" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;font-size:13px;text-decoration:none">工具目录</a>
+ <button id="langBtn" type="button">English</button>
+</header>
+<nav class="toc"><div data-lang="zh"><a href="#s1">一句话理解</a><a href="#s2">为什么先学</a><a href="#s3">核心概念</a><a href="#s4">具体例子</a><a href="#s5">常见误区</a><a href="#s6">延伸阅读</a></div><div data-lang="en" hidden><a href="#s1">The idea</a><a href="#s2">Why it matters</a><a href="#s3">Core concepts</a><a href="#s4">Example</a><a href="#s5">Pitfalls</a><a href="#s6">Further reading</a></div></nav>
+<article>
+ <div data-lang="zh">
+<h2 id="s1">1. 一句话理解</h2>
+<p>引物是两段短寡核苷酸，分别贴到模板两条链的目标区两端，为 DNA 聚合酶提供 3′-OH 起点。设计引物就是同时满足“能贴稳、贴得准、不贴错、产物长度合适”这几个条件。</p>
+
+<h2 id="s2">2. 从模板到产物</h2>
+<svg viewBox="0 0 900 160" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="900" height="160" fill="#fbfdfb"/>
+ <g font-family="Microsoft YaHei,Arial" font-size="12.5">
+  <rect x="10" y="34" width="820" height="14" rx="5" fill="#cbd7e0"/>
+  <text x="16" y="28" font-size="11" fill="#61707d">模板正链 5′ → 3′</text>
+  <rect x="10" y="112" width="820" height="14" rx="5" fill="#cbd7e0"/>
+  <text x="16" y="146" font-size="11" fill="#61707d">模板负链 3′ ← 5′</text>
+  <rect x="120" y="30" width="150" height="22" rx="4" fill="#1668a8"/>
+  <text x="195" y="45" text-anchor="middle" font-size="12" fill="#fff">正向引物 F</text>
+  <path d="M270 41 l12 0 -5 -4 z" fill="#1668a8"/>
+  <rect x="610" y="108" width="150" height="22" rx="4" fill="#e08a1e"/>
+  <text x="685" y="123" text-anchor="middle" font-size="12" fill="#fff">反向引物 R</text>
+  <path d="M610 119 l-12 0 5 -4 z" fill="#e08a1e"/>
+  <line x1="272" y1="70" x2="608" y2="70" stroke="#1c7a3d" stroke-width="2"/>
+  <text x="440" y="64" text-anchor="middle" fill="#1c7a3d">预期产物</text>
+  <text x="440" y="92" text-anchor="middle" font-size="11" fill="#5b6b62">产物长度 = 反向引物 5′ 位置 − 正向引物 5′ 位置 + 1</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. 核心参数速查</h2>
+<table>
+ <tr><th>参数</th><th>常用范围</th><th>为什么重要</th></tr>
+ <tr><td>长度</td><td>18–25 nt</td><td>太短特异性差，太长退火慢、易形成结构</td></tr>
+ <tr><td>Tm</td><td>55–65 °C；两条相差 ≤5 °C</td><td>决定退火温度；差距大时一条引物会“掉队”</td></tr>
+ <tr><td>GC%</td><td>40%–60%</td><td>影响双链稳定性与二级结构风险</td></tr>
+ <tr><td>3′ 端 GC clamp</td><td>末端 5 nt 含 1–3 个 G/C</td><td>3′ 端是延伸起点，太松或太紧都不好</td></tr>
+ <tr><td>发夹 / 二聚体</td><td>连续互补 ≥5 bp 预警；3′ 端互补更危险</td><td>占用 3′ 端会直接抑制扩增</td></tr>
+ <tr><td>简并度</td><td>按 IUB 码各位点连乘</td><td>简并度过高意味着引物池被稀释、非特异上升</td></tr>
+</table>
+
+<h2 id="s4">4. Tm 三法对照的教学意义</h2>
+<p>Wallace 规则 <code>2(A+T)+4(G+C)</code> 只适合约 14 nt 以下的短寡核苷酸；GC 公式是粗略经验式；最近邻法考虑相邻碱基堆叠、盐浓度和链浓度，是引物设计的标准做法。以 M13 反向引物 <code>AGCGGATAACAATTTCACACAGGA</code> 为例，最近邻法在 50 mM Na⁺ / 250 nM 下约为 <strong>56.7 °C</strong>，Wallace 却给出约 68 °C——这正是“短引物不能用 Wallace”的直观证据。</p>
+<p>退火温度通常取两条引物中较低 Tm 再减 3–5 °C；Tm 不是退火温度本身。</p>
+
+<h2 id="s5">5. 常见误区</h2>
+<ul>
+ <li>把反向引物写成模板右端的正链序列：它应是该区域的反向互补（5′→3′）。</li>
+ <li>用 Wallace 公式算 20–25 nt 引物：会系统性高估。</li>
+ <li>只看 GC% 不看 3′ 端：3′ 端互补比内部互补危险得多。</li>
+ <li>把“有产物”等同于“特异性好”：必须进行特异性检查（如 Primer-BLAST）。</li>
+</ul>
+
+<h2 id="s6">6. 延伸阅读（官方 / 权威资源）</h2>
+<ul class="links">
+ <li><a href="https://primer3.ut.ee/" target="_blank" rel="noopener">Primer3web</a>：引物设计的经典权威工具。</li>
+ <li><a href="https://www.ncbi.nlm.nih.gov/tools/primer-blast/" target="_blank" rel="noopener">NCBI Primer-BLAST</a>：在 Primer3 基础上做特异性检查。</li>
+ <li><a href="https://www.idtdna.com/pages/tools/oligoanalyzer" target="_blank" rel="noopener">IDT OligoAnalyzer</a>：Tm、发夹与二聚体分析。</li>
+ <li><a href="https://www.bioinformatics.org/sms2/pcr_primer_stats.html" target="_blank" rel="noopener">BioSMS PCR Primer Stats</a>：引物基本参数计算。</li>
+</ul>
+</div>
+ <div data-lang="en" hidden>
+<h2 id="s1">1. The idea in one sentence</h2>
+<p>Primers are two short oligonucleotides that bind to opposite strands at the ends of a target region, giving DNA polymerase a 3′-OH starting point. Good primer design balances "binds tightly, binds in the right place, does not bind elsewhere, and gives the right product size".</p>
+
+<h2 id="s2">2. From template to product</h2>
+<svg viewBox="0 0 900 160" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="900" height="160" fill="#fbfdfb"/>
+ <g font-family="Arial" font-size="12.5">
+  <rect x="10" y="34" width="820" height="14" rx="5" fill="#cbd7e0"/>
+  <text x="16" y="28" font-size="11" fill="#61707d">Plus strand 5′ → 3′</text>
+  <rect x="10" y="112" width="820" height="14" rx="5" fill="#cbd7e0"/>
+  <text x="16" y="146" font-size="11" fill="#61707d">Minus strand 3′ ← 5′</text>
+  <rect x="120" y="30" width="150" height="22" rx="4" fill="#1668a8"/>
+  <text x="195" y="45" text-anchor="middle" font-size="12" fill="#fff">Forward primer F</text>
+  <path d="M270 41 l12 0 -5 -4 z" fill="#1668a8"/>
+  <rect x="610" y="108" width="150" height="22" rx="4" fill="#e08a1e"/>
+  <text x="685" y="123" text-anchor="middle" font-size="12" fill="#fff">Reverse primer R</text>
+  <path d="M610 119 l-12 0 5 -4 z" fill="#e08a1e"/>
+  <line x1="272" y1="70" x2="608" y2="70" stroke="#1c7a3d" stroke-width="2"/>
+  <text x="440" y="64" text-anchor="middle" fill="#1c7a3d">Expected product</text>
+  <text x="440" y="92" text-anchor="middle" font-size="11" fill="#5b6b62">Product length = reverse 5′ position − forward 5′ position + 1</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. Core parameters at a glance</h2>
+<table>
+ <tr><th>Parameter</th><th>Typical range</th><th>Why it matters</th></tr>
+ <tr><td>Length</td><td>18–25 nt</td><td>Too short loses specificity; too long anneals slowly and folds more easily</td></tr>
+ <tr><td>Tm</td><td>55–65 °C; pair difference ≤5 °C</td><td>Determines annealing temperature; a large gap makes one primer lag</td></tr>
+ <tr><td>GC%</td><td>40%–60%</td><td>Affects duplex stability and secondary-structure risk</td></tr>
+ <tr><td>3′ GC clamp</td><td>1–3 G/C in the last 5 nt</td><td>The 3′ end is the extension start; too loose or too tight is bad</td></tr>
+ <tr><td>Hairpin / dimer</td><td>Flag ≥5 bp continuous complement; 3′ complement is worse</td><td>Occupying the 3′ end directly inhibits amplification</td></tr>
+ <tr><td>Degeneracy</td><td>Product of possible bases at each IUB position</td><td>High degeneracy dilutes the effective primer concentration</td></tr>
+</table>
+
+<h2 id="s4">4. Why three Tm methods</h2>
+<p>The Wallace rule <code>2(A+T)+4(G+C)</code> is only for oligos shorter than about 14 nt; the GC formula is a rough approximation; the nearest-neighbour method models stacking, salt and strand concentration and is the standard for primer design. For the M13 reverse primer <code>AGCGGATAACAATTTCACACAGGA</code>, nearest-neighbour Tm at 50 mM Na⁺ / 250 nM is about <strong>56.7 °C</strong>, while Wallace gives about 68 °C—a clear demonstration of why Wallace fails for long primers.</p>
+<p>Annealing temperature is usually the lower primer Tm minus 3–5 °C; Tm itself is not the annealing temperature.</p>
+
+<h2 id="s5">5. Common pitfalls</h2>
+<ul>
+ <li>Writing the reverse primer as the plus-strand sequence of the right endpoint: it must be the reverse complement (5′→3′).</li>
+ <li>Using Wallace for 20–25 nt primers: it systematically overestimates Tm.</li>
+ <li>Checking GC% but ignoring the 3′ end: 3′ complementarity is far more dangerous than internal complementarity.</li>
+ <li>Assuming "a product" means "specific": always check specificity with a tool such as Primer-BLAST.</li>
+</ul>
+
+<h2 id="s6">6. Further reading (official / authoritative)</h2>
+<ul class="links">
+ <li><a href="https://primer3.ut.ee/" target="_blank" rel="noopener">Primer3web</a>: the classic authoritative primer-design service.</li>
+ <li><a href="https://www.ncbi.nlm.nih.gov/tools/primer-blast/" target="_blank" rel="noopener">NCBI Primer-BLAST</a>: Primer3 plus specificity checking.</li>
+ <li><a href="https://www.idtdna.com/pages/tools/oligoanalyzer" target="_blank" rel="noopener">IDT OligoAnalyzer</a>: Tm, hairpin and dimer analysis.</li>
+ <li><a href="https://www.bioinformatics.org/sms2/pcr_primer_stats.html" target="_blank" rel="noopener">BioSMS PCR Primer Stats</a>: basic primer statistics.</li>
+</ul>
+</div>
+</article>
+<div id="backLinks" class="backlinks"></div>
+<footer>
+ <span data-lang="zh">红河学院 生物信息学课程组 · 课堂教学与自主练习用</span>
+ <span data-lang="en" hidden>Bioinformatics Course Group, Honghe University · For classroom teaching and self-study</span>
+ <span data-lang="zh">本页仅作原理讲解，实际实验请使用权威工具并遵循机构规范。</span>
+ <span data-lang="en" hidden>This page explains principles only; for real experiments use authoritative tools and follow institutional rules.</span>
+</footer>
+</div>
+<script>
+/* 反向链接配置：未来非 HTML 工具只需改这里，正文与其余逻辑无需改动。
+   kind: 'html'     本地 HTML 工具（默认）：中英 × Win7/Win10 双入口
+         'url'      在线工具：填 url 字段（绝对地址，不加相对前缀）
+         'download' 可下载文件（exe / 脚本等）：按语言给下载文件名
+         'none'     无网页入口（命令行 / 需环境）：反向链接自动隐藏
+   show: false 可强制隐藏。pathname 判断由 backPrefix() 完成，可单独测试。 */
+var TOOL_LINKS = {
+  kind: 'html',
+  show: true,
+  zh: { win7: 'tool-win7.html', win10: 'tool.html' },
+  en: { win7: 'tool-win7.html', win10: 'tool.html' },
+  url: ''
+};
+function backPrefix(p){
+  /* 返回链接前缀：只要本页位于任意 theory/ 子目录内就回到上一级，目录名无关 */
+  var s=String(p||'').replace(/\\/g,'/');
+  return /\/theory\/[^\/]+$/.test(s) ? '../' : '';
+}
+(function(){
+  var btn=document.getElementById('langBtn');
+  var lang='zh';
+  var blocks=document.querySelectorAll('[data-lang]');
+  var sub=document.querySelector('[data-line="sub"]');
+  var box=document.getElementById('backLinks');
+  function label(zh,en){ return lang==='zh'?zh:en; }
+  function renderBack(){
+    var cfg=TOOL_LINKS;
+    if(!box) return;
+    if(cfg.show===false || cfg.kind==='none'){ box.innerHTML=''; return; }
+    var prefix=(cfg.kind==='url')?'':backPrefix(location.pathname);
+    var cur=cfg[lang]||cfg.zh;
+    var a=[];
+    function add(href,text,title,alt,ext){
+      a.push('<a class="back'+(alt?' alt':'')+'" href="'+href+'"'+(ext?' target="_blank" rel="noopener"':'')+(title?' title="'+title+'"':'')+'>'+text+'</a>');
+    }
+    if(cfg.kind==='url'){
+      add(cfg.url, label('打开在线工具','Open online tool'), '', false, true);
+    } else if(cfg.kind==='download'){
+      add(prefix+cur.win10, label('下载配套工具','Download companion tool'), '', false, false);
+    } else {
+      add(prefix+cur.win7, label('返回工具 Win7','Tool Win7'), label('SVG 图标版，兼容 Windows 7','SVG logo, Windows 7 compatible'), false, false);
+      add(prefix+cur.win10, label('返回工具 Win10','Tool Win10'), label('Emoji 图标版，适合 Windows 10+','Emoji logo, Windows 10+'), true, false);
+    }
+    box.innerHTML=a.join('');
+  }
+  btn.addEventListener('click',function(){
+    lang=(lang==='zh')?'en':'zh';
+    blocks.forEach(function(b){b.hidden=(b.getAttribute('data-lang')!==lang);});
+    document.documentElement.lang=lang;
+    btn.textContent=(lang==='zh')?'English':'中文';
+    document.title=(lang==='zh')?'F 引物设计与 PCR 模拟 · 理论背景':'F Primer Design & PCR Simulation · Theory Background';
+    if(sub)sub.textContent=(lang==='zh')?'理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组':'Theory background · static illustrated page · Bioinformatics Course Group, Honghe University';
+    renderBack();
+  });
+  renderBack();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

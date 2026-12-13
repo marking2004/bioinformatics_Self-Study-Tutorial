@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G 转录组与差异表达演示 · 理论背景 / Theory Background</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f8;color:#1f2933;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 48px}
+header{background:linear-gradient(135deg,#1b6b3a,#2f9160);color:#fff;margin:0 -18px 22px;padding:22px 28px;display:flex;align-items:center;gap:18px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.badge{width:54px;height:54px;border-radius:12px;background:#ffd23f;color:#173a25;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+header h1{margin:0;font-size:22px;font-weight:700}
+header p{margin:4px 0 0;font-size:13px;opacity:.92}
+#langBtn{margin-left:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px}
+.toc{background:#fff;border:1px solid #dde6e0;border-radius:8px;padding:10px 14px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px}
+.toc a{color:#1668a8;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+article{background:#fff;border:1px solid #dde6e0;border-radius:10px;padding:10px 28px 28px}
+h2{font-size:18px;margin:26px 0 10px;padding-left:10px;border-left:4px solid #2f9160;color:#1b4d2e}
+p{margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border:1px solid #d7e2da;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef5f0;color:#1b4d2e}
+code,pre{font-family:Consolas,Menlo,monospace;font-size:12.5px}
+pre{background:#f5f8f6;border:1px solid #dde6e0;border-left:3px solid #7fb894;padding:12px;border-radius:6px;overflow:auto}
+ul{padding-left:22px}
+li{margin:6px 0}
+.links a{color:#1668a8;text-decoration:none}
+.links a:hover{text-decoration:underline}
+svg{margin:10px 0;border:1px solid #e2ebe4;border-radius:8px}
+footer{margin-top:22px;border-top:1px solid #cfdcd3;padding-top:14px;font-size:12px;color:#5b6b62;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:#1668a8;text-decoration:none}
+.backlinks{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.back{display:inline-block;background:#2f9160;color:#fff;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px}
+.back.alt{background:#1668a8}
+[hidden]{display:none!important}
+@media(max-width:640px){.wrap{padding:0 10px 30px}header{margin:0 -10px 18px;padding:16px}header h1{font-size:18px}article{padding:8px 16px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="badge">G</div>
+ <div>
+  <h1><span data-lang="zh">转录组与差异表达：从 count 矩阵到生物学问题</span><span data-lang="en" hidden>Transcriptomics and Differential Expression: from count matrices to biological questions</span></h1>
+  <p data-line="sub">理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组</p>
+ </div>
+ <a id="btnIndex" href="../../tools.html" title="工具目录 / Tools index" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;font-size:13px;text-decoration:none">工具目录</a>
+ <button id="langBtn" type="button">English</button>
+</header>
+<nav class="toc"><div data-lang="zh"><a href="#s1">一句话理解</a><a href="#s2">为什么先学</a><a href="#s3">核心概念</a><a href="#s4">具体例子</a><a href="#s5">常见误区</a><a href="#s6">延伸阅读</a></div><div data-lang="en" hidden><a href="#s1">The idea</a><a href="#s2">Why it matters</a><a href="#s3">Core concepts</a><a href="#s4">Example</a><a href="#s5">Pitfalls</a><a href="#s6">Further reading</a></div></nav>
+<article>
+ <div data-lang="zh">
+<h2 id="s1">1. 一句话理解</h2>
+<p>转录组分析把「每个基因在每条样本里数到了多少条 reads」变成「哪些基因在处理组真的变了」。本工具用一条完整的小链路演示这个过程：<b>count 矩阵 → QC → 归一化 → 差异表达 → 火山图 / PCA / 热图 → 富集</b>。</p>
+
+<h2 id="s2">2. 为什么按这个顺序走</h2>
+<p>原始 count 同时受生物学差异和测序深度影响。先检查数据质量、再把文库大小校正掉，才能谈「表达量高低」；得到差异列表后，才能问这些基因是否集中在某些功能类别。跳过任何一步都会把技术噪声当成生物学信号。</p>
+<svg viewBox="0 0 860 150" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="150" fill="#f8fbf9"/>
+ <g font-family="Microsoft YaHei,Arial" font-size="12" fill="#0a4d47">
+  <rect x="10" y="46" width="130" height="48" rx="8" fill="#e6f3f1" stroke="#7fb9ae"/>
+  <text x="75" y="75" text-anchor="middle">count 矩阵</text>
+  <rect x="162" y="46" width="130" height="48" rx="8" fill="#e6f3f1" stroke="#7fb9ae"/>
+  <text x="227" y="75" text-anchor="middle">QC 与过滤</text>
+  <rect x="314" y="46" width="130" height="48" rx="8" fill="#e6f3f1" stroke="#7fb9ae"/>
+  <text x="379" y="75" text-anchor="middle">CPM / TPM</text>
+  <rect x="466" y="46" width="130" height="48" rx="8" fill="#e6f3f1" stroke="#7fb9ae"/>
+  <text x="531" y="75" text-anchor="middle">差异 + 火山图</text>
+  <rect x="618" y="46" width="130" height="48" rx="8" fill="#e6f3f1" stroke="#7fb9ae"/>
+  <text x="683" y="75" text-anchor="middle">PCA / 热图</text>
+  <rect x="770" y="46" width="80" height="48" rx="8" fill="#fdeaea" stroke="#d99b96"/>
+  <text x="810" y="75" text-anchor="middle" fill="#a3322b">富集</text>
+  <g stroke="#4f9a8c" stroke-width="2" fill="none">
+   <path d="M140 70 L158 70"/><path d="M292 70 L310 70"/><path d="M444 70 L462 70"/><path d="M596 70 L614 70"/><path d="M748 70 L766 70"/>
+   <path d="M154 66 l6 4 -6 4"/><path d="M306 66 l6 4 -6 4"/><path d="M458 66 l6 4 -6 4"/><path d="M610 66 l6 4 -6 4"/><path d="M762 66 l6 4 -6 4"/>
+  </g>
+  <text x="430" y="128" text-anchor="middle" font-size="12" fill="#61707d">技术噪声先排除，统计结论才有意义</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. 核心概念速查</h2>
+<table>
+ <tr><th>概念</th><th>要点</th><th>课堂提醒</th></tr>
+ <tr><td>count</td><td>比对到某基因的 reads 数；受表达量与测序深度共同影响</td><td>不同样本的 count 不能直接比大小</td></tr>
+ <tr><td>文库大小</td><td>某样本所有基因 count 之和</td><td>深度大的样本每个基因都「看起来更高」</td></tr>
+ <tr><td>CPM / TPM</td><td>CPM 按文库大小校正；TPM 再按基因长度校正</td><td>组内差异分析常用 CPM 类归一化；跨基因比较才需要 TPM</td></tr>
+ <tr><td>log2FC</td><td>处理组 / 对照组平均归一化值的 log2</td><td>正值上调、负值下调；先说明谁除以谁</td></tr>
+ <tr><td>p 值与 FDR</td><td>p 衡量单次检验的偶然性；FDR 控制多重检验假阳性</td><td>基因越多越要看校正后的 FDR，不是只看 p</td></tr>
+ <tr><td>PCA</td><td>把高维表达矩阵投影到方差最大的两个方向</td><td>同组样本聚在一起说明处理效应强；不能只看 PC1 的百分比</td></tr>
+ <tr><td>热图</td><td>行 z-score 显示基因在各样本中的相对高低</td><td>蓝低红高是相对值，不是表达绝对量</td></tr>
+ <tr><td>ORA 富集</td><td>显著基因在某个功能类别中是否超出随机期望</td><td>玩具 GO 表只演示算法，不产出真实生物学结论</td></tr>
+</table>
+
+<h2 id="s4">4. 一个可以手算的例子</h2>
+<pre>基因    A1   A2   A3   B1   B2   B3
+G01     10   12   11   40   44   42
+</pre>
+<p>假设六个样本的文库大小相同，A 组均值约 11、B 组均值约 42：log2FC = log2((42+1)/(11+1)) ≈ 1.85，即 B 组约为 A 组的 3.6 倍。若组内波动很小，Welch t 检验的 p 值会很低；但还要经过 BH 校正并满足你设定的 |log2FC| 阈值，才会被列为显著基因。</p>
+
+<h2 id="s5">5. 常见误区</h2>
+<ul>
+ <li>拿原始 count 直接比较：测序深度不同会让所有基因一起「变高」。</li>
+ <li>把 p &lt; 0.05 当唯一标准：上万次检验必然出现假阳性，要看 FDR。</li>
+ <li>忘记说明 log2FC 的方向：是 B/A 还是 A/B，结论正好相反。</li>
+ <li>把 PCA 两轴的百分比当作分组好坏的唯一证据：还要结合样本数与批次信息。</li>
+ <li>把热图颜色当作绝对表达量：行 z-score 只表示该行内部的相对高低。</li>
+ <li>把玩具 GO 富集结果当成真实功能发现；科研请用 clusterProfiler / g:Profiler。</li>
+</ul>
+
+<h2 id="s6">6. 延伸阅读（官方 / 权威资源）</h2>
+<ul class="links">
+ <li><a href="https://bioconductor.org/packages/release/bioc/html/DESeq2.html" target="_blank" rel="noopener">DESeq2</a>：负二项模型差异表达的权威实现。</li>
+ <li><a href="https://bioconductor.org/packages/release/bioc/html/edgeR.html" target="_blank" rel="noopener">edgeR</a>：另一套常用差异表达流程。</li>
+ <li><a href="https://bioconductor.org/packages/release/bioc/html/clusterProfiler.html" target="_blank" rel="noopener">clusterProfiler</a>：GO / KEGG 富集的标准工具。</li>
+ <li><a href="https://biit.cs.ut.ee/gprofiler/gost" target="_blank" rel="noopener">g:Profiler</a>：在线功能富集与注释服务。</li>
+ <li><a href="https://www.ncbi.nlm.nih.gov/geo/" target="_blank" rel="noopener">NCBI GEO</a>：公共转录组数据集入口。</li>
+</ul>
+</div>
+ <div data-lang="en" hidden>
+<h2 id="s1">1. The idea in one sentence</h2>
+<p>Transcriptomics turns "how many reads were counted for each gene in each sample" into "which genes really changed in the treated group". This tool walks through the whole small chain: <b>count matrix → QC → normalization → differential expression → volcano / PCA / heatmap → enrichment</b>.</p>
+
+<h2 id="s2">2. Why the order matters</h2>
+<p>Raw counts reflect both biology and sequencing depth. Check quality and remove technical noise first, then correct library sizes, before talking about expression differences. Only once you have a credible gene list can you ask whether those genes cluster in particular functions.</p>
+<svg viewBox="0 0 860 150" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect x="0" y="0" width="860" height="150" fill="#f8fbf9"/>
+ <g font-family="Arial" font-size="12" fill="#0a4d47">
+  <rect x="10" y="46" width="130" height="48" rx="8" fill="#e6f3f1" stroke="#7fb9ae"/>
+  <text x="75" y="75" text-anchor="middle">count matrix</text>
+  <rect x="162" y="46" width="130" height="48" rx="8" fill="#e6f3f1" stroke="#7fb9ae"/>
+  <text x="227" y="75" text-anchor="middle">QC & filter</text>
+  <rect x="314" y="46" width="130" height="48" rx="8" fill="#e6f3f1" stroke="#7fb9ae"/>
+  <text x="379" y="75" text-anchor="middle">CPM / TPM</text>
+  <rect x="466" y="46" width="130" height="48" rx="8" fill="#e6f3f1" stroke="#7fb9ae"/>
+  <text x="531" y="75" text-anchor="middle">DE + volcano</text>
+  <rect x="618" y="46" width="130" height="48" rx="8" fill="#e6f3f1" stroke="#7fb9ae"/>
+  <text x="683" y="75" text-anchor="middle">PCA / heatmap</text>
+  <rect x="770" y="46" width="80" height="48" rx="8" fill="#fdeaea" stroke="#d99b96"/>
+  <text x="810" y="75" text-anchor="middle" fill="#a3322b">enrich</text>
+  <g stroke="#4f9a8c" stroke-width="2" fill="none">
+   <path d="M140 70 L158 70"/><path d="M292 70 L310 70"/><path d="M444 70 L462 70"/><path d="M596 70 L614 70"/><path d="M748 70 L766 70"/>
+   <path d="M154 66 l6 4 -6 4"/><path d="M306 66 l6 4 -6 4"/><path d="M458 66 l6 4 -6 4"/><path d="M610 66 l6 4 -6 4"/><path d="M762 66 l6 4 -6 4"/>
+  </g>
+  <text x="430" y="128" text-anchor="middle" font-size="12" fill="#61707d">Remove technical noise before interpreting statistics</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. Core concepts at a glance</h2>
+<table>
+ <tr><th>Concept</th><th>Key point</th><th>Classroom note</th></tr>
+ <tr><td>count</td><td>Reads assigned to a gene; affected by both expression and depth</td><td>Counts from different samples are not directly comparable</td></tr>
+ <tr><td>Library size</td><td>Sum of all gene counts in a sample</td><td>Deeper samples make every gene look higher</td></tr>
+ <tr><td>CPM / TPM</td><td>CPM corrects depth; TPM additionally corrects gene length</td><td>CPM-like normalization is usual for within-gene DE; TPM for cross-gene comparison</td></tr>
+ <tr><td>log2FC</td><td>log2 of treated / control mean normalized value</td><td>Positive = up, negative = down; always state the direction</td></tr>
+ <tr><td>p value / FDR</td><td>p measures chance for one test; FDR controls false positives across many tests</td><td>With thousands of genes, corrected FDR matters more than raw p</td></tr>
+ <tr><td>PCA</td><td>Projects a high-dimensional matrix onto the two directions of largest variance</td><td>Samples from one group clustering together suggests a treatment effect</td></tr>
+ <tr><td>Heatmap</td><td>Row z-scores show relative highs and lows across samples</td><td>Colours are relative, not absolute expression levels</td></tr>
+ <tr><td>ORA</td><td>Asks whether significant genes are enriched in a functional category</td><td>The toy GO table demonstrates the algorithm, not biological discovery</td></tr>
+</table>
+
+<h2 id="s4">4. An example you can verify by hand</h2>
+<pre>Gene    A1   A2   A3   B1   B2   B3
+G01     10   12   11   40   44   42
+</pre>
+<p>With equal library sizes, group A averages about 11 and group B about 42: log2FC = log2((42+1)/(11+1)) about 1.85, roughly 3.6-fold higher in B. If within-group variation is tiny the Welch t-test gives a small p value, but the gene is called significant only after BH adjustment and the |log2FC| threshold.</p>
+
+<h2 id="s5">5. Common pitfalls</h2>
+<ul>
+ <li>Comparing raw counts: deeper sequencing inflates every gene together.</li>
+ <li>Treating p &lt; 0.05 as the only criterion: thousands of tests create false positives; use FDR.</li>
+ <li>Forgetting which way log2FC was computed: B/A versus A/B reverses the conclusion.</li>
+ <li>Judging grouping only by the PCA percentage: replicate structure and batch effects matter too.</li>
+ <li>Reading heatmap colours as absolute expression: row z-scores are within-row relative values.</li>
+ <li>Treating toy GO enrichment as a real functional finding; use clusterProfiler / g:Profiler for research.</li>
+</ul>
+
+<h2 id="s6">6. Further reading (official / authoritative)</h2>
+<ul class="links">
+ <li><a href="https://bioconductor.org/packages/release/bioc/html/DESeq2.html" target="_blank" rel="noopener">DESeq2</a>: the reference negative-binomial DE implementation.</li>
+ <li><a href="https://bioconductor.org/packages/release/bioc/html/edgeR.html" target="_blank" rel="noopener">edgeR</a>: a widely used alternative DE workflow.</li>
+ <li><a href="https://bioconductor.org/packages/release/bioc/html/clusterProfiler.html" target="_blank" rel="noopener">clusterProfiler</a>: standard GO / KEGG enrichment.</li>
+ <li><a href="https://biit.cs.ut.ee/gprofiler/gost" target="_blank" rel="noopener">g:Profiler</a>: online functional enrichment and annotation.</li>
+ <li><a href="https://www.ncbi.nlm.nih.gov/geo/" target="_blank" rel="noopener">NCBI GEO</a>: public transcriptomics datasets.</li>
+</ul>
+</div>
+</article>
+<div id="backLinks" class="backlinks"></div>
+<footer>
+ <span data-lang="zh">红河学院 生物信息学课程组 · 课堂教学与自主练习用</span>
+ <span data-lang="en" hidden>Bioinformatics Course Group, Honghe University · For classroom teaching and self-study</span>
+ <span data-lang="zh">本页仅作原理讲解，实际实验请使用权威工具并遵循机构规范。</span>
+ <span data-lang="en" hidden>This page explains principles only; for real experiments use authoritative tools and follow institutional rules.</span>
+</footer>
+</div>
+<script>
+/* 反向链接配置：未来非 HTML 工具只需改这里，正文与其余逻辑无需改动。
+   kind: 'html'     本地 HTML 工具（默认）：中英 × Win7/Win10 双入口
+         'url'      在线工具：填 url 字段（绝对地址，不加相对前缀）
+         'download' 可下载文件（exe / 脚本等）：按语言给下载文件名
+         'none'     无网页入口（命令行 / 需环境）：反向链接自动隐藏
+   show: false 可强制隐藏。pathname 判断由 backPrefix() 完成，可单独测试。 */
+var TOOL_LINKS = {
+  kind: 'html',
+  show: true,
+  zh: { win7: 'tool-win7.html', win10: 'tool.html' },
+  en: { win7: 'tool-win7.html', win10: 'tool.html' },
+  url: ''
+};
+function backPrefix(p){
+  /* 返回链接前缀：只要本页位于任意 theory/ 子目录内就回到上一级，目录名无关 */
+  var s=String(p||'').replace(/\\/g,'/');
+  return /\/theory\/[^\/]+$/.test(s) ? '../' : '';
+}
+(function(){
+  var btn=document.getElementById('langBtn');
+  var lang='zh';
+  var blocks=document.querySelectorAll('[data-lang]');
+  var sub=document.querySelector('[data-line="sub"]');
+  var box=document.getElementById('backLinks');
+  function label(zh,en){ return lang==='zh'?zh:en; }
+  function renderBack(){
+    var cfg=TOOL_LINKS;
+    if(!box) return;
+    if(cfg.show===false || cfg.kind==='none'){ box.innerHTML=''; return; }
+    var prefix=(cfg.kind==='url')?'':backPrefix(location.pathname);
+    var cur=cfg[lang]||cfg.zh;
+    var a=[];
+    function add(href,text,title,alt,ext){
+      a.push('<a class="back'+(alt?' alt':'')+'" href="'+href+'"'+(ext?' target="_blank" rel="noopener"':'')+(title?' title="'+title+'"':'')+'>'+text+'</a>');
+    }
+    if(cfg.kind==='url'){
+      add(cfg.url, label('打开在线工具','Open online tool'), '', false, true);
+    } else if(cfg.kind==='download'){
+      add(prefix+cur.win10, label('下载配套工具','Download companion tool'), '', false, false);
+    } else {
+      add(prefix+cur.win7, label('返回工具 Win7','Tool Win7'), label('SVG 图标版，兼容 Windows 7','SVG logo, Windows 7 compatible'), false, false);
+      add(prefix+cur.win10, label('返回工具 Win10','Tool Win10'), label('Emoji 图标版，适合 Windows 10+','Emoji logo, Windows 10+'), true, false);
+    }
+    box.innerHTML=a.join('');
+  }
+  btn.addEventListener('click',function(){
+    lang=(lang==='zh')?'en':'zh';
+    blocks.forEach(function(b){b.hidden=(b.getAttribute('data-lang')!==lang);});
+    document.documentElement.lang=lang;
+    btn.textContent=(lang==='zh')?'English':'中文';
+    document.title=(lang==='zh')?'G 转录组与差异表达演示 · 理论背景':'G Transcriptomics and Differential Expression · Theory Background';
+    if(sub)sub.textContent=(lang==='zh')?'理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组':'Theory background · static illustrated page · Bioinformatics Course Group, Honghe University';
+    renderBack();
+  });
+  renderBack();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生物信息学小工具H：基因编辑演示</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2933; --sub:#61707d;
+    --line:#dbe1e8; --pri:#1668a8; --pri-d:#0f548a; --ok:#1c7a3d; --warn:#a85a16;
+    --code-bg:#f0f3f6; --tab-active-bg:#e8f1f9; --plus:#1668a8; --minus:#e08a1e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:linear-gradient(135deg,#1a7a4c,#0e5232);color:#fff;padding:16px 0}
+  .hdr-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:1340px;margin:0 auto;padding:0 20px}
+  header h1{margin:0 0 4px;font-size:20px}
+  .hdr-logo{font-size:32px;line-height:1;flex-shrink:0}
+  .hdr-logo svg{display:block}
+  .hdr-main{flex:1;min-width:0}
+  header p{margin:0;opacity:.85;font-size:13px}
+  .lang-btn{flex-shrink:0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:7px;padding:7px 16px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .lang-btn:hover{background:rgba(255,255,255,.28)}
+  a.lang-btn{text-decoration:none;display:inline-block}
+  .theory-btn{background:rgba(228,244,235,.22);border-color:rgba(190,238,205,.9)}
+  .wrap{max-width:1340px;margin:0 auto;padding:16px 20px 60px}
+  .tabs{display:flex;gap:6px;flex-wrap:nowrap;margin:14px 0 0}
+  .tab-btn{border:1px solid var(--line);background:#fff;padding:9px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;color:var(--sub);white-space:nowrap}
+  .tab-btn.active{background:var(--tab-active-bg);color:var(--pri);font-weight:bold;border-bottom-color:transparent}
+  .panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:18px 22px 24px}
+  .panel.active{display:block}
+  h2{font-size:17px;margin:2px 0 10px;color:var(--pri-d)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--pri-d);border-left:4px solid var(--pri);padding-left:8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+  .row[hidden]{display:none}
+  label.inline{display:flex;align-items:center;gap:6px;color:var(--ink)}
+  select,input[type=text],input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff;color:var(--ink)}
+  input[type=file]{font-size:13px;color:var(--sub)}
+  textarea{width:100%;min-height:110px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:Consolas,Menlo,monospace;font-size:12.5px;resize:vertical;background:var(--code-bg);color:var(--ink);line-height:1.5}
+  button{padding:8px 18px;border:none;border-radius:7px;background:var(--pri);color:#fff;font-size:14px;cursor:pointer}
+  button:hover{background:var(--pri-d)}
+  button.sec{background:#51606e}
+  button.sec:hover{background:#3c4854}
+  button:disabled{background:#9fb0bd;cursor:not-allowed}
+  .hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin:6px 0}
+  .log{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:60px;max-height:240px;overflow:auto;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;color:var(--ink)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+  legend{font-size:13px;color:var(--pri-d);padding:0 6px;font-weight:bold}
+  code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:12px}
+  .title-yellow{color:yellow}
+.ltr-badge{display:inline-block;width:1.5em;height:1.5em;border-radius:50%;background:#ffd23f;color:#173a25;font-weight:800;font-size:1.05em;line-height:1.5em;text-align:center;vertical-align:-0.24em;margin-right:.1em}
+  .copyright{margin-top:8px;font-weight:bold;color:var(--pri-d);text-align:center}
+  .mini{padding:3px 12px;font-size:12px;background:#7a8a99}
+  .mini:hover{background:#5d6c7b}
+  .modal{position:fixed;inset:0;background:rgba(15,35,55,.5);display:flex;align-items:center;justify-content:center;z-index:999}
+  .modal[hidden]{display:none}
+  .modal .box{background:#fff;border-radius:10px;padding:18px 22px;max-width:620px;min-width:360px;box-shadow:0 10px 34px rgba(0,0,0,.3);max-height:80vh;overflow:auto}
+  .modal h3{margin:0 0 8px;border:none;padding:0}
+  .scope h4{margin:12px 0 6px;color:var(--pri-d);font-size:14.5px}
+  .scope p{margin:4px 0;font-size:13.5px;line-height:1.7}
+  .scope ul,.scope ol{margin:4px 0 8px;padding-left:24px;font-size:13.5px;line-height:1.8}
+  .scope .warn{background:#fdf3ef;border:1px solid #f3c9b8;border-radius:6px;padding:6px 10px;color:#a34a17;margin:6px 0}
+  .scope .tip{background:#eef4fa;border:1px solid #c6dcf0;border-radius:6px;padding:6px 10px;font-size:12.5px;color:#33566f;margin-top:10px}
+  .rt{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+  .rt th,.rt td{border:1px solid var(--line);padding:4px 8px;text-align:left;line-height:1.5}
+  .rt th{background:var(--pri);color:#fff;font-weight:bold}
+  .rt td.num{font-family:Consolas,monospace;text-align:right}
+  .rt tbody tr:hover{background:#f2f7fc}
+  .rt tbody tr.clickable{cursor:pointer}
+  .rt tbody tr.sel{background:#e8f1f9;outline:1px solid #8fbcd9}
+  .rt td.seed{background:#ffe9e0}
+  .rt td.base{font-family:Consolas,monospace;text-align:center;font-size:13px}
+  .svgbox{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px;overflow:auto;margin-top:6px}
+  .svgbox svg{display:block}
+  details.p-adv{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0;background:#fbfcfd}
+  details.p-adv summary{cursor:pointer;color:var(--pri-d);font-size:13px;font-weight:bold}
+  details.p-adv[open] summary{margin-bottom:4px}
+  .cards{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .card{background:#f2f7fc;border:1px solid #c6dcf0;border-radius:8px;padding:8px 14px;min-width:132px}
+  .card .v{font-size:18px;font-weight:bold;color:var(--pri-d);font-family:Consolas,monospace}
+  .card .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .risk-lo{color:#1c7a3d} .risk-mid{color:#a85a16} .risk-hi{color:#b3261e;font-weight:bold}
+  .seqmono{font-family:Consolas,monospace;font-size:12px}
+  .selbar{background:#f2f7fc;border:1px solid #c6dcf0;border-radius:8px;padding:8px 12px;font-family:Consolas,monospace;font-size:12.5px;margin:8px 0;line-height:1.7}
+
+  /* ===== 侧栏导航：滑动指示器 + 平滑折叠（通用版） ===== */
+  .app-shell{display:flex;align-items:stretch;max-width:1340px;margin:0 auto;padding:14px 20px 60px}
+  .sidebar{width:246px;flex:0 0 246px;position:relative;background:linear-gradient(180deg,#f8fbfd,#eef4f9);border:1px solid var(--line);border-right:none;border-radius:10px 0 0 10px;padding:14px 10px 16px;transition:width .28s cubic-bezier(.4,0,.2,1),flex-basis .28s cubic-bezier(.4,0,.2,1);overflow:hidden}
+  .sidebar.collapsed{width:62px;flex-basis:62px;padding:14px 6px}
+  .sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 4px 12px;color:var(--sub);font-size:12px;white-space:nowrap}
+  .sidebar.collapsed .sidebar-head{justify-content:center}
+  .sidebar.collapsed .sidebar-head span{display:none}
+  .sb-toggle{border:1px solid var(--line);background:#fff;color:var(--pri);border-radius:6px;width:28px;height:28px;padding:0;flex-shrink:0;font-size:16px;line-height:1;cursor:pointer}
+  .sb-toggle:hover{background:var(--tab-active-bg)}
+  .sidebar .tabs{position:relative;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0}
+  .sidebar .tab-btn{position:relative;z-index:1;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:11px 12px 11px 18px;color:var(--sub);white-space:normal;line-height:1.4;transition:color .2s,background .2s}
+  .sidebar .tab-btn:hover{background:rgba(43,93,138,.06)}
+  .sidebar .tab-btn.active{background:transparent;color:var(--pri);font-weight:700;border-bottom-color:transparent}
+  .tab-indicator{position:absolute;left:0;right:0;top:0;height:0;background:var(--tab-active-bg);border-left:3px solid var(--pri);border-radius:8px;transition:transform .3s cubic-bezier(.4,0,.2,1),height .3s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:0}
+  .sidebar.collapsed .tab-indicator{left:7px;right:auto;width:48px;border-left-width:0}
+  .sidebar.collapsed .tabs{align-items:center}
+  .sidebar.collapsed .tab-btn{width:48px;height:48px;padding:0;text-align:center;font-size:0;border-radius:10px}
+  .sidebar.collapsed .tab-btn::before{content:attr(data-num);display:block;font-size:17px;font-weight:700;color:var(--pri)}
+  .sidebar.collapsed .tab-btn.active::before{color:var(--pri-d)}
+  .sidebar-foot{margin:12px 4px 0;font-size:11px;color:var(--sub);line-height:1.6;border-top:1px dashed var(--line);padding-top:8px}
+  .sidebar.collapsed .sidebar-foot{display:none}
+  .wrap{flex:1;min-width:0;max-width:none;margin:0;padding:0 0 0 16px}
+  .wrap .panel{border-radius:0 10px 10px 0}
+  @media (max-width:900px){
+    .app-shell{display:block;padding:12px}
+    .sidebar{width:auto;flex-basis:auto;border-right:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 10px}
+    .sidebar.collapsed{width:auto;flex-basis:auto;padding:8px 10px}
+    .sidebar .tabs{flex-direction:row;flex-wrap:wrap;gap:6px}
+    .sidebar .tab-btn,.sidebar.collapsed .tab-btn{width:auto;height:auto;padding:9px 12px;font-size:14px;text-align:left}
+    .sidebar.collapsed .tab-btn::before{display:none}
+    .sidebar.collapsed .sidebar-foot{display:block}
+    .sidebar-head .sb-toggle{display:none}
+    .tab-indicator{display:none}
+    .wrap{padding:0}
+    .wrap .panel{border-radius:10px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-inner">
+    <div class="hdr-logo" id="hdrLogo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg"><path d="M7 2c0 5 10 5 10 10s-10 5-10 10"/><path d="M17 2c0 5-10 5-10 10s10 5 10 10"/><line x1="8" y1="5" x2="16" y2="5"/><line x1="8" y1="19" x2="16" y2="19"/></svg></div>
+    <div class="hdr-main">
+      <h1><span data-i18n="app_title1">生物信息学小工具 </span><span class="title-yellow" data-i18n="app_title2">H：基因编辑演示</span></h1>
+      <p data-i18n="app_sub">—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）</p>
+    </div>
+    <a id="btnIndex" class="lang-btn" href="../../tools.html" title="工具目录 / Tools index">工具目录</a>
+    <a id="btnTheory" class="lang-btn theory-btn" href="theory.html" data-i18n="btn_theory">理论背景</a>
+    <button id="btnLang" class="lang-btn">English</button>
+  </div>
+</header>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head"><span data-i18n="sb_nav">模块导航</span><button id="btnSidebarToggle" class="sb-toggle" type="button" title="折叠 / 展开" aria-label="折叠或展开侧栏">‹</button></div>
+    <div class="tabs" id="kTabs">
+      <span class="tab-indicator" id="tabIndicator"></span>
+
+    <button class="tab-btn active" data-tab="t1" data-num="1" data-i18n="tab1">1. PAM 扫描与候选 gRNA</button>
+    <button class="tab-btn" data-tab="t2" data-num="2" data-i18n="tab2">2. 错配与脱靶演示</button>
+    <button class="tab-btn" data-tab="t3" data-num="3" data-i18n="tab3">3. 修复与移码模拟</button>
+    <button class="tab-btn" data-tab="t4" data-num="4" data-i18n="tab4">4. 靶点与编辑图谱</button>
+  
+    </div>
+    <div class="sidebar-foot" data-i18n="sb_tip">点击 ‹ 折叠 / › 展开侧栏。</div>
+  </aside>
+  <div class="wrap">
+
+
+  <!-- ============ Tab 1 ============ -->
+  <div class="panel active" id="t1">
+    <h2 data-i18n="t1_h2">① PAM 扫描与候选 gRNA（双链）</h2>
+    <p class="hint" data-i18n="t1_hint">输入一段 DNA（FASTA 或裸序列），在正链找 NGG、负链找其反向互补 CCN，取 PAM 上游 20 nt 为 spacer；按教学启发式规则逐项扣分排序。评分仅用于候选比较，不能解读为编辑效率百分比。</p>
+    <textarea id="h1Input" data-i18n-ph="h1Input" placeholder="&gt;demo_gene&#10;ATGAAAGCTTTGGCT…"></textarea>
+    <div class="row"><button id="ex_h1" class="mini" data-i18n="btn_example">示例</button><button id="clr_h1" class="mini" data-i18n="btn_clear">清空</button>
+      <label class="inline"><span data-i18n="h1_file">或上传序列文件：</span><input type="file" id="h1File" accept=".txt,.fa,.fas,.fasta,.fna,.seq"></label>
+    </div>
+    <details class="p-adv" open><summary data-i18n="h1_adv1">扫描参数</summary>
+      <div class="row">
+        <label class="inline"><span data-i18n="h1_pam">PAM 类型：</span><select id="hPam"><option value="NGG">NGG（SpCas9）</option><option value="NAG">NAG（较弱）</option><option value="BOTH">NGG + NAG</option></select></label>
+        <label class="inline"><span data-i18n="h1_len">spacer 长度：</span><input type="number" id="hLen" value="20" min="15" max="25" style="width:70px"></label>
+        <label class="inline"><span data-i18n="h1_top">候选上限：</span><input type="number" id="hTop" value="200" min="10" max="1000" style="width:80px"></label>
+      </div>
+    </details>
+    <details class="p-adv"><summary data-i18n="h1_adv2">过滤阈值与 CDS 标注（可选）</summary>
+      <div class="row">
+        <label class="inline"><span data-i18n="h1_gcmin">GC 范围（%）：</span><input type="number" id="hGcMin" value="0" min="0" max="100" style="width:65px"> – <input type="number" id="hGcMax" value="100" min="0" max="100" style="width:65px"></label>
+        <label class="inline"><span data-i18n="h1_minscore">最低评分：</span><input type="number" id="hMinScore" value="0" min="0" max="100" style="width:70px"></label>
+      </div>
+      <div class="row">
+        <label class="inline"><span data-i18n="h1_cdss">CDS 起点（1-based）：</span><input type="number" id="hCdsStart" value="61" min="1" style="width:80px"></label>
+        <label class="inline"><span data-i18n="h1_cdse">CDS 终点（1-based）：</span><input type="number" id="hCdsEnd" value="423" min="1" style="width:80px"></label>
+      </div>
+      <p class="hint" data-i18n="h1_cds_hint">留空表示不启用位置偏好（不打分也不扣分）。CDS 仅用于演示"敲除优先选 5′ 端"，不解析 GenBank 注释。</p>
+    </details>
+    <div class="row"><button id="btnH1" data-i18n="h1_run">扫描候选 gRNA</button><button id="btnH1Csv" class="sec" data-i18n="h1_csv">导出候选 CSV</button></div>
+    <div class="log" id="h1Log">…</div>
+    <div id="h1Out"></div>
+    <div class="svgbox" id="h1Detail"></div>
+  </div>
+
+  <!-- ============ Tab 2 ============ -->
+  <div class="panel" id="t2">
+    <h2 data-i18n="t2_h2">② 错配与脱靶演示（局部，非全基因组）</h2>
+    <p class="hint" data-i18n="t2_hint">选定 gRNA 后，输入一条等长的潜在脱靶序列（与 spacer 同向书写），逐位比对：1–8 位为 5′ 端，9–20 位为种子区（PAM 近端）。错配位置比数量更关键；自动模式只在当前输入序列内找近似位点，不做全基因组扫描。</p>
+    <div class="selbar" id="h2Sel" data-i18n="h2_nosel">请先在模块①扫描并点击一行选定 gRNA。</div>
+    <div class="row">
+      <label class="inline"><span data-i18n="h2_off">候选脱靶序列（5′→3′）：</span><input type="text" id="h2Off" style="width:380px" data-i18n-ph="h2Off"></label>
+    </div>
+    <div class="row">
+      <button id="ex_off5" class="mini" data-i18n="h2_ex5">示例：5′ 错配</button>
+      <button id="ex_offseed" class="mini" data-i18n="h2_exseed">示例：种子区错配</button>
+      <button id="ex_offtwo" class="mini" data-i18n="h2_extwo">示例：双错配</button>
+      <button id="btnH2" data-i18n="h2_run">比对错配</button>
+      <button id="btnH2Auto" class="sec" data-i18n="h2_auto">自动找近似位点</button>
+    </div>
+    <div class="log" id="h2Log">…</div>
+    <div id="h2Out"></div>
+  </div>
+
+  <!-- ============ Tab 3 ============ -->
+  <div class="panel" id="t3">
+    <h2 data-i18n="t3_h2">③ NHEJ 修复与移码模拟（指定一种 indel）</h2>
+    <p class="hint" data-i18n="t3_hint">在选定切点处删除或插入 k bp（插入用 A 占位），从 CDS 起点用标准遗传密码表翻译原始与编辑后序列，判定整码突变 / 移码、第一个改变密码子与提前终止位置。真实 NHEJ 结果是随机分布，本工具只演示你指定的一种后果，不预测概率。</p>
+    <div class="selbar" id="h3Sel" data-i18n="h3_nosel">请先在模块①扫描并点击一行选定 gRNA。</div>
+    <div class="row">
+      <label class="inline"><span data-i18n="h3_k">indel 长度（−12…+12）：</span><input type="number" id="h3K" value="-1" min="-12" max="12" style="width:80px"></label>
+      <label class="inline"><input type="checkbox" id="h3Whole"><span data-i18n="h3_whole">整码缺失演示（k=0 时删除 3 bp）</span></label>
+      <label class="inline"><span data-i18n="h3_start">翻译起点（1-based）：</span><input type="number" id="h3Start" value="61" min="1" style="width:80px"></label>
+    </div>
+    <div class="row"><button id="btnH3" data-i18n="h3_run">模拟修复并翻译</button></div>
+    <div class="log" id="h3Log">…</div>
+    <div id="h3Out"></div>
+    <div class="svgbox" id="h3Svg"></div>
+  </div>
+
+  <!-- ============ Tab 4 ============ -->
+  <div class="panel" id="t4">
+    <h2 data-i18n="t4_h2">④ 靶点与编辑图谱（SVG / PNG / CSV）</h2>
+    <p class="hint" data-i18n="t4_hint">线性轨道显示模板、CDS 区间与前 N 个候选：蓝色=正链 spacer，橙色=负链 spacer，深色小块=PAM，红色三角=切点。模块①扫描完成后自动绘图。</p>
+    <div class="row">
+      <label class="inline"><span data-i18n="h4_n">绘制候选数：</span><input type="number" id="h4N" value="10" min="1" max="40" style="width:70px"></label>
+      <button id="btnH4" data-i18n="h4_run">重新绘图</button>
+      <button id="btnH4Svg" class="sec" data-i18n="h4_svg">导出 SVG</button>
+      <button id="btnH4Png" class="sec" data-i18n="h4_png">导出 PNG</button>
+    </div>
+    <div class="log" id="h4Log">…</div>
+    <div class="svgbox" id="h4Svg"></div>
+  </div>
+
+  <div class="row" style="justify-content:center;margin-top:18px">
+    <button id="btnScope" class="sec mini" data-i18n="btn_scope">使用范围说明</button>
+    <button id="btnHow" class="sec mini" data-i18n="btn_how">实现原理</button>
+  </div>
+  <div class="copyright" data-i18n="foot_copy">红河学院 生物信息学课程组 V1.1.0 @2026</div>
+</div></div>
+
+
+<div class="modal" id="mdScope" hidden><div class="box scope">
+  <h3 data-i18n="scope_h">使用范围说明</h3>
+  <div data-i18n-html="scope_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnScopeClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+<div class="modal" id="mdHow" hidden><div class="box scope">
+  <h3 data-i18n="how_h">实现原理</h3>
+  <div data-i18n-html="how_body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="btnHowClose" class="sec" data-i18n="btn_close">关闭</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+'use strict';
+function t(k,...args){const v=L[lang][k]!==undefined?L[lang][k]:L.zh[k];if(v===undefined)return k;return typeof v==='function'?(args.length?v(...args):v):v;}
+
+/* ================= i18n ================= */
+let lang='zh';
+var L={
+zh:{
+  app_title1:'生物信息学小工具 ',app_title2:'H：基因编辑演示',
+  app_sub:'—— 纯网页本地运行，无需安装软件（课堂教学和自主练习用）',
+  tab1:'1. PAM 扫描与候选 gRNA',sb_nav:'模块导航',sb_tip:'点击 ‹ 折叠 / › 展开侧栏。',tab2:'2. 错配与脱靶演示',tab3:'3. 修复与移码模拟',tab4:'4. 靶点与编辑图谱',
+  btn_example:'示例',btn_clear:'清空',btn_close:'关闭',btn_scope:'使用范围说明',btn_how:'实现原理',btn_theory:'理论背景',
+  foot_copy:'红河学院 生物信息学课程组 V1.1.0 @2026',
+  t1_h2:'① PAM 扫描与候选 gRNA（双链）',
+  t1_hint:'输入一段 DNA（FASTA 或裸序列），在正链找 NGG、负链找其反向互补 CCN，取 PAM 上游 20 nt 为 spacer；按教学启发式规则逐项扣分排序。评分仅用于候选比较，不能解读为编辑效率百分比。',
+  h1Input:'>demo_gene\nATGAAAGCTTTGGCT…（粘贴 FASTA 或裸序列）',h1_file:'或上传序列文件：',
+  h1_adv1:'扫描参数',h1_adv2:'过滤阈值与 CDS 标注（可选）',
+  h1_pam:'PAM 类型：',h1_len:'spacer 长度：',h1_top:'候选上限：',
+  h1_gcmin:'GC 范围（%）：',h1_minscore:'最低评分：',
+  h1_cdss:'CDS 起点（1-based）：',h1_cdse:'CDS 终点（1-based）：',
+  h1_cds_hint:'留空表示不启用位置偏好（不打分也不扣分）。CDS 仅用于演示"敲除优先选 5′ 端"，不解析 GenBank 注释。',
+  h1_run:'扫描候选 gRNA',h1_csv:'导出候选 CSV',
+  t2_h2:'② 错配与脱靶演示（局部，非全基因组）',
+  t2_hint:'选定 gRNA 后，输入一条等长的潜在脱靶序列（与 spacer 同向书写），逐位比对：1–8 位为 5′ 端，9–20 位为种子区（PAM 近端）。错配位置比数量更关键；自动模式只在当前输入序列内找近似位点，不做全基因组扫描。',
+  h2_nosel:'请先在模块①扫描并点击一行选定 gRNA。',h2_off:'候选脱靶序列（5′→3′）：',h2Off:'与 spacer 等长，例如 AAAAAAAAAACGGATCCTGC',
+  h2_ex5:'示例：5′ 错配',h2_exseed:'示例：种子区错配',h2_extwo:'示例：双错配',h2_run:'比对错配',h2_auto:'自动找近似位点',
+  t3_h2:'③ NHEJ 修复与移码模拟（指定一种 indel）',
+  t3_hint:'在选定切点处删除或插入 k bp（插入用 A 占位），从 CDS 起点用标准遗传密码表翻译原始与编辑后序列，判定整码突变 / 移码、第一个改变密码子与提前终止位置。真实 NHEJ 结果是随机分布，本工具只演示你指定的一种后果，不预测概率。',
+  h3_nosel:'请先在模块①扫描并点击一行选定 gRNA。',
+  h3_k:'indel 长度（−12…+12）：',h3_whole:'整码缺失演示（k=0 时删除 3 bp）',h3_start:'翻译起点（1-based）：',h3_run:'模拟修复并翻译',
+  t4_h2:'④ 靶点与编辑图谱（SVG / PNG / CSV）',
+  t4_hint:'线性轨道显示模板、CDS 区间与前 N 个候选：蓝色=正链 spacer，橙色=负链 spacer，深色小块=PAM，红色三角=切点。模块①扫描完成后自动绘图。',
+  h4_n:'绘制候选数：',h4_run:'重新绘图',h4_svg:'导出 SVG',h4_png:'导出 PNG',
+  th_rank:'序号',th_strand:'链',th_spacer:'spacer（5′→3′）',th_pam:'PAM',th_pos:'spacer 位置(1-based)',th_cut:'切点',th_gc:'GC%',th_score:'评分',th_near:'近似位点',th_pen:'扣分明细',th_bonus:'位置加分',
+  strand_plus:'正链 +',strand_minus:'负链 −',
+  pen_gc:'GC 偏离',pen_gc_ext:'GC 极端值',pen_polyt:'Poly-T',pen_5g:'5′ 非 G',pen_stem4:'自互补茎 4–5bp',pen_stem6:'自互补茎 ≥6bp',pen_specific:'局部特异性',pen_pos:'不在 CDS 前 2/3',
+  r_title:'候选 gRNA（按评分降序）',r_click:'↑ 点击任一行：下方显示靶点细节，并同步模块②③的当前 gRNA。',
+  r_detail:'靶点细节',r_cutpos:(a,b)=>'切点在第 '+a+' / '+b+' 位之间（1-based）',
+  r_mm_title:'逐位错配表',r_mm_sum:(n,w1,w2,sum,risk,level)=>'错配 '+n+' 处｜5′ 权 '+w1+' + 种子区权 '+w2+' = '+sum+'｜风险分 '+risk+'（'+level+'）',
+  r_seed:'种子区（9–20 位）',r_pos:'位',r_ref:'gRNA',r_off:'脱靶',r_weight:'权重',r_mmno:'匹配',
+  r_near_title:'当前序列内的近似位点（≤3 错配，带 PAM）',r_near_none:'未找到 ≤3 错配的局部近似位点。',
+  r_risk_high:'高',r_risk_mid:'中',r_risk_low:'低',
+  r_fix_stats:'修复结果统计',r_verdict:'判定',r_orig:'原始',r_edit:'编辑后',r_frameshift:'移码',r_inframe:'整码突变',r_firstchange:'首个改变密码子',r_stop:'提前终止密码子',r_trunc:'蛋白截短比例',r_aalen:'蛋白长度（不含终止）',r_aaorig:'原始蛋白',r_aaedit:'编辑后蛋白',r_none:'无改变（k=0）',
+  r_map_title:'靶点与编辑图谱',r_map_leg:'蓝=正链 spacer，橙=负链 spacer，深蓝/深橙=PAM，红三角=切点，灰带=CDS',
+  r_cut:'切点',r_pamtag:'PAM',r_spacertag:'spacer',
+  m_empty:'✗ 未能识别序列：请粘贴 FASTA 或核酸序列（A/C/G/T）。',
+  m_short:(n)=>'✗ 序列过短：spacer + PAM 至少需要 '+n+' bp。',
+  m_badoff:(n)=>'✗ 脱靶序列长度须与当前 spacer 相同（'+n+' nt），且只含 A/C/G/T。',
+  m_scan:(n,p,m)=>'✓ 扫描完成：正链命中 '+p+' 个，负链命中 '+m+' 个，过滤后返回前 '+n+' 条候选。',
+  m_nocand:'✗ 无候选：可放宽 GC / 评分阈值、减小 spacer 长度，或换用 NGG+NAG。',
+  m_sel:(i,sd,a,b)=>'✓ 已选定第 '+i+' 条候选：'+sd+'，切点 '+a+'/'+b+'。',
+  m_export_csv:'✓ 已导出候选 CSV。',m_export_svg:'✓ 已导出 SVG 文件。',m_export_png:'✓ 已导出 PNG 文件。',
+  m_export_fail:'✗ 当前环境不支持文件导出，请改用真实浏览器打开。',
+  m_nomap:'✗ 请先扫描候选，再导出图谱。',
+  m_cleared:'已清空。',m_multifast:(n,name)=>'（输入含 '+n+' 条序列，仅使用第一条：'+name+'）',
+  m_mmok:(n,risk,level)=>'✓ 比对完成：'+n+' 处错配，风险分 '+risk+'（'+level+'）。',
+  m_autook:(n)=>'✓ 局部近似位点扫描完成：找到 '+n+' 个（不做全基因组扫描）。',
+  m_fixok:(k,fs)=>'✓ 修复模拟完成：'+(k<0?'删除 '+(-k):'插入 '+k)+' bp，'+(fs?'发生移码。':'为整码改变。'),
+  scope_h:'适用范围说明',
+  scope_body:'<h4>适用</h4><ul><li>本科分子生物学 / 遗传学课程的 CRISPR-Cas9 原理演示：双链 PAM 扫描、spacer 与靶链互补、切点坐标、错配位置权重、NHEJ 移码后果；</li><li>教学规模序列（≤50 kb）全部在浏览器本地计算，数据不出机器；</li><li>与工具 A（序列处理）、B（核酸综合分析）配合：先看序列 / 基因，再选靶点并演示编辑后果。</li></ul><h4>不适用</h4><ul><li>真实 gRNA 设计或湿实验：本工具为教学简化版，请用 CHOPCHOP / CRISPOR / CRISPick 复核；</li><li>Cas12a / Cas13、碱基编辑、HDR 供体设计、全基因组脱靶扫描、Doench 效率模型；</li><li>任何形式的实际基因编辑操作指导。</li></ul><div class="warn">伦理红线：本工具不含湿实验操作指导，不预测编辑效率；实际应用须经所在机构伦理审批并由专业人员执行。</div><div class="tip">评分是启发式 penalty（100 分起扣），只用于候选排序，不能解读为"效率 85%"。</div>',
+  how_h:'实现原理',
+  how_body:'<h4>① 双链 PAM 扫描与切点</h4><p>正链在 5′→3′ 序列上找 NGG，spacer 取 PAM 上游 20 nt；负链在同一条正链序列上找 CCN（即负链 5′→3′ 的 NGG），spacer 取右侧 20 nt 再反向互补。Cas9 在 PAM 上游 3 bp 制造平末端断裂：正链切点在 spacer 第 17/18 位之间，负链切点在正链 CCN 的 j+5/j+6 之间。内部一律 0-based 半开区间，界面显示 1-based。</p><h4>② 教学启发式评分</h4><p>从 100 分起扣：GC 偏离 40–60% 每 1% 扣 1.5（&lt;30% 或 &gt;80% 再加 10）；spacer 内 ≥4 连 T 扣 15；5′ 端非 G 扣 3；自互补茎 ≥4 bp 扣 5、≥6 bp 扣 10；局部 ≤3 错配近似位点按权重计算风险分（5′ 1–8 位错配权 2，种子区 9–20 位权 6，风险 = 20 − Σ权重），扣分 = 风险/2；有 CDS 标注时靶点位于前 2/3 且 ATG 下游加 5 分，否则扣 3。这不是 Doench Rule Set 2，也不是效率预测。</p><h4>③ 错配与脱靶演示</h4><p>逐位比较 gRNA 与候选序列，记录错配位置与权重；同错配数下，越靠近 PAM（种子区）的错配越降低结合风险分。自动模式用 4 段 5-mer 索引在输入序列内找 ≤3 错配位点（≤3 错配时至少有一段完全匹配，保证不漏检），明确不是全基因组扫描。</p><h4>④ NHEJ 与移码</h4><p>删除 / 插入 k bp 后，从指定 CDS 起点按标准密码子表翻译原始与编辑后序列；|k| % 3 = 0 判为整码改变，否则判为移码，并给出首个改变密码子与提前终止位置。插入碱基以 A 占位，仅表示长度变化。</p><div class="tip">纯静态单文件 HTML，无外部依赖；所有图由原生 SVG 拼接，导出 PNG 按 viewBox 2 倍分辨率。</div>'
+},
+en:{
+  app_title1:'Bioinformatics Toolkit ',app_title2:'H: Gene Editing Demo',
+  app_sub:'-- Runs locally in your browser, no installation (for classroom teaching and self-study)',
+  tab1:'1. PAM scan & candidate gRNAs',sb_nav:'Modules',sb_tip:'Click ‹ to collapse / › to expand the sidebar.',tab2:'2. Mismatch / off-target demo',tab3:'3. Repair & frameshift sim',tab4:'4. Target & editing map',
+  btn_example:'Example',btn_clear:'Clear',btn_close:'Close',btn_scope:'Scope notes',btn_how:'How it works',btn_theory:'Theory background',
+  foot_copy:'2026 | Bioinformatics Course Group | Honghe University | V 1.1.0',
+  t1_h2:'① PAM scan & candidate gRNAs (both strands)',
+  t1_hint:'Paste DNA (FASTA or raw), scan NGG on the plus strand and its reverse complement CCN on the minus strand, and take the 20 nt immediately upstream of the PAM as the spacer. Candidates are ranked by a teaching heuristic with itemized penalties. The score is for comparison only, never an editing-efficiency percentage.',
+  h1Input:'>demo_gene\nATGAAAGCTTTGGCT… (paste FASTA or raw sequence)',h1_file:'Or upload a sequence file:',
+  h1_adv1:'Scan parameters',h1_adv2:'Filters & optional CDS annotation',
+  h1_pam:'PAM type:',h1_len:'spacer length:',h1_top:'Candidate limit:',
+  h1_gcmin:'GC range (%):',h1_minscore:'Minimum score:',
+  h1_cdss:'CDS start (1-based):',h1_cdse:'CDS end (1-based):',
+  h1_cds_hint:'Leave empty to disable the position term (no bonus, no penalty). The CDS is only used to demonstrate "knockouts prefer the 5′ region"; GenBank parsing is not performed.',
+  h1_run:'Scan gRNAs',h1_csv:'Export candidate CSV',
+  t2_h2:'② Mismatch & off-target demo (local, not genome-wide)',
+  t2_hint:'After choosing a gRNA, enter an equally long potential off-target sequence (written in the same 5′→3′ orientation as the spacer). Positions 1–8 are the 5′ region; 9–20 are the PAM-proximal seed. Mismatch position matters more than count; auto mode only searches the current sequence, not the whole genome.',
+  h2_nosel:'Scan candidates in tab 1 and click a row to select a gRNA first.',h2_off:'Off-target sequence (5′→3′):',h2Off:'Same length as the spacer, e.g. AAAAAAAAAACGGATCCTGC',
+  h2_ex5:'Example: 5′ mismatch',h2_exseed:'Example: seed mismatch',h2_extwo:'Example: two mismatches',h2_run:'Compare mismatches',h2_auto:'Find local near-sites',
+  t3_h2:'③ NHEJ repair & frameshift simulation (one specified indel)',
+  t3_hint:'Insert or delete k bp at the selected cut (insertions use A as placeholders), translate the original and edited sequences from the CDS start with the standard genetic code, and report in-frame / frameshift status, the first changed codon and any premature stop. Real NHEJ outcomes are random; this tool only demonstrates the indel you specify, without predicting probabilities.',
+  h3_nosel:'Scan candidates in tab 1 and click a row to select a gRNA first.',
+  h3_k:'indel size (−12…+12):',h3_whole:'In-frame demo (delete 3 bp when k=0)',h3_start:'Translation start (1-based):',h3_run:'Simulate repair & translate',
+  t4_h2:'④ Target & editing map (SVG / PNG / CSV)',
+  t4_hint:'A linear track shows the template, CDS region and top N candidates: blue = plus-strand spacer, orange = minus-strand spacer, dark block = PAM, red triangle = cut. The map is drawn automatically after scanning.',
+  h4_n:'Candidates to draw:',h4_run:'Redraw',h4_svg:'Export SVG',h4_png:'Export PNG',
+  th_rank:'No.',th_strand:'Strand',th_spacer:'spacer (5′→3′)',th_pam:'PAM',th_pos:'spacer pos (1-based)',th_cut:'Cut',th_gc:'GC%',th_score:'Score',th_near:'Near-sites',th_pen:'Penalty details',th_bonus:'Position bonus',
+  strand_plus:'Plus +',strand_minus:'Minus −',
+  pen_gc:'GC deviation',pen_gc_ext:'Extreme GC',pen_polyt:'Poly-T',pen_5g:'5′ not G',pen_stem4:'Self-stem 4–5bp',pen_stem6:'Self-stem ≥6bp',pen_specific:'Local specificity',pen_pos:'Not in early CDS',
+  r_title:'Candidate gRNAs (score descending)',r_click:'↑ Click a row: target details appear below, and tabs 2/3 use the same gRNA.',
+  r_detail:'Target details',r_cutpos:(a,b)=>'Cut between positions '+a+' / '+b+' (1-based)',
+  r_mm_title:'Position-by-position mismatch table',r_mm_sum:(n,w1,w2,sum,risk,level)=>n+' mismatches | 5′ weight '+w1+' + seed weight '+w2+' = '+sum+' | risk '+risk+' ('+level+')',
+  r_seed:'Seed region (pos 9–20)',r_pos:'Pos',r_ref:'gRNA',r_off:'Off-target',r_weight:'Weight',r_mmno:'match',
+  r_near_title:'Local near-sites in the input (≤3 mismatches, with PAM)',r_near_none:'No local near-site with ≤3 mismatches found.',
+  r_risk_high:'High',r_risk_mid:'Medium',r_risk_low:'Low',
+  r_fix_stats:'Repair outcome',r_verdict:'Verdict',r_orig:'Original',r_edit:'Edited',r_frameshift:'Frameshift',r_inframe:'In-frame change',r_firstchange:'First changed codon',r_stop:'Premature stop',r_trunc:'Protein truncation',r_aalen:'Protein length (excl. stop)',r_aaorig:'Original protein',r_aaedit:'Edited protein',r_none:'No change (k=0)',
+  r_map_title:'Target & editing map',r_map_leg:'Blue = plus-strand spacer, orange = minus-strand spacer, dark block = PAM, red triangle = cut, gray band = CDS',
+  r_cut:'Cut',r_pamtag:'PAM',r_spacertag:'spacer',
+  m_empty:'✗ No sequence recognized: paste FASTA or nucleotides (A/C/G/T).',
+  m_short:(n)=>'✗ Sequence too short: spacer + PAM need at least '+n+' bp.',
+  m_badoff:(n)=>'✗ The off-target must have the same length as the current spacer ('+n+' nt) and contain only A/C/G/T.',
+  m_scan:(n,p,m)=>'✓ Scan done: '+p+' plus-strand and '+m+' minus-strand PAM hits; '+n+' candidates returned after filters.',
+  m_nocand:'✗ No candidate: relax GC / score thresholds, shorten the spacer, or allow NGG+NAG.',
+  m_sel:(i,sd,a,b)=>'✓ Selected candidate #'+i+': '+sd+', cut at '+a+'/'+b+'.',
+  m_export_csv:'✓ Candidate CSV exported.',m_export_svg:'✓ SVG exported.',m_export_png:'✓ PNG exported.',
+  m_export_fail:'✗ Export unavailable in this environment; open in a real browser.',
+  m_nomap:'✗ Scan candidates first, then export the map.',
+  m_cleared:'Cleared.',m_multifast:(n,name)=>'(Input has '+n+' sequences; only the first is used: '+name+')',
+  m_mmok:(n,risk,level)=>'✓ Comparison done: '+n+' mismatches, risk '+risk+' ('+level+').',
+  m_autook:(n)=>'✓ Local near-site scan done: '+n+' found (not genome-wide).',
+  m_fixok:(k,fs)=>'✓ Repair simulation done: '+(k<0?'deleted '+(-k):'inserted '+k)+' bp; '+(fs?'frameshift.':'in-frame change.'),
+  scope_h:'Scope notes',
+  scope_body:'<h4>Applicable</h4><ul><li>Undergraduate molecular biology / genetics CRISPR-Cas9 demos: two-strand PAM scanning, spacer-target complementarity, cut coordinates, mismatch-position weighting and NHEJ frameshift outcomes;</li><li>Teaching-scale sequences (≤50 kb) computed entirely in the browser;</li><li>Works with Toolkit A (sequence processing) and B (nucleic acid analysis): inspect the sequence / gene first, then choose a target and see the editing consequence.</li></ul><h4>Not applicable</h4><ul><li>Real gRNA design or wet-lab work: this is a teaching version — verify with CHOPCHOP / CRISPOR / CRISPick;</li><li>Cas12a / Cas13, base editing, HDR donor design, genome-wide off-target scanning, Doench efficiency models;</li><li>Any practical gene-editing instruction.</li></ul><div class="warn">Ethics note: no wet-lab instructions and no efficiency prediction are provided. Real applications require institutional ethical approval and trained professionals.</div><div class="tip">The score is a heuristic penalty starting from 100; it ranks candidates and must not be read as "85% efficiency".</div>',
+  how_h:'How it works',
+  how_body:'<h4>① Two-strand PAM scan and cut site</h4><p>Plus strand: find NGG in the 5′→3′ sequence and take the 20 nt upstream as the spacer. Minus strand: find CCN on the plus strand (the reverse complement of minus-strand NGG) and reverse-complement the 20 nt to its right. Cas9 creates a blunt break 3 bp upstream of the PAM: plus-strand cut lies between spacer positions 17/18; minus-strand cut lies between plus-strand positions j+5/j+6. Internally all coordinates are 0-based half-open; the UI shows 1-based positions.</p><h4>② Teaching heuristic score</h4><p>Start at 100 and subtract: GC outside 40–60% costs 1.5 per percentage point (plus 10 if &lt;30% or &gt;80%); ≥4 consecutive T in the spacer costs 15; non-G at the 5′ end costs 3; self-complementary stems ≥4 / ≥6 bp cost 5 / 10; local near-sites with ≤3 mismatches give risk = 20 − Σ(weight), where 5′ positions 1–8 weigh 2 and seed positions 9–20 weigh 6, and cost risk/2; with a CDS, a target in the first two-thirds downstream of ATG earns +5, otherwise −3. This is not Doench Rule Set 2 and is not an efficiency prediction.</p><h4>③ Mismatch & off-target demo</h4><p>Compare the gRNA with a candidate base by base, recording positions and weights: mismatches closer to the PAM (seed) reduce the risk score more. Auto mode indexes four 5-mer blocks per site; with ≤3 mismatches at least one block must match exactly, so no local near-site is missed. This is not a genome-wide scan.</p><h4>④ NHEJ and frameshift</h4><p>Delete or insert k bp, then translate original and edited sequences from the chosen CDS start with the standard code. |k| % 3 = 0 is an in-frame change; otherwise a frameshift, with the first changed codon and the first premature stop reported. Insertions use A placeholders to represent added length only.</p><div class="tip">Pure static single-file HTML, no external dependencies; all figures are native SVG, with PNG exported at 2x viewBox resolution.</div>'
+}};
+
+/* ================= 纯算法层（可测试） ================= */
+var COMP={A:'T',T:'A',G:'C',C:'G',N:'N'};
+var CODON={TTT:'F',TTC:'F',TTA:'L',TTG:'L',TCT:'S',TCC:'S',TCA:'S',TCG:'S',TAT:'Y',TAC:'Y',TAA:'*',TAG:'*',TGT:'C',TGC:'C',TGA:'*',TGG:'W',CTT:'L',CTC:'L',CTA:'L',CTG:'L',CCT:'P',CCC:'P',CCA:'P',CCG:'P',CAT:'H',CAC:'H',CAA:'Q',CAG:'Q',CGT:'R',CGC:'R',CGA:'R',CGG:'R',ATT:'I',ATC:'I',ATA:'I',ATG:'M',ACT:'T',ACC:'T',ACA:'T',ACG:'T',AAT:'N',AAC:'N',AAA:'K',AAG:'K',AGT:'S',AGC:'S',AGA:'R',AGG:'R',GTT:'V',GTC:'V',GTA:'V',GTG:'V',GCT:'A',GCC:'A',GCA:'A',GCG:'A',GAT:'D',GAC:'D',GAA:'E',GAG:'E',GGT:'G',GGC:'G',GGA:'G',GGG:'G'};
+function revcomp(s){let o='';for(let i=String(s||'').length-1;i>=0;i--)o+=COMP[String(s)[i]]||'N';return o;}
+function normSeq(s){return String(s||'').toUpperCase().replace(/[^ACGTN]/g,'');}
+function parseFasta(txt){
+  if(!txt||!txt.trim())return [];
+  if(!/>/.test(txt)){const s=normSeq(txt);return s?[{name:'seq',seq:s}]:[];}
+  const recs=[];let cur=null;
+  String(txt).split(/\r?\n/).forEach(line=>{
+    if(/^>/.test(line)){cur={name:line.slice(1).trim()||('seq'+(recs.length+1)),seq:''};recs.push(cur);}
+    else if(cur){cur.seq+=line.replace(/\s+/g,'').toUpperCase().replace(/[^ACGTN]/g,'');}
+  });
+  return recs.filter(r=>r.seq);
+}
+function gcPct(s){let g=0,n=0;const q=String(s||'');for(let i=0;i<q.length;i++){const ch=q[i];if(ch==='G'||ch==='C'){g++;n++;}else if(ch==='A'||ch==='T')n++;}return n?100*g/n:0;}
+function matchMotif(seq,pos,motif){if(pos<0||pos+3>seq.length)return false;for(let k=0;k<3;k++){if(motif[k]!=='N'&&seq[pos+k]!==motif[k])return false;}return true;}
+function pamMotifs(type){if(type==='NAG')return ['NAG'];if(type==='BOTH')return ['NGG','NAG'];return ['NGG'];}
+/* 所有坐标 0-based 半开；cut = 断点之前的 0-based 索引（显示为该位与下一位之间） */
+function scanSites(seq,opt){
+  opt=opt||{};const len=opt.spacerLen||20;const motifs=pamMotifs(opt.pam||'NGG');const sites=[];const seen={};
+  motifs.forEach(m=>{
+    const minusMotif=revcomp(m);
+    for(let i=0;i+3<=seq.length;i++){
+      if(matchMotif(seq,i,m)){
+        const st=i-len,en=i;
+        if(st>=0&&en<=seq.length){
+          const spacer=seq.slice(st,en);
+          if(!/N/.test(spacer)){
+            const key='+'+st+':'+i+':'+m;if(!seen[key]){seen[key]=1;sites.push({strand:'+',start:st,end:en,pamStart:i,pamEnd:i+3,cut:i-3,spacer:spacer,pam:seq.slice(i,i+3)});}
+          }
+        }
+      }
+      if(matchMotif(seq,i,minusMotif)){
+        const st=i+3,en=st+len;
+        if(en<=seq.length){
+          const spacer=revcomp(seq.slice(st,en));
+          if(!/N/.test(spacer)){
+            const key='-'+st+':'+i+':'+m;if(!seen[key]){seen[key]=1;sites.push({strand:'-',start:st,end:en,pamStart:i,pamEnd:i+3,cut:i+6,spacer:spacer,pam:revcomp(seq.slice(i,i+3))});}
+          }
+        }
+      }
+    }
+  });
+  return sites;
+}
+function guideStem(seq,minStem){
+  const s=String(seq||'').toUpperCase().replace(/[^ACGT]/g,'');const L=s.length,min=minStem||4;
+  let best={len:0,i:-1,j:-1};
+  for(let i=0;i<L;i++)for(let j=i+min+2;j<L;j++){
+    let k=0;
+    while(i+k<L&&j-k>=0&&COMP[s[i+k]]===s[j-k])k++;
+    if(k>=min&&k>best.len)best={len:k,i:i,j:j};
+  }
+  return best;
+}
+function mmCompare(off,spacer){
+  const a=String(off||'').toUpperCase().replace(/[^ACGT]/g,'');const s=String(spacer||'');
+  if(!a||a.length!==s.length)return null;
+  const mms=[];let sum=0;
+  for(let i=0;i<s.length;i++){
+    if(a[i]!==s[i]){const w=i<8?2:6;mms.push({pos:i+1,ref:s[i],alt:a[i],w:w});sum+=w;}
+  }
+  const risk=Math.max(0,20-sum);const level=risk>=15?'high':risk>=8?'mid':'low';
+  return {mms:mms,sum:sum,risk:risk,level:level};
+}
+function buildSiteIndex(sites,len){
+  const bs=Math.max(3,Math.floor((len||20)/4));const map={};
+  (sites||[]).forEach((s,idx)=>{
+    for(let b=0;b<4;b++){const st=b*bs;if(st+bs>s.spacer.length)break;const key=b+':'+s.spacer.slice(st,st+bs);(map[key]||(map[key]=[])).push(idx);}
+  });
+  return {map:map,bs:bs};
+}
+function findNearSites(q,sites,idx,maxMM){
+  maxMM=maxMM===undefined?3:maxMM;
+  if(!idx)idx=buildSiteIndex(sites,(q&&q.spacer&&q.spacer.length)||20);
+  const ids=new Set();
+  for(let b=0;b<4;b++){
+    const st=b*idx.bs;if(st+idx.bs>q.spacer.length)break;
+    const key=b+':'+q.spacer.slice(st,st+idx.bs);
+    (idx.map[key]||[]).forEach(i=>ids.add(i));
+  }
+  const out=[];
+  ids.forEach(i=>{
+    const s=sites[i];
+    if(s===q||(s.strand===q.strand&&s.start===q.start&&s.pamStart===q.pamStart))return;
+    const cmp=mmCompare(q.spacer,s.spacer);
+    if(!cmp||!cmp.mms.length||cmp.mms.length>maxMM)return;
+    out.push({site:s,cmp:cmp});
+  });
+  out.sort((a,b)=>b.cmp.risk-a.cmp.risk||a.site.start-b.site.start);
+  return out;
+}
+function scoreSite(site,opt,near){
+  opt=opt||{};const out={pen:[],bonus:0,nearRisk:0,nearCount:0};
+  const gc=gcPct(site.spacer);
+  const dev=gc<40?40-gc:(gc>60?gc-60:0);
+  if(dev>0)out.pen.push({k:'pen_gc',v:Math.round(dev*1.5*10)/10,d:gc.toFixed(1)+'%'});
+  if(gc<30||gc>80)out.pen.push({k:'pen_gc_ext',v:10,d:gc.toFixed(1)+'%'});
+  if(/TTTT/.test(site.spacer))out.pen.push({k:'pen_polyt',v:15,d:'TTTT'});
+  if(site.spacer[0]!=='G')out.pen.push({k:'pen_5g',v:3,d:site.spacer[0]});
+  const stem=guideStem(site.spacer,4);
+  if(stem.len>=6)out.pen.push({k:'pen_stem6',v:10,d:stem.len+'bp'});
+  else if(stem.len>=4)out.pen.push({k:'pen_stem4',v:5,d:stem.len+'bp'});
+  if(near&&near.length){
+    out.nearCount=near.length;
+    out.nearRisk=near.reduce((m,x)=>Math.max(m,x.cmp.risk),0);
+    out.pen.push({k:'pen_specific',v:Math.round(out.nearRisk/2*10)/10,d:near.length+' / risk '+out.nearRisk});
+  }
+  if(opt.cds&&isFinite(opt.cds.start)&&isFinite(opt.cds.end)){
+    const early=site.cut>opt.cds.start+3&&site.cut<=opt.cds.start+(opt.cds.end-opt.cds.start)*2/3;
+    if(early)out.bonus=5;else out.pen.push({k:'pen_pos',v:3,d:''});
+  }
+  const total=out.pen.reduce((a,p)=>a+p.v,0);
+  out.score=Math.round((100-total+out.bonus)*10)/10;out.gc=gc;
+  return out;
+}
+function rankCandidates(seq,opt){
+  opt=opt||{};const sites=scanSites(seq,opt);const idx=buildSiteIndex(sites,opt.spacerLen||20);
+  const cands=sites.map(s=>{
+    const near=findNearSites(s,sites,idx,3);const sc=scoreSite(s,opt,near);
+    return Object.assign({},s,{score:sc.score,pen:sc.pen,bonus:sc.bonus,gc:sc.gc,nearCount:near.length,nearRisk:sc.nearRisk,near:near});
+  });
+  cands.sort((a,b)=>b.score-a.score||a.start-b.start);
+  const gm=opt.gcMin===undefined?0:opt.gcMin,gx=opt.gcMax===undefined?100:opt.gcMax,ms=opt.minScore||0;
+  return cands.filter(c=>c.gc>=gm&&c.gc<=gx&&c.score>=ms).slice(0,opt.topN||200);
+}
+function simulateIndel(seq,cut,k){
+  k=Math.round(k||0);
+  if(k<0){const d=Math.min(-k,cut);return {seq:seq.slice(0,cut-d)+seq.slice(cut),del:d,ins:0,k:-d};}
+  if(k>0)return {seq:seq.slice(0,cut)+'A'.repeat(k)+seq.slice(cut),del:0,ins:k,k:k};
+  return {seq:seq,del:0,ins:0,k:0};
+}
+function translateCodons(seq,startIdx){
+  const out=[];let i;
+  for(i=Math.max(0,startIdx);i+3<=seq.length;i+=3){
+    const codon=seq.slice(i,i+3);const aa=CODON[codon]||'X';
+    out.push({codon:codon,aa:aa,idx:i,stop:aa==='*'});
+    if(aa==='*')break;
+  }
+  return out;
+}
+function fixOutcome(seq,edited,cdsStartIdx,k){
+  const o=translateCodons(seq,cdsStartIdx),e=translateCodons(edited,cdsStartIdx);
+  let firstChange=-1;const n=Math.min(o.length,e.length);
+  for(let i=0;i<n;i++){if(o[i].codon!==e[i].codon){firstChange=i;break;}}
+  if(firstChange<0&&o.length!==e.length)firstChange=n;
+  const os=o.findIndex(c=>c.stop),es=e.findIndex(c=>c.stop);
+  const oLen=os>=0?os:o.length,eLen=es>=0?es:e.length;
+  const frameshift=(Math.abs(Math.round(k||0))%3!==0);
+  const premature=es>=0&&(os<0||es<os);
+  const trunc=(oLen>0&&premature)?Math.round(100*(oLen-eLen)/oLen):0;
+  return {orig:o,edit:e,firstChange:firstChange,origStop:os,editStop:es,origLen:oLen,editLen:eLen,frameshift:frameshift,premature:premature,trunc:trunc};
+}
+function csvCell(v){const s=String(v==null?'':v);return /[",\r\n]/.test(s)?('"'+s.replace(/"/g,'""')+'"'):s;}
+function hCsvText(cands){
+  const head=['rank','strand','spacer_start_1based','spacer_end_1based','spacer','pam','gc_percent','cut_between_1based','score','near_sites','penalties','position_bonus'];
+  let s='\ufeff'+head.map(csvCell).join(',')+'\r\n';
+  (cands||[]).forEach((c,i)=>{
+    s+=[i+1,c.strand,c.start+1,c.end,c.spacer,c.pam,c.gc.toFixed(1),c.cut+'/'+String(c.cut+1),c.score.toFixed(1),c.nearCount,
+      c.pen.map(p=>t(p.k)+':'+p.v+(p.d?'('+p.d+')':'')).join(' | '),c.bonus].map(csvCell).join(',')+'\r\n';
+  });
+  return s;
+}
+function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escAttr(s){return esc(s).replace(/"/g,'&quot;');}
+function fmt(n,d){return (Math.round(Number(n||0)*Math.pow(10,d||0))/Math.pow(10,d||0)).toLocaleString('en-US');}
+function setLog(el,msg,cls,add){
+  if(add){const line=document.createElement('div');if(cls)line.className=cls;line.textContent=msg;el.appendChild(line);el.scrollTop=el.scrollHeight;return;}
+  el.innerHTML='';const line=document.createElement('div');if(cls)line.className=cls;line.textContent=msg;el.appendChild(line);
+}
+function readFile(inputEl,cb){const f=inputEl.files&&inputEl.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>cb(String(rd.result),f.name);rd.readAsText(f);}
+function download(text,fn,mime){
+  try{const blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
+  catch(e){return false;}
+  return true;
+}
+function svgExport(svg,fn,isPng,logEl){
+  try{
+    const blob=new Blob([svg],{type:'image/svg+xml'});
+    if(!isPng){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);setLog(logEl,t('m_export_svg'),'ok');}
+    else{
+      const url=URL.createObjectURL(blob);const img=new Image();
+      img.onload=()=>{
+        const cv=document.createElement('canvas');const vb=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+        cv.width=vb?Math.round(+vb[1]*2):1960;cv.height=vb?Math.round(+vb[2]*2):600;
+        const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+        ctx.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+        cv.toBlob(b=>{if(!b){setLog(logEl,t('m_export_fail'),'warn');return;}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);setLog(logEl,t('m_export_png'),'ok');});
+      };
+      img.onerror=()=>setLog(logEl,t('m_export_fail'),'warn');img.src=url;
+    }
+  }catch(e){setLog(logEl,t('m_export_fail'),'warn');}
+}
+function riskText(r){return t('r_risk_'+r);}
+
+/* ================= 绘图层 ================= */
+function cutDetailSvg(site,seq){
+  const len=site.spacer.length;const x0=50,cw=Math.min(30,850/(len+3));const W=Math.max(900,x0+cw*(len+3)+40);
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' 118" style="max-width:100%;height:auto;font-family:Consolas,monospace">';
+  s+='<rect width="'+W+'" height="118" fill="#fbfdff"/>';
+  s+='<text x="12" y="24" font-size="13" fill="#0f548a">'+t('r_detail')+' · '+(site.strand==='+'?t('strand_plus'):t('strand_minus'))+'</text>';
+  for(let i=0;i<len;i++){
+    const x=x0+i*cw;const isSeed=i>=len-12;
+    s+='<rect x="'+x+'" y="34" width="'+(cw-1)+'" height="26" rx="3" fill="'+(isSeed?'#ffe9e0':'#e8f1f9')+'" stroke="#b8cee0"/>';
+    s+='<text x="'+(x+cw/2-1)+'" y="52" font-size="12" text-anchor="middle" fill="#1f2933">'+site.spacer[i]+'</text>';
+  }
+  for(let i=0;i<3;i++){
+    const x=x0+(len+i)*cw;
+    s+='<rect x="'+x+'" y="34" width="'+(cw-1)+'" height="26" rx="3" fill="#c7d9e8" stroke="#7a8a99"/>';
+    s+='<text x="'+(x+cw/2-1)+'" y="52" font-size="12" text-anchor="middle" fill="#173a25">'+site.pam[i]+'</text>';
+  }
+  const cx=x0+(len-3)*cw;
+  s+='<path d="M'+cx+' 76 l-6 -12 l12 0 z" fill="#b3261e"/>';
+  s+='<line x1="'+cx+'" y1="64" x2="'+cx+'" y2="72" stroke="#b3261e" stroke-width="1.5"/>';
+  s+='<text x="'+(cx+8)+'" y="88" font-size="12" fill="#b3261e">'+t('r_cut')+' '+site.cut+'/'+(site.cut+1)+'</text>';
+  s+='<text x="'+(x0+len*cw)+'" y="106" font-size="11.5" fill="#61707d">'+t('r_seed')+' · '+t('r_pamtag')+'</text>';
+  s+='</svg>';return s;
+}
+function mapSvg(cands,tplLen,cds,topN){
+  topN=Math.max(1,Math.min(40,topN||10));const list=(cands||[]).slice(0,topN);
+  const X0=60,X1=920,W=980,H=112+list.length*22;
+  const scale=(X1-X0)/Math.max(1,tplLen);const x=p=>X0+p*scale;
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" style="max-width:100%;height:auto;font-family:Microsoft YaHei,Arial,sans-serif">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  s+='<text x="12" y="22" font-size="13" fill="#0f548a">'+t('r_map_title')+'</text>';
+  s+='<line x1="'+X0+'" y1="38" x2="'+X1+'" y2="38" stroke="#9fb0bd" stroke-width="10" stroke-linecap="round"/>';
+  if(cds&&isFinite(cds.start)&&isFinite(cds.end)){
+    s+='<line x1="'+x(cds.start-1)+'" y1="38" x2="'+x(cds.end)+'" y2="38" stroke="#cbd5de" stroke-width="16" stroke-linecap="butt"/>';
+    s+='<text x="'+Math.min(X1-80,x(cds.start-1))+'" y="30" font-size="11" fill="#61707d">CDS</text>';
+  }
+  s+='<text x="'+X0+'" y="60" font-size="11" fill="#61707d">1</text>';
+  s+='<text x="'+(X1-48)+'" y="60" font-size="11" fill="#61707d">'+tplLen+' bp</text>';
+  list.forEach((c,i)=>{
+    const y=72+i*22;const col=c.strand==='+'?'#1668a8':'#e08a1e';const dark=c.strand==='+'?'#0f548a':'#a85a16';
+    const a=x(c.start),b=x(c.end);
+    s+='<line x1="'+a+'" y1="'+y+'" x2="'+b+'" y2="'+y+'" stroke="'+col+'" stroke-width="7" stroke-linecap="butt"/>';
+    if(c.strand==='+')s+='<path d="M'+(b-6)+' '+(y-5)+' L'+b+' '+y+' L'+(b-6)+' '+(y+5)+' z" fill="'+col+'"/>';
+    else s+='<path d="M'+(a+6)+' '+(y-5)+' L'+a+' '+y+' L'+(a+6)+' '+(y+5)+' z" fill="'+col+'"/>';
+    const pa=x(c.pamStart),pb=x(c.pamEnd);
+    s+='<line x1="'+pa+'" y1="'+y+'" x2="'+pb+'" y2="'+y+'" stroke="'+dark+'" stroke-width="9"/>';
+    const cx=x(c.cut);
+    s+='<path d="M'+cx+' '+(y-12)+' l-5 -8 l10 0 z" fill="#b3261e"/>';
+    s+='<text x="'+(X0-38)+'" y="'+(y+4)+'" font-size="11" fill="#61707d">#'+(i+1)+' '+(c.strand==='+'?'+':'-')+'</text>';
+  });
+  s+='<text x="'+X0+'" y="'+(H-6)+'" font-size="11" fill="#61707d">'+t('r_map_leg')+'</text>';
+  s+='</svg>';return s;
+}
+function alignSvg(seq,edited,cut,out,k,left,right){
+  const a=Math.max(0,cut-(left||30)),b=Math.min(seq.length,cut+(right||30));
+  const n=Math.max(0,b-a);const cw=12,x0=52,W=Math.max(900,x0+n*cw+40),H=174;
+  const codonStart=out.orig.length?out.orig[0].idx:0;
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" style="max-width:100%;height:auto;font-family:Consolas,monospace">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  s+='<text x="12" y="20" font-size="13" fill="#0f548a">'+t('r_orig')+' / '+t('r_edit')+' · ±30 nt</text>';
+  // 密码子框
+  for(let i=Math.floor(a/3)*3;i<b;i+=3){
+    if(i<codonStart)continue;
+    const x=x0+(i-a)*cw;
+    s+='<rect x="'+(x-1)+'" y="32" width="'+(Math.min(3,b-i)*cw)+'" height="46" fill="none" stroke="#c6dcf0" stroke-dasharray="3 2"/>';
+  }
+  for(let i=a;i<b;i++){
+    const x=x0+(i-a)*cw;
+    s+='<text x="'+(x+cw/2-1)+'" y="52" font-size="12" text-anchor="middle" fill="#1f2933">'+seq[i]+'</text>';
+  }
+  const ec=cut+(k<0?k:0);
+  for(let i=a;i<Math.min(b,edited.length);i++){
+    const x=x0+(i-a)*cw;const changed=(k>0&&i>=cut&&i<cut+k)||seq[i]!==edited[i];
+    s+='<text x="'+(x+cw/2-1)+'" y="90" font-size="12" text-anchor="middle" fill="'+(changed?'#b3261e':'#1f2933')+'">'+edited[i]+'</text>';
+  }
+  const cx=x0+(cut-a)*cw;
+  s+='<path d="M'+cx+' 28 l-6 -10 l12 0 z" fill="#b3261e"/>';
+  s+='<text x="'+(cx+8)+'" y="24" font-size="11" fill="#b3261e">'+t('r_cut')+' '+cut+'</text>';
+  // 氨基酸行
+  const showAA=(arr,y)=>{
+    arr.forEach(c=>{if(c.idx<b&&c.idx+3>a&&!c.stop){const x=x0+(c.idx-a)*cw;s+='<text x="'+(x+cw/2)+'" y="'+y+'" font-size="11" text-anchor="middle" fill="#0f548a">'+c.aa+'</text>';}
+      else if(c.stop&&c.idx<b){const x=x0+(c.idx-a)*cw;s+='<text x="'+(x+cw/2)+'" y="'+y+'" font-size="13" text-anchor="middle" fill="#b3261e">★</text>';}});
+  };
+  showAA(out.orig,120);showAA(out.edit,156);
+  s+='<text x="'+x0+'" y="171" font-size="11" fill="#61707d">★ = '+t('r_stop')+'</text>';
+  s+='</svg>';return s;
+}
+
+/* ================= 页面状态与渲染 ================= */
+var H_EX='CAGCTAGTACGAGCACAGTCGTTGTTCCTGGCACAATAACATGCAACACCACCGAATAGAATGCTTGATATACCGACTCACCCTATGCAGTCGCGCCCTCCGCCTAGCCTGGGAGGAATGGCGACTATGCGCAATAGCCAACAGGGTCCTTTTCTCCCGACACGGATCGGCTTGGAATTTAGAGTCCGTATCGGTTTTCTAGTGCTGAGCGTACCGCAGACGTATCGCGGGACGAACTTGATGCATCGTTGCCTTCTCGAACGGTCGTGTTATGGTTTTTTGAGTAGCGAGGTCTGGCGGTCTAACACAATTAGGATATCCCCACCACCTCCACTAGCTACAACGAAAGGTCTCTGCTCATATCGTACGGTTTTCGATAACATCGGTCGTTTCATCGTAATAGGAGATTCTTCTAGAACCTAACTCCCACAATCCTCATCGGATTGCAAGACTTATATTGAAGCATGTTTCCGCTCCGATCAC';
+var lastSeq='',lastSites=[],lastCands=[],lastSel=-1,lastMapSvg='',lastMM=null,lastFix=null,lastScanSummary='';
+
+function getCdsOpt(){
+  const a=$('hCdsStart').value.trim(),b=$('hCdsEnd').value.trim();
+  if(!a||!b)return null;
+  const start=parseInt(a,10),end=parseInt(b,10);
+  return isFinite(start)&&isFinite(end)?{start:start-1,end:end}:null;
+}
+function currentSite(){
+  if(lastSel>=0&&lastSel<lastCands.length)return lastCands[lastSel];
+  return lastCands.length?lastCands[0]:null;
+}
+function selText(el,site){
+  if(!site){el.textContent=t(el.id==='h2Sel'?'h2_nosel':'h3_nosel');return;}
+  el.textContent=t('m_sel',lastSel<0?1:lastSel+1,site.strand==='+'?t('strand_plus'):t('strand_minus'),site.cut,site.cut+1)+'  spacer='+site.spacer+'  PAM='+site.pam;
+}
+function cards(rows){
+  let s='<div class="cards">';rows.forEach(r=>{s+='<div class="card"><div class="v">'+r[1]+'</div><div class="k">'+r[0]+'</div></div>';});return s+'</div>';
+}
+function renderCandTable(){
+  if(!lastCands.length){$('h1Out').innerHTML='';$('h1Detail').innerHTML='';return;}
+  let h='<h3>'+t('r_title')+'</h3><p class="hint">'+t('r_click')+'</p>';
+  h+='<table class="rt"><thead><tr><th>'+t('th_rank')+'</th><th>'+t('th_strand')+'</th><th>'+t('th_spacer')+'</th><th>'+t('th_pam')+'</th><th>'+t('th_pos')+'</th><th>'+t('th_cut')+'</th><th>'+t('th_gc')+'</th><th>'+t('th_score')+'</th><th>'+t('th_near')+'</th><th>'+t('th_pen')+'</th></tr></thead><tbody>';
+  lastCands.forEach((c,i)=>{
+    const pen=c.pen.length?c.pen.map(p=>t(p.k)+' '+p.v+(p.d?' ('+p.d+')':'')+(p.k==='pen_specific'?'': '')).join('; '):'—';
+    h+='<tr class="clickable'+(i===lastSel?' sel':'')+'" data-i="'+i+'"><td class="num">'+(i+1)+'</td><td>'+(c.strand==='+'?t('strand_plus'):t('strand_minus'))+'</td><td class="seqmono">'+esc(c.spacer)+'</td><td class="seqmono">'+esc(c.pam)+'</td><td class="num">'+(c.start+1)+'–'+c.end+'</td><td class="num">'+c.cut+'/'+String(c.cut+1)+'</td><td class="num">'+fmt(c.gc,1)+'</td><td class="num"><b>'+fmt(c.score,1)+'</b></td><td class="num">'+c.nearCount+'</td><td>'+esc(pen)+'</td></tr>';
+  });
+  h+='</tbody></table>';$('h1Out').innerHTML=h;
+}
+function showDetail(i){
+  if(!(i>=0&&i<lastCands.length))return;
+  lastSel=i;const c=lastCands[i];
+  document.querySelectorAll('#h1Out tbody tr').forEach(tr=>tr.classList.toggle('sel',+tr.dataset.i===i));
+  $('h1Detail').innerHTML='<div class="hint"><b>'+t('r_detail')+'</b> · '+t('r_cutpos',c.cut,c.cut+1)+' · GC '+fmt(c.gc,1)+'% · '+t('th_score')+' '+fmt(c.score,1)+(c.bonus?' · '+t('th_bonus')+' +'+c.bonus:'')+'</div>'+cutDetailSvg(c,lastSeq);
+  selText($('h2Sel'),c);selText($('h3Sel'),c);
+  if(lastMM)$('h2Off').value=makeOff(c,lastMM.mode);
+  const selMsg=t('m_sel',i+1,c.strand==='+'?t('strand_plus'):t('strand_minus'),c.cut,c.cut+1);
+  setLog($('h1Log'),lastScanSummary?lastScanSummary+'\n'+selMsg:selMsg,'ok');
+}
+function runScan(){
+  const recs=parseFasta($('h1Input').value);
+  if(!recs.length){setLog($('h1Log'),t('m_empty'),'warn');return;}
+  if(recs.length>1)setLog($('h1Log'),t('m_multifast',recs.length,recs[0].name),'warn',false);
+  const seq=recs[0].seq;lastSeq=seq;
+  const len=Math.max(15,Math.min(25,parseInt($('hLen').value,10)||20));
+  if(seq.length<len+3){setLog($('h1Log'),t('m_short',len+3),'warn');return;}
+  const opt={pam:$('hPam').value,spacerLen:len,topN:parseInt($('hTop').value,10)||200,
+    gcMin:parseFloat($('hGcMin').value)||0,gcMax:parseFloat($('hGcMax').value)||100,
+    minScore:parseFloat($('hMinScore').value)||0,cds:getCdsOpt()};
+  lastSites=scanSites(seq,opt);lastCands=rankCandidates(seq,opt);
+  const np=lastSites.filter(s=>s.strand==='+').length,nm=lastSites.length-np;
+  lastScanSummary=t('m_scan',lastCands.length,np,nm);
+  setLog($('h1Log'),lastScanSummary,'ok');
+  if(!lastCands.length)setLog($('h1Log'),t('m_nocand'),'warn',true);
+  lastSel=lastCands.length?0:-1;
+  $('h3Start').value=getCdsOpt()?String(getCdsOpt().start+1):'1';
+  renderCandTable();
+  if(lastSel>=0)showDetail(lastSel);else{$('h1Detail').innerHTML='';selText($('h2Sel'),null);selText($('h3Sel'),null);}
+  drawMap();
+}
+function makeOff(site,mode){
+  const s=site.spacer.split('');
+  const alt=c=>(c==='A'?'C':c==='C'?'G':c==='G'?'T':'A');
+  if(mode==='seed'){s[Math.min(17,s.length-2)]=alt(s[Math.min(17,s.length-2)]);}
+  else if(mode==='two'){s[2]=alt(s[2]);s[Math.min(17,s.length-2)]=alt(s[Math.min(17,s.length-2)]);}
+  else{s[2]=alt(s[2]);}
+  return s.join('');
+}
+function renderMM(cmp,off,site){
+  if(!cmp){setLog($('h2Log'),t('m_badoff',site?site.spacer.length:0),'warn');$('h2Out').innerHTML='';return;}
+  let h='<h3>'+t('r_mm_title')+'</h3><table class="rt"><thead><tr><th>'+t('r_pos')+'</th><th>'+t('r_ref')+'</th><th>'+t('r_off')+'</th><th>'+t('r_weight')+'</th></tr></thead><tbody>';
+  cmp.mms.forEach(m=>{h+='<tr><td class="num">'+m.pos+'</td><td class="base">'+m.ref+'</td><td class="base">'+m.alt+'</td><td class="num">'+m.w+'</td></tr>';});
+  if(!cmp.mms.length)h+='<tr><td colspan="4">'+t('r_mmno')+'</td></tr>';
+  h+='</tbody></table><p class="hint">'+t('r_mm_sum',cmp.mms.length,2,6,cmp.sum,cmp.risk,riskText(cmp.level))+' · '+t('r_seed')+'</p>';
+  $('h2Out').innerHTML=h;
+  setLog($('h2Log'),t('m_mmok',cmp.mms.length,cmp.risk,riskText(cmp.level)),'ok');
+}
+function runMM(mode){
+  const site=currentSite();if(!site){setLog($('h2Log'),t('h2_nosel'),'warn');return;}
+  if(mode==='auto'){
+    const near=findNearSites(site,lastSites,null,3);
+    let h='<h3>'+t('r_near_title')+'</h3>';
+    if(!near.length)h+='<p class="hint">'+t('r_near_none')+'</p>';
+    else{
+      h+='<table class="rt"><thead><tr><th>'+t('th_pos')+'</th><th>'+t('th_strand')+'</th><th>'+t('th_spacer')+'</th><th>'+t('r_off')+'</th><th>'+t('r_weight')+'</th><th>'+t('th_cut')+'</th><th>'+t('r_risk_high')+' / '+t('r_risk_mid')+' / '+t('r_risk_low')+'</th></tr></thead><tbody>';
+      near.forEach(x=>{
+        const ps=x.cmp.mms.map(m=>m.pos+'('+m.ref+'→'+m.alt+')').join(', ');
+        h+='<tr><td class="num">'+(x.site.start+1)+'–'+x.site.end+'</td><td>'+(x.site.strand==='+'?'+':'-')+'</td><td class="seqmono">'+esc(x.site.spacer)+'</td><td class="seqmono">'+esc(ps)+'</td><td class="num">'+x.cmp.sum+'</td><td class="num">'+x.site.cut+'/'+String(x.site.cut+1)+'</td><td class="'+(x.cmp.level==='high'?'risk-hi':x.cmp.level==='mid'?'risk-mid':'risk-lo')+'">'+riskText(x.cmp.level)+' ('+x.cmp.risk+')</td></tr>';
+      });
+      h+='</tbody></table>';
+    }
+    $('h2Out').innerHTML=h;setLog($('h2Log'),t('m_autook',near.length),'ok');lastMM={mode:'auto'};return;
+  }
+  const off=normSeq($('h2Off').value);const cmp=mmCompare(off,site.spacer);
+  $('h2Off').value=off;lastMM={mode:mode||'manual'};renderMM(cmp,off,site);
+}
+function runFix(){
+  const site=currentSite();if(!site){setLog($('h3Log'),t('h3_nosel'),'warn');return;}
+  let k=Math.round(parseInt($('h3K').value,10)||0);
+  if(k===0&&$('h3Whole').checked)k=-3;
+  k=Math.max(-12,Math.min(12,k));
+  const startIdx=Math.max(0,(parseInt($('h3Start').value,10)||1)-1);
+  const edited=simulateIndel(lastSeq,site.cut,k);
+  const out=fixOutcome(lastSeq,edited.seq,startIdx,k);
+  lastFix={k:k,edited:edited,out:out,cut:site.cut};
+  let h=cards([
+    [t('r_verdict'),out.frameshift?t('r_frameshift'):t('r_inframe')],
+    [t('r_firstchange'),out.firstChange<0?'—':(out.firstChange+1)],
+    [t('r_stop'),out.premature?'★ '+(out.editStop+1):'—'],
+    [t('r_trunc'),out.trunc?out.trunc+'%':'0%'],
+    [t('r_aalen'),out.origLen+' → '+out.editLen]
+  ]);
+  const aaOrig=out.orig.map(c=>c.aa).join(''),aaEdit=out.edit.map(c=>c.aa).join('');
+  h+='<table class="rt"><thead><tr><th>'+t('r_orig')+'</th><th>'+t('r_edit')+'</th></tr></thead><tbody><tr><td class="seqmono">'+esc(aaOrig)+'</td><td class="seqmono">'+esc(aaEdit)+'</td></tr></tbody></table>';
+  h+='<p class="hint">'+t('r_aaorig')+' / '+t('r_aaedit')+' · '+(edited.ins?'A×'+edited.ins:'−'+edited.del)+' bp</p>';
+  $('h3Out').innerHTML=h;
+  $('h3Svg').innerHTML=alignSvg(lastSeq,edited.seq,site.cut,out,k);
+  setLog($('h3Log'),t('m_fixok',k,out.frameshift),'ok');
+}
+function drawMap(){
+  if(!lastSeq||!lastCands.length){$('h4Svg').innerHTML='';lastMapSvg='';return;}
+  const n=parseInt($('h4N').value,10)||10;const cds=getCdsOpt();
+  lastMapSvg=mapSvg(lastCands,lastSeq.length,cds,n);
+  $('h4Svg').innerHTML=lastMapSvg;
+  setLog($('h4Log'),t('r_map_title')+' — '+t('r_map_leg'),'ok');
+}
+
+/* ================= 事件绑定 ================= */
+function bindTab(){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');$(b.dataset.tab).classList.add('active');
+  }));
+}
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=t(el.dataset.i18n);if(typeof v==='string')el.textContent=v;});
+  document.querySelectorAll('[data-i18n="app_title2"]').forEach(function(el){var v=(typeof t==='function')?t('app_title2'):(L[lang]||L.zh).app_title2;var m=String(v).match(/^([A-Z])([\s\S]*)$/);if(m){el.innerHTML='<span class="ltr-badge">'+m[1]+'</span>'+m[2];}});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{const v=t(el.dataset.i18nPh);if(typeof v==='string')el.placeholder=v;});
+  document.querySelectorAll('[data-i18n-html]').forEach(el=>{const v=t(el.dataset.i18nHtml);if(typeof v==='string')el.innerHTML=v;});
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{const v=t(el.dataset.i18nTitle);if(typeof v==='string')el.title=v;});
+}
+function bindAll(){
+  bindTab();
+  $('btnLang').addEventListener('click',()=>{
+    lang=(lang==='zh')?'en':'zh';$('btnLang').textContent=(lang==='zh')?'English':'中文';applyI18n();
+    if(lastCands.length){renderCandTable();if(lastSel>=0)showDetail(lastSel);drawMap();}
+    if(lastMM){const site=currentSite();if(site){
+      if(lastMM.mode==='auto')runMM('auto');
+      else{const off=normSeq($('h2Off').value);renderMM(mmCompare(off,site.spacer),off,site);}
+    }}
+    if(lastFix)runFix();
+  });
+  $('ex_h1').addEventListener('click',()=>{$('h1Input').value='>demo_gene\n'+H_EX;setLog($('h1Log'),t('m_cleared'),null);});
+  $('clr_h1').addEventListener('click',()=>{$('h1Input').value='';lastSeq='';lastSites=[];lastCands=[];lastSel=-1;lastMM=null;lastFix=null;lastScanSummary='';$('h1Out').innerHTML='';$('h1Detail').innerHTML='';$('h4Svg').innerHTML='';$('h3Svg').innerHTML='';selText($('h2Sel'),null);selText($('h3Sel'),null);setLog($('h1Log'),t('m_cleared'),null);});
+  readFile($('h1File'),txt=>{$('h1Input').value=txt;});
+  $('btnH1').addEventListener('click',runScan);
+  $('h1Out').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(tr)showDetail(+tr.dataset.i);});
+  $('btnH1Csv').addEventListener('click',()=>{
+    if(!lastCands.length){setLog($('h1Log'),t('m_nomap'),'warn');return;}
+    if(download(hCsvText(lastCands),'gene_editing_candidates_H100.csv','text/csv;charset=utf-8'))setLog($('h1Log'),t('m_export_csv'),'ok');
+  });
+  $('ex_off5').addEventListener('click',()=>{const s=currentSite();if(s){$('h2Off').value=makeOff(s,'five');runMM('five');}});
+  $('ex_offseed').addEventListener('click',()=>{const s=currentSite();if(s){$('h2Off').value=makeOff(s,'seed');runMM('seed');}});
+  $('ex_offtwo').addEventListener('click',()=>{const s=currentSite();if(s){$('h2Off').value=makeOff(s,'two');runMM('two');}});
+  $('btnH2').addEventListener('click',()=>runMM('manual'));
+  $('btnH2Auto').addEventListener('click',()=>runMM('auto'));
+  $('btnH3').addEventListener('click',runFix);
+  $('btnH4').addEventListener('click',drawMap);
+  $('btnH4Svg').addEventListener('click',()=>{if(lastMapSvg)svgExport(lastMapSvg,'gene_editing_map_H100.svg',false,$('h4Log'));else setLog($('h4Log'),t('m_nomap'),'warn');});
+  $('btnH4Png').addEventListener('click',()=>{if(lastMapSvg)svgExport(lastMapSvg,'gene_editing_map_H100.png',true,$('h4Log'));else setLog($('h4Log'),t('m_nomap'),'warn');});
+  $('btnScope').addEventListener('click',()=>{$('mdScope').hidden=false;});
+  $('btnScopeClose').addEventListener('click',()=>{$('mdScope').hidden=true;});
+  $('btnHow').addEventListener('click',()=>{$('mdHow').hidden=false;});
+  $('btnHowClose').addEventListener('click',()=>{$('mdHow').hidden=true;});
+  $('h1Input').placeholder=t('h1Input');$('h2Off').placeholder=t('h2Off');
+}
+applyI18n();
+bindAll();
+
+/* ===== 侧栏导航通用脚本（独立追加，不改原绑定） ===== */
+(function(){
+  var sb=document.getElementById('sidebar');if(!sb)return;
+  function upd(){
+    var bar=document.getElementById('tabIndicator'),act=document.querySelector('.tab-btn.active');
+    if(!bar||!act)return;
+    bar.style.transform='translateY('+act.offsetTop+'px)';
+    bar.style.height=act.offsetHeight+'px';
+  }
+  window.updateTabIndicator=upd;
+  var tog=document.getElementById('btnSidebarToggle');
+  if(tog)tog.addEventListener('click',function(){
+    var col=sb.classList.toggle('collapsed');
+    this.textContent=col?'\u203a':'\u2039';
+    setTimeout(upd,320);
+  });
+  document.addEventListener('click',function(e){
+    var el=e.target;
+    while(el&&el!==document&&!(el.classList&&el.classList.contains('tab-btn')))el=el.parentNode;
+    if(el)upd();
+  });
+  var langBtn=document.getElementById('btnLang');
+  if(langBtn)langBtn.addEventListener('click',function(){setTimeout(upd,0);});
+  window.addEventListener('resize',upd);
+  upd();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>

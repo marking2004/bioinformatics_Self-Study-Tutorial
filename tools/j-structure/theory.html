@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J 蛋白质三级结构与 AI 设计演示 · 理论背景 / Theory Background</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f8;color:#1f2933;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 48px}
+header{background:linear-gradient(135deg,#1b6b3a,#2f9160);color:#fff;margin:0 -18px 22px;padding:22px 28px;display:flex;align-items:center;gap:18px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.badge{width:54px;height:54px;border-radius:12px;background:#ffd23f;color:#173a25;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+header h1{margin:0;font-size:22px;font-weight:700}
+header p{margin:4px 0 0;font-size:13px;opacity:.92}
+#langBtn{margin-left:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px}
+.toc{background:#fff;border:1px solid #dde6e0;border-radius:8px;padding:10px 14px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px}
+.toc a{color:#1668a8;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+article{background:#fff;border:1px solid #dde6e0;border-radius:10px;padding:10px 28px 28px}
+h2{font-size:18px;margin:26px 0 10px;padding-left:10px;border-left:4px solid #2f9160;color:#1b4d2e}
+p{margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border:1px solid #d7e2da;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef5f0;color:#1b4d2e}
+code,pre{font-family:Consolas,Menlo,monospace;font-size:12.5px}
+pre{background:#f5f8f6;border:1px solid #dde6e0;border-left:3px solid #7fb894;padding:12px;border-radius:6px;overflow:auto}
+ul{padding-left:22px}
+li{margin:6px 0}
+.links a{color:#1668a8;text-decoration:none}
+.links a:hover{text-decoration:underline}
+svg{margin:10px 0;border:1px solid #e2ebe4;border-radius:8px}
+footer{margin-top:22px;border-top:1px solid #cfdcd3;padding-top:14px;font-size:12px;color:#5b6b62;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:#1668a8;text-decoration:none}
+.backlinks{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.back{display:inline-block;background:#2f9160;color:#fff;text-decoration:none;padding:8px 16px;border-radius:6px;font-size:13px}
+.back.alt{background:#1668a8}
+[hidden]{display:none!important}
+@media(max-width:640px){.wrap{padding:0 10px 30px}header{margin:0 -10px 18px;padding:16px}header h1{font-size:18px}article{padding:8px 16px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="badge">J</div>
+ <div>
+  <h1><span data-lang="zh">从序列线索到结构想象：三级结构与定向进化演示</span><span data-lang="en" hidden>From sequence clues to structural intuition: tertiary structure and directed evolution</span></h1>
+  <p data-line="sub">理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组</p>
+ </div>
+ <a id="btnIndex" href="../../tools.html" title="工具目录 / Tools index" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:7px 14px;font-size:13px;text-decoration:none">工具目录</a>
+ <button id="langBtn" type="button">English</button>
+</header>
+<nav class="toc"><div data-lang="zh"><a href="#s1">一句话理解</a><a href="#s2">为什么先学</a><a href="#s3">核心概念</a><a href="#s4">具体例子</a><a href="#s5">常见误区</a><a href="#s6">延伸阅读</a></div><div data-lang="en" hidden><a href="#s1">The idea</a><a href="#s2">Why it matters</a><a href="#s3">Core concepts</a><a href="#s4">Example</a><a href="#s5">Pitfalls</a><a href="#s6">Further reading</a></div></nav>
+<article>
+ <div data-lang="zh">
+<h2 id="s1">1. 一句话理解</h2>
+<p>三级结构是氨基酸序列在三维空间中的折叠结果；它决定蛋白质的功能，却不能仅凭一条序列用简单公式算出来。本工具先用疏水核心、Cys 二硫键潜力和电荷排斥等线索画一张 2D 接触示意图，再用一个可复现的小动画演示「建库 → 筛选 → 扩增」的定向进化循环。</p>
+
+<h2 id="s2">2. 为什么要分两步走</h2>
+<p>真正的三级结构预测（AlphaFold、ESMFold）依赖同源信息与深度模型，需要较大的计算资源。教学上先建立直觉：哪些残基倾向埋在内部、哪些残基适合留在表面、为什么半胱氨酸能"拉住"远处片段。随后再跳转到权威在线服务看真实结果，更容易读懂 pLDDT 等置信度。</p>
+<svg viewBox="0 0 860 190" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect width="860" height="190" fill="#f7fafc"/>
+ <g font-family="Microsoft YaHei,Arial" font-size="12" fill="#1c4162">
+  <rect x="14" y="66" width="130" height="46" rx="8" fill="#e9f1f8" stroke="#90b3d0"/><text x="79" y="94" text-anchor="middle">一级序列</text>
+  <rect x="180" y="66" width="130" height="46" rx="8" fill="#e9f1f8" stroke="#90b3d0"/><text x="245" y="94" text-anchor="middle">疏水 / Cys 线索</text>
+  <rect x="346" y="66" width="130" height="46" rx="8" fill="#fdf0e4" stroke="#d9a878"/><text x="411" y="94" text-anchor="middle">2D 接触示意</text>
+  <rect x="512" y="66" width="130" height="46" rx="8" fill="#fdf0e4" stroke="#d9a878"/><text x="577" y="94" text-anchor="middle">NNK 突变库</text>
+  <rect x="678" y="66" width="160" height="46" rx="8" fill="#e9f1f8" stroke="#90b3d0"/><text x="758" y="94" text-anchor="middle">筛选 → 下一代</text>
+  <path d="M144 89 L176 89 M310 89 L342 89 M476 89 L508 89 M642 89 L674 89" stroke="#61707d" stroke-width="1.6" fill="none"/>
+  <text x="430" y="155" text-anchor="middle" font-size="11" fill="#a34a17">教学演示，不是 AlphaFold 结构预测，也不是深度蛋白设计</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. 核心概念</h2>
+<table class="ct"><thead><tr><th>概念</th><th>本工具中的实现</th><th>需要记住的限定</th></tr></thead><tbody>
+<tr><td>疏水核心</td><td>Kyte-Doolittle 标度 ≥ 1.0 的残基比例，并参与接触得分</td><td>只是倾向，不决定具体折叠方式</td></tr>
+<tr><td>二硫键潜力</td><td>两个 Cys 同时出现给接触加分</td><td>还需空间接近与正确氧化环境</td></tr>
+<tr><td>NNK 简并密码子</td><td>{A,C,G,T}² × {G,T}，32 个密码子覆盖 20 种氨基酸</td><td>不同氨基酸出现概率并不相等</td></tr>
+<tr><td>适应度景观</td><td>按位点局部疏水角色给确定性的 0–100 分</td><td>教学预设，不是实验数据或模型预测</td></tr>
+<tr><td>定向进化</td><td>突变库 → 保留高分 → 扩增为亲本，逐代迭代</td><td>真实实验还受表达、折叠、毒性等约束</td></tr>
+</tbody></table>
+
+<h2 id="s4">4. 一个可以手算的例子</h2>
+<p>若某目标位点处于疏水核心，野生型是 Leu，突变为 Val（同属疏水）可拿到角色分与保守替换小加分；突变为 Pro 会因破坏螺旋而在稳定性目标下扣分；突变为 Arg（带电）则既不满足核心疏水偏好，也带来电荷冲突。用单步模式跑几代，观察 Top 变体中这类氨基酸是否逐渐富集。</p>
+
+<h2 id="s5">5. 常见误区</h2>
+<ul>
+ <li>把 2D 热图当作真实三维距离矩阵；它只是一种确定性示意。</li>
+ <li>认为适应度 79 分代表"活性提高 79%"；分数只用于比较相对排序。</li>
+ <li>忽视 NNK 的密码子偏好：抽样频率不等于等概率氨基酸库。</li>
+ <li>把在线服务的 pLDDT / ΔΔG 当成绝对 truth；不同算法假设不同。</li>
+ <li>忘记本工具不上传序列，也不保存您的输入。</li>
+</ul>
+
+<h2 id="s6">6. 延伸阅读（官方 / 权威）</h2>
+<ul class="links">
+ <li><a href="https://alphafold.ebi.ac.uk/" target="_blank" rel="noopener">AlphaFold DB</a>: 权威蛋白结构数据库。</li>
+ <li><a href="https://colabfold.mmstacks.org/" target="_blank" rel="noopener">ColabFold</a>: 在线结构预测服务。</li>
+ <li><a href="https://www.ebi.ac.uk/interpro/" target="_blank" rel="noopener">InterPro</a>: 结构域与位点注释。</li>
+ <li><a href="https://dynamut.babr.uhn.ca/" target="_blank" rel="noopener">DynaMut2</a>: 突变对稳定性影响预测。</li>
+</ul>
+</div>
+ <div data-lang="en" hidden>
+<h2 id="s1">1. The idea in one sentence</h2>
+<p>Tertiary structure is the three-dimensional fold of a protein sequence. It determines function, but it cannot be computed from a sequence by a simple formula. This tool first sketches 2D residue contacts from hydrophobic-core, Cys-pairing and charge-clash clues, then animates the mutate-select-amplify cycle of directed evolution with reproducible steps.</p>
+
+<h2 id="s2">2. Why two steps</h2>
+<p>Real tertiary-structure prediction (AlphaFold, ESMFold) relies on homology and deep models. Pedagogically it helps to build intuition first: which residues prefer the buried core, which prefer the surface, and why distant cysteines can anchor a fold. Then jump to authoritative online services to see real predictions and learn how to read confidence scores such as pLDDT.</p>
+<svg viewBox="0 0 860 190" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+ <rect width="860" height="190" fill="#f7fafc"/>
+ <g font-family="Arial" font-size="12" fill="#1c4162">
+  <rect x="14" y="66" width="130" height="46" rx="8" fill="#e9f1f8" stroke="#90b3d0"/><text x="79" y="94" text-anchor="middle">Sequence</text>
+  <rect x="180" y="66" width="130" height="46" rx="8" fill="#e9f1f8" stroke="#90b3d0"/><text x="245" y="94" text-anchor="middle">Hydropathy / Cys</text>
+  <rect x="346" y="66" width="130" height="46" rx="8" fill="#fdf0e4" stroke="#d9a878"/><text x="411" y="94" text-anchor="middle">2D contact sketch</text>
+  <rect x="512" y="66" width="130" height="46" rx="8" fill="#fdf0e4" stroke="#d9a878"/><text x="577" y="94" text-anchor="middle">NNK library</text>
+  <rect x="678" y="66" width="160" height="46" rx="8" fill="#e9f1f8" stroke="#90b3d0"/><text x="758" y="94" text-anchor="middle">Select → amplify</text>
+  <path d="M144 89 L176 89 M310 89 L342 89 M476 89 L508 89 M642 89 L674 89" stroke="#61707d" stroke-width="1.6" fill="none"/>
+  <text x="430" y="155" text-anchor="middle" font-size="11" fill="#a34a17">Teaching demo: neither AlphaFold prediction nor deep protein design</text>
+ </g>
+</svg>
+
+<h2 id="s3">3. Core concepts</h2>
+<table class="ct"><thead><tr><th>Concept</th><th>In this tool</th><th>Important caveat</th></tr></thead><tbody>
+<tr><td>Hydrophobic core</td><td>Fraction of Kyte-Doolittle scores at or above 1.0, used in contact scoring</td><td>A tendency, not a specific fold</td></tr>
+<tr><td>Disulfide potential</td><td>Cys-Cys pairs add to the contact score</td><td>Spatial proximity and oxidation are also required</td></tr>
+<tr><td>NNK codons</td><td>{A,C,G,T}² × {G,T}: 32 codons covering all 20 amino acids</td><td>Amino-acid frequencies are not equal</td></tr>
+<tr><td>Fitness landscape</td><td>Deterministic 0–100 score from local residue roles</td><td>Teaching preset, not experimental or model-predicted</td></tr>
+<tr><td>Directed evolution</td><td>Mutate, keep top variants, amplify, iterate</td><td>Real experiments also face expression, folding and toxicity constraints</td></tr>
+</tbody></table>
+
+<h2 id="s4">4. A hand-checkable example</h2>
+<p>For a target site in a hydrophobic core with wild-type Leu, mutating to Val (also hydrophobic) earns a role bonus and a small conservative-substitution bonus. Pro loses points under the stability objective because it disrupts helices; Arg is charged and fails the core preference. Step through a few generations and watch such amino acids become enriched among top variants.</p>
+
+<h2 id="s5">5. Common pitfalls</h2>
+<ul>
+ <li>Reading the 2D heatmap as a real distance matrix; it is only a deterministic sketch.</li>
+ <li>Interpreting a fitness of 79 as "79% higher activity"; it is only a relative score.</li>
+ <li>Ignoring codon bias in NNK: sampling frequencies are not uniform across amino acids.</li>
+ <li>Treating pLDDT or ΔΔG from online services as absolute truth; algorithms differ.</li>
+ <li>Forgetting that this tool neither uploads nor stores your sequence.</li>
+</ul>
+
+<h2 id="s6">6. Further reading (official / authoritative)</h2>
+<ul class="links">
+ <li><a href="https://alphafold.ebi.ac.uk/" target="_blank" rel="noopener">AlphaFold DB</a>: authoritative protein structure database.</li>
+ <li><a href="https://colabfold.mmstacks.org/" target="_blank" rel="noopener">ColabFold</a>: online structure prediction.</li>
+ <li><a href="https://www.ebi.ac.uk/interpro/" target="_blank" rel="noopener">InterPro</a>: domain and site annotation.</li>
+ <li><a href="https://dynamut.babr.uhn.ca/" target="_blank" rel="noopener">DynaMut2</a>: mutation stability effects.</li>
+</ul>
+</div>
+</article>
+<div id="backLinks" class="backlinks"></div>
+<footer>
+ <span data-lang="zh">红河学院 生物信息学课程组 · 课堂教学与自主练习用</span>
+ <span data-lang="en" hidden>Bioinformatics Course Group, Honghe University · For classroom teaching and self-study</span>
+ <span data-lang="zh">本页仅作原理讲解，实际实验请使用权威工具并遵循机构规范。</span>
+ <span data-lang="en" hidden>This page explains principles only; for real experiments use authoritative tools and follow institutional rules.</span>
+</footer>
+</div>
+<script>
+/* 反向链接配置：未来非 HTML 工具只需改这里，正文与其余逻辑无需改动。
+   kind: 'html'     本地 HTML 工具（默认）：中英 × Win7/Win10 双入口
+         'url'      在线工具：填 url 字段（绝对地址，不加相对前缀）
+         'download' 可下载文件（exe / 脚本等）：按语言给下载文件名
+         'none'     无网页入口（命令行 / 需环境）：反向链接自动隐藏
+   show: false 可强制隐藏。pathname 判断由 backPrefix() 完成，可单独测试。 */
+var TOOL_LINKS = {
+  kind: 'html',
+  show: true,
+  zh: { win7: 'tool-win7.html', win10: 'tool.html' },
+  en: { win7: 'tool-win7.html', win10: 'tool.html' },
+  url: ''
+};
+function backPrefix(p){
+  /* 返回链接前缀：只要本页位于任意 theory/ 子目录内就回到上一级，目录名无关 */
+  var s=String(p||'').replace(/\\/g,'/');
+  return /\/theory\/[^\/]+$/.test(s) ? '../' : '';
+}
+(function(){
+  var btn=document.getElementById('langBtn');
+  var lang='zh';
+  var blocks=document.querySelectorAll('[data-lang]');
+  var sub=document.querySelector('[data-line="sub"]');
+  var box=document.getElementById('backLinks');
+  function label(zh,en){ return lang==='zh'?zh:en; }
+  function renderBack(){
+    var cfg=TOOL_LINKS;
+    if(!box) return;
+    if(cfg.show===false || cfg.kind==='none'){ box.innerHTML=''; return; }
+    var prefix=(cfg.kind==='url')?'':backPrefix(location.pathname);
+    var cur=cfg[lang]||cfg.zh;
+    var a=[];
+    function add(href,text,title,alt,ext){
+      a.push('<a class="back'+(alt?' alt':'')+'" href="'+href+'"'+(ext?' target="_blank" rel="noopener"':'')+(title?' title="'+title+'"':'')+'>'+text+'</a>');
+    }
+    if(cfg.kind==='url'){
+      add(cfg.url, label('打开在线工具','Open online tool'), '', false, true);
+    } else if(cfg.kind==='download'){
+      add(prefix+cur.win10, label('下载配套工具','Download companion tool'), '', false, false);
+    } else {
+      add(prefix+cur.win7, label('返回工具 Win7','Tool Win7'), label('SVG 图标版，兼容 Windows 7','SVG logo, Windows 7 compatible'), false, false);
+      add(prefix+cur.win10, label('返回工具 Win10','Tool Win10'), label('Emoji 图标版，适合 Windows 10+','Emoji logo, Windows 10+'), true, false);
+    }
+    box.innerHTML=a.join('');
+  }
+  btn.addEventListener('click',function(){
+    lang=(lang==='zh')?'en':'zh';
+    blocks.forEach(function(b){b.hidden=(b.getAttribute('data-lang')!==lang);});
+    document.documentElement.lang=lang;
+    btn.textContent=(lang==='zh')?'English':'中文';
+    document.title=(lang==='zh')?'J 蛋白质三级结构与 AI 设计演示 · 理论背景':'J Protein Tertiary Structure and AI Design · Theory Background';
+    if(sub)sub.textContent=(lang==='zh')?'理论背景 · 纯静态图文版 · 红河学院 生物信息学课程组':'Theory background · static illustrated page · Bioinformatics Course Group, Honghe University';
+    renderBack();
+  });
+  renderBack();
+})();
+</script>
+<script>
+/* 返回目录按钮随工具页内语言切换：文字与目标同步，不改动工具自身 i18n 代码。 */
+(function(){
+  var a=document.getElementById('btnIndex');
+  var b=document.getElementById('btnLang')||document.getElementById('langBtn');
+  if(!a||!b)return;
+  function sync(){
+    var en=(b.textContent||'').indexOf('中文')>=0;
+    a.textContent=en?'Tools':'工具目录';
+    a.href=en?'../../en/tools.html':'../../tools.html';
+    a.title=en?'Tools index / 工具目录':'工具目录 / Tools index';
+  }
+  sync();
+  if(window.MutationObserver){
+    new MutationObserver(sync).observe(b,{childList:true,characterData:true,subtree:true});
+  }else if(b.addEventListener){
+    b.addEventListener('click',function(){setTimeout(sync,0);});
+  }
+})();
+</script>
+</body>
+</html>
